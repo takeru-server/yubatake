@@ -2,10 +2,10 @@
 // 正面・瓦・側面は、実物の画像を正面から見た形に直した絵を貼る（tools/make_yama.py）
 // 推定：正面の壁より奥の建物、右の側面、3枚目の戸、右半分の瓦と格子（左半分のくり返し）
 import * as THREE from 'three';
-import { hotelKit } from './hotel.js';
+import { hotelKit, TOKI, TOKI_U } from './hotel.js';
 // 昼は絵の色をそのまま画面に出す（仕上げの明るさ調整で元の色に戻るよう、逆向きに計算しておく）。夜は街明かりだけを受け、e の分だけ光る
 export const photoMat = (U, wallM) => (map, e) => { const m = new THREE.MeshStandardMaterial({ map, roughness: .85, side: THREE.DoubleSide }); if (e) { m.emissiveMap = map; m.emissive.set(...e); m.emissiveIntensity = 0; m.userData.town = 1; wallM.push(m); }
-    m.onBeforeCompile = h => { h.uniforms.uNt = U.night; h.fragmentShader = `uniform float uNt; vec3 yaLight(vec3 c){ vec3 y=min(c,vec3(.945)), a=2.51-2.43*y, b=.03-.59*y; return (-b+sqrt(b*b+.56*a*y))/(2.*a)/1.22; }\n` + h.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3( .050, .040, .034 ) * uNt;').replace('#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, yaLight( diffuseColor.rgb ), 1. - uNt );\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'yama'; return m; };
+    m.onBeforeCompile = h => { Object.assign(h.uniforms, TOKI_U(U)); h.uniforms.uNt = U.night; h.fragmentShader = TOKI + `uniform float uNt; vec3 yaLight(vec3 c){ vec3 y=min(c,vec3(.945)), a=2.51-2.43*y, b=.03-.59*y; return (-b+sqrt(b*b+.56*a*y))/(2.*a)/1.22; }\n` + h.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3( .050, .040, .034 ) * uNt;').replace('#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, yaLight( pow( toki( pow( diffuseColor.rgb, vec3( .4545 ) ), normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ) ), vec3( 2.2 ) ) ), 1. - uNt );\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'yama'; return m; };
 export function buildYama({ frame, block, put, prism, U, wallM }) {
   const { nightWall, push } = hotelKit({ block, put, U, photo: null }), ld = new THREE.TextureLoader(), tx = n => { const t = ld.load('./assets/yama/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
   const P = photoMat(U, wallM);

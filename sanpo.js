@@ -12,9 +12,19 @@ const RAD = Math.PI / 180;
 export function shiya(base, aspect, minH = 40, maxV = 80) { const v = 2 * Math.atan(Math.tan(minH * RAD / 2) / aspect) / RAD; return Math.max(base, Math.min(v, maxV)); }
 // キー・スティックの入力（右 sx、前 sf、長さ1まで）を、向き yaw の地面の上の速度に直す
 export function sokudo(sx, sf, yaw, v) { const l = Math.hypot(sx, sf), k = l > 1 ? v / l : v, s = Math.sin(yaw), c = Math.cos(yaw); return [(sx * c - sf * s) * k, (-sx * s - sf * c) * k]; }
-// スティックの指の位置（中心からの画素）を入力に直す。中心近くは無視する
-export function stick(dx, dy, R, dead = .14) { const l = Math.hypot(dx, dy) / R; if (l < dead) return { sx: 0, sf: 0, kx: dx, ky: dy }; const m = Math.min(1, (l - dead) / (1 - dead)), u = dx / (l * R), v = dy / (l * R), q = Math.min(l, 1) * R; return { sx: u * m, sf: -v * m, kx: u * q, ky: v * q }; }
+const nameraka = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+// スティックの倒し具合 l（輪の縁で1。指が輪の外へ出ると1より大きい）から歩く速さ(m/s)を決める。小さく倒すとゆっくり、中ほど〜8割は普通の歩き、縁まで倒すと早歩き
+export const taoshi = (l, dead = .14) => HAYASA * nameraka(dead, .5, l) + (HAYAARUKI - HAYASA) * nameraka(.8, .98, l);
+// スティックの指の位置（中心からの画素）を入力に直す。中心近くは無視する。v は、いっぱいに入力したときの速さ
+export function stick(dx, dy, R, dead = .14) { const l = Math.hypot(dx, dy) / R; if (l < dead) return { sx: 0, sf: 0, v: HAYASA, kx: dx, ky: dy }; const h = taoshi(l, dead), m = Math.min(1, h / HAYASA), u = dx / (l * R), v = dy / (l * R), q = Math.min(l, 1) * R; return { sx: u * m, sf: -v * m, v: Math.max(HAYASA, h), kx: u * q, ky: v * q }; }
 export const naka = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) r = !r; } return r; };
+
+// 足湯の湯船の形（ashiyu.js が描き、下の makeWorld が通れない所にする）。位置は地図と写真から、寸法は推定
+export const YUKE = { A: [-10.985, -2.52], B: [-13.535, -2.58], s0: -.14, s1: 2.69, d0: .14, d1: -6.04, rim: .34, y: 6.2 };   // 湯けむり亭：A→B が横(s)、奥行きは d
+export const TAKI = { c: [2.2, 34.5], r: 4.1, a0: 23 * RAD, a1: 88 * RAD, rim: .34, y: 1.06, hi: { x: 6.8, z: 35.25, w: .5 } };   // 滝の湯：c を中心にした弧。hi は石碑
+/** 滝の湯の湯船の輪郭（そら豆・ひょうたん形）。o だけ外へ広げる。前半が道の側、後半が滝の側 */
+export function yubune(o = 0, n = 34) { const { c, r, a0, a1 } = TAKI, P = []; for (const g of [1, -1]) for (let i = 0; i < n; i++) { const t = Math.sin((i + .5) / n * Math.PI - Math.PI / 2) * g, a = (a0 + a1) / 2 + (a1 - a0) / 2 * t, w = (.70 - .15 * Math.exp(-((t * 3) ** 2)) + .07 * t) * Math.sqrt(1 - t ** 6); P.push([c[0] + Math.cos(a) * (r + g * w), c[1] + Math.sin(a) * (r + g * w)]); }
+  return o ? P.map((p, i) => { const q = P[(i + P.length - 1) % P.length], s = P[(i + 1) % P.length], u = s[0] - q[0], v = s[1] - q[1], l = Math.hypot(u, v); return [p[0] + v / l * o, p[1] - u / l * o]; }) : P; }
 
 const TATEMONO_NASHI = new Set([898032026, 898032029, 12857069, 955188993, 955188994, 955188997]);   // 地図の輪郭のうち、画面では別の形で作ってあるか、作っていない建物
 const SAKU0 = [[11.4, 3.1], [11.5, .4], [11.8, -5.5], [11.95, -7.8], [12.12, -9.8], [11.3, -14.2], [7.6, -23.2], [5.35, -32.3], [4.1, -34.6], [2.6, -35.8], [.8, -36.2], [-2.3, -35.5], [-6.5, -34], [-7.9, -33.1], [-9.2, -31.4], [-10.6, -26.3], [-11, -21.8], [-11.05, -14.2], [-10.5, -7.8], [-9.7, -3.7], [-8.8, -1.3], [-7.7, 1.8], [-7.2, 3.2], [-6.6, 4.6], [-6.35, 5.6], [-6.1, 8], [-5.75, 10.8]];
@@ -28,8 +38,9 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA, hani = HANI
   const line = (P, w = .1, close) => { for (let i = close ? 0 : 1; i < P.length; i++) { const A = P[(i + P.length - 1) % P.length], B = P[i]; seg.push([A[0], A[1], B[0], B[1], w + r]); } };
   const dot = (x, z, w) => seg.push([x, z, x, z, w + r]);
   for (const b of S.bld) if (!TATEMONO_NASHI.has(b.id)) { line(b.p, .05, true); poly.push(b.p); }
-  const inn = [[-14.48, 36.79], [-17.25, 32.89], [-20.3, 32.28], [-26.6, 39.1], [-20, 44], [-12, 43]], yk = [[-10.8, -2.7], [-13.7, -2.7], [-13.75, 3.5], [-10.85, 3.5]];   // 大東舘の玄関の張り出し、湯けむり亭
-  for (const P of [inn, yk]) { line(P, .05, true); poly.push(P); }
+  const inn = [[-14.48, 36.79], [-17.25, 32.89], [-20.3, 32.28], [-26.6, 39.1], [-20, 44], [-12, 43]], yk = [[-10.8, -2.7], [-14.02, -2.77], [-14.13, 3.88], [-10.92, 3.94]], ty = yubune(TAKI.rim + .02);   // 大東舘の玄関の張り出し、湯けむり亭の足湯（石の段まで）、滝の湯
+  { const { x, z, w } = TAKI.hi, a = Math.atan2(TAKI.c[0] - x, TAKI.c[1] - z), u = Math.cos(a) * w, v = -Math.sin(a) * w; line([[x - u, z - v], [x + u, z + v]], .25); }   // 滝の湯の石碑
+  for (const P of [inn, yk, ty]) { line(P, .05, true); poly.push(P); }
   // 湯畑を囲む柵。石の柵→西の道沿い→木の柵→左のあずまやの床の縁（下は岩で約1.8m低い）→池の手前の柵→右の木の階段→東の柵→東の見晴らし台（西と北は手すり、南の端は手すりが無いが下が川なので止める。東から上がる）、で一周する
   line(saku.concat(W['912422980'].slice(1)), .17); line([saku[0], [11.35, 3.2], [8.4, 3.2], [8.4, 8.8], W['954629649'][0]], .08); line(W['954629649'], .08); line(W['954629668'], .08);
   line([...W['954629669'].slice(0, 3), [-6.6, 31.3], [-5.2, 33.7], [-5.15, 35.4], [-5.05, 35.6], [-3.75, 38.8]], .06);
@@ -64,27 +75,27 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA, hani = HANI
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id), Qs = new URLSearchParams(location.search);
   let THREE, app, world, ground, ready = false, starting = false, walking = false, touched = false;
-  let x = START.x, y = 0, z = START.z, yaw = mukiTo(START.to[0] - START.x, START.to[1] - START.z), pitch = -.06, vx = 0, vz = 0, fast = false;
-  let base = 0, applied = -1, lastView = Qs.get('v') || 'live', view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false;
-  const key = new Set(), pad = { id: null, sx: 0, sf: 0 }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;
+  let x = START.x, y = 0, z = START.z, yaw = mukiTo(START.to[0] - START.x, START.to[1] - START.z), pitch = -.06, vx = 0, vz = 0;
+  let base = 0, applied = -1, lastView = Qs.get('v') || 'live', view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false, otoYoru = null;
+  const key = new Set(), pad = { id: null, sx: 0, sf: 0, v: HAYASA }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;
 
   function setFov(minH, maxV) { const c = app.camera; if (c.fov !== applied) base = c.fov; const f = shiya(base, c.aspect, minH, maxV); if (f !== c.fov) { c.fov = f; c.updateProjectionMatrix(); } applied = c.fov; }
-  function release() { key.clear(); pad.id = look.id = null; pad.sx = pad.sf = 0; const k = $('stickK'); if (k) k.style.transform = ''; }
+  function release() { key.clear(); pad.id = look.id = null; pad.sx = pad.sf = 0; pad.v = HAYASA; const k = $('stickK'); if (k) { k.style.transform = ''; $('stick').classList.toggle('haya', false); } }
 
-  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '左下の丸で歩く ／ 画面をなぞって見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで早歩き'); }
+  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '左下の丸で歩く。大きく倒すと早歩き ／ 画面をなぞって見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで早歩き'); }
   function leave() { if (!walking) return false; walking = false; release(); app.controls.enabled = true; paint(); return true; }
   function stop() { if (leave()) view0(lastView); }
   function hint(t) { const h = $('sHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6000); }
-  function paint() { document.body.classList.toggle('aruku', walking); document.body.classList.toggle('yubi', touched); $('sWalk').textContent = walking ? '視点に戻る' : '歩く'; $('sFast').classList.toggle('on', fast); $('sFast').setAttribute('aria-pressed', fast); const s = $('sOto'); s.hidden = !window.Oto; s.textContent = otoOn ? '音：オン' : '音：オフ'; s.setAttribute('aria-pressed', otoOn); if (!walking) $('sHint').style.opacity = 0; }
+  function paint() { document.body.classList.toggle('aruku', walking); document.body.classList.toggle('yubi', touched); $('sWalk').textContent = walking ? '視点に戻る' : '歩く'; const s = $('sOto'); s.hidden = !window.Oto; s.textContent = otoOn ? '音：オン' : '音：オフ'; s.setAttribute('aria-pressed', otoOn); if (!walking) $('sHint').style.opacity = 0; }
 
   async function toggleOto() { const O = window.Oto; if (!O) return; otoOn = !otoOn; paint(); try { if (otoOn && !otoStarted) { otoStarted = true; await O.start(); } O.setMuted(!otoOn); } catch (e) { otoOn = otoStarted = false; paint(); hint('音を出せませんでした'); console.warn('音を始められない', e); } }
 
   function ui() {
     const el = (tag, id, text) => { const e = document.createElement(tag); e.id = id; if (text) e.textContent = text; return e; }, bar = el('div', 'sBar'), b = (id, t, f) => { const e = el('button', id, t); e.type = 'button'; e.onclick = () => { f(); e.blur(); }; return e; };
     bar.append(b('sWalk', '歩く', () => walking ? stop() : start()), b('sOto', '音：オフ', toggleOto)); $('ui').prepend(bar);
-    const st = el('div', 'stick'), k = el('div', 'stickK'); st.append(k); document.body.append(st, b('sFast', '早歩き', () => { fast = !fast; paint(); }), el('div', 'sHint'));
-    const put = e => { const r = st.getBoundingClientRect(), R = r.width / 2 - 22, s = stick(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, R); pad.sx = s.sx; pad.sf = s.sf; k.style.transform = `translate(${s.kx}px,${s.ky}px)`; };
-    const off = e => { if (e.pointerId !== pad.id) return; pad.id = null; pad.sx = pad.sf = 0; k.style.transform = ''; };
+    const st = el('div', 'stick'), k = el('div', 'stickK'); st.append(k); document.body.append(st, el('div', 'sHint'));
+    const put = e => { const r = st.getBoundingClientRect(), R = r.width / 2 - 22, s = stick(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, R); pad.sx = s.sx; pad.sf = s.sf; pad.v = s.v; st.classList.toggle('haya', s.v > (HAYASA + HAYAARUKI) / 2); k.style.transform = `translate(${s.kx}px,${s.ky}px)`; };
+    const off = e => { if (e.pointerId !== pad.id) return; pad.id = null; pad.sx = pad.sf = 0; pad.v = HAYASA; st.classList.toggle('haya', false); k.style.transform = ''; };
     st.addEventListener('pointerdown', e => { if (pad.id !== null) return; e.preventDefault(); pad.id = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch { } put(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === pad.id) put(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(n, off);
   }
   function input() {
@@ -111,10 +122,10 @@ if (typeof document !== 'undefined') {
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
   function tick(dt) { if (!ready) { if (!starting && window.__app?.ground && window.__app.S && window.__app.scene) init().catch(e => console.error('歩く操作の準備に失敗', e)); return; }
     const t = Math.min(dt, 100) / 1000, c = app.camera;
-    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, fast || d.S ? HAYAARUKI : HAYASA), k = 1 - Math.exp(-t * 10); vx += (ux - vx) * k; vz += (uz - vz) * k;
+    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, d.S ? HAYAARUKI : pad.v), k = 1 - Math.exp(-t * 10); vx += (ux - vx) * k; vz += (uz - vz) * k;
       if (Math.hypot(vx, vz) > .01) { const [X, Z] = world.move(x, z, vx * t, vz * t); x = X; z = Z; } y += (world.floor(ground, x, z) - y) * (1 - Math.exp(-t * 12));
       c.position.set(x, y + ME, z); c.quaternion.setFromEuler(euler.set(pitch, yaw, 0)); const p = Math.cos(pitch) * 5; app.controls.target.set(x - Math.sin(yaw) * p, y + ME + Math.sin(pitch) * 5, z - Math.cos(yaw) * p); setFov(48, 84); } else setFov(40, 80);
-    moveOthers(t); if (otoOn && (tOto += t) > .1) { tOto = 0; const p = getPose(); /* oto.js の yaw は 0 が +z 向きなので半回転させる */ try { window.Oto.setListener({ x: p.x, z: p.z, yaw: chijime(p.yaw + Math.PI) }); } catch { } } }
+    moveOthers(t); if (otoOn && (tOto += t) > .1) { tOto = 0; const p = getPose(); /* oto.js の yaw は 0 が +z 向きなので半回転させる */ try { const yo = app.U?.night.value > .5; if (yo !== otoYoru) window.Oto.setNight?.(otoYoru = yo); window.Oto.setListener({ x: p.x, z: p.z, yaw: chijime(p.yaw + Math.PI) }); } catch { } } }
 
   /** 自分の位置。y は足元の高さ、yaw は向き。歩いていないときは今のカメラの位置。準備前は null */
   function getPose() { if (!ready) return null; if (walking) return { x, y, z, yaw, pitch, walking }; const e = new THREE.Euler().setFromQuaternion(app.camera.quaternion, 'YXZ'), p = app.camera.position; return { x: p.x, y: p.y - ME, z: p.z, yaw: e.y, pitch: e.x, walking }; }

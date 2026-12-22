@@ -34,14 +34,15 @@
 
   // ───── 音の層 ─────  sec＝材料の長さ（全部ちがう）、ch＝左右を別々に作るなら2、rms＝そろえる大きさ
   const LAYERS = {
-    todoro: { bus: 0, sec: 13.7, ch: 2, g: dB(2), make: function* (o, r) {          // 湯滝の轟き
-      yield* noise(o, r, { lo: 55, hi: 160, g: .55, slow: .5, fast: 5, ds: .35, df: .45 }); yield* noise(o, r, { lo: 150, hi: 480, g: .5, slow: .8, fast: 11, ds: .3, df: .5 }); yield* noise(o, r, { lo: 400, hi: 1300, g: .26, slow: .6, fast: 17, ds: .25, df: .5 });
-      yield* bubbles(o, r, { rate: 150, f0: 170, f1: 900, g: .10, rise: .2, tilt: .3 }); } },
-    shibuki: { bus: 0, sec: 11.9, ch: 2, g: dB(2), make: function* (o, r) {        // 湯滝のしぶき
-      yield* noise(o, r, { lo: 900, hi: 3000, g: .24, slow: .7, fast: 23, ds: .2, df: .5 }); yield* noise(o, r, { lo: 2600, hi: 7500, g: .15, slow: .9, fast: 37, ds: .25, df: .6 });
-      yield* bubbles(o, r, { rate: 800, f0: 600, f1: 6500, g: .13, rise: .15, tilt: .05, spread: .8 }); } },
-    sudare: { bus: 1, sec: 12.7, ch: 1, g: dB(-3), make: function* (o, r) {         // 細かいすだれ状の落水
-      yield* noise(o, r, { lo: 1500, hi: 6500, g: .07, slow: .4, fast: 29, ds: .25, df: .6 }); yield* bubbles(o, r, { rate: 480, f0: 900, f1: 7000, g: .2, rise: .12, tilt: 0, spread: .9 }); yield* bubbles(o, r, { rate: 40, f0: 450, f1: 1300, g: .11, rise: .2, tilt: .3 }); } },
+    // 湯滝は、実物の動画2本を測った値（tools/oto_説明.md）に合わせ、とぎれない雑音を主にして「ザー」にする。泡は、わずかなざらつきに残すだけ
+    todoro: { bus: 0, sec: 13.7, ch: 2, g: dB(3.4), make: function* (o, r) {        // 湯滝の轟き（低い音〜中くらいの音）
+      yield* noise(o, r, { lo: 40, hi: 110, g: .14, slow: .5, fast: 5, ds: .12, df: .12 }); yield* noise(o, r, { lo: 110, hi: 260, g: 1, slow: .5, fast: 5, ds: .1, df: .1 }); yield* noise(o, r, { lo: 240, hi: 560, g: .85, slow: .8, fast: 9, ds: .08, df: .1 }); yield* noise(o, r, { lo: 500, hi: 1300, g: .72, slow: .6, fast: 13, ds: .07, df: .13 });
+      yield* bubbles(o, r, { rate: 60, f0: 250, f1: 900, g: .07, rise: .2, tilt: .3 }); } },
+    shibuki: { bus: 0, sec: 11.9, ch: 2, g: dB(3.6), make: function* (o, r) {      // 湯滝のしぶき（高い音）
+      yield* noise(o, r, { lo: 1200, hi: 3000, g: .247, slow: .7, fast: 19, ds: .08, df: .15 }); yield* noise(o, r, { lo: 2800, hi: 7000, g: .18, slow: .9, fast: 43, ds: .13, df: .3 }); yield* noise(o, r, { lo: 6500, hi: 15000, g: .33, slow: .7, fast: 47, ds: .13, df: .28 });
+      yield* bubbles(o, r, { rate: 150, f0: 1200, f1: 6500, g: .035, rise: .15, tilt: .05, spread: .8 }); } },
+    sudare: { bus: 1, sec: 12.7, ch: 1, g: dB(-3), make: function* (o, r) {         // 細かいすだれ状の落水。滝より少しだけ粒を残す
+      yield* noise(o, r, { lo: 700, hi: 3000, g: .16, slow: .4, fast: 17, ds: .12, df: .2 }); yield* noise(o, r, { lo: 2800, hi: 13000, g: .16, slow: .5, fast: 29, ds: .12, df: .22 }); yield* bubbles(o, r, { rate: 300, f0: 900, f1: 7000, g: .09, rise: .12, tilt: 0, spread: .9 }); } },
     nagare: { bus: 2, bus2: 3, sec: 14.9, ch: 1, g: dB(-8), make: function* (o, r) { // 弱い流れ2本（同じ材料の別の場所を使う）
       yield* noise(o, r, { lo: 400, hi: 2400, g: .05, slow: .5, fast: 13, ds: .3, df: .6 }); yield* bubbles(o, r, { rate: 190, f0: 500, f1: 4200, g: .2, rise: .2, tilt: .05, spread: .9 }); } },
     sarasara: { bus: 4, sec: 15.7, ch: 2, g: dB(-8), make: function* (o, r) {      // 湯樋の浅い湯
