@@ -8,6 +8,7 @@ import { buildHiroba } from './ichiba.js';
 import { ICHIBA } from './sanpo.js';
 import { buildFuda } from './mise.js';
 import { yukaShita } from './omise.js';
+import { ROJI_HI } from './hotel.js';
 import { loadSora, kyotsu } from './kyotsu.js';
 import { daitoPhoto } from './daito.js';
 import { hiraPhoto } from './hira.js';
@@ -320,7 +321,7 @@ const kishi = (x, z) => saka(x, z) || (x < -3 && z < 10.6 || x > 3 && z < -12 ||
 // 夜の光だまり：街灯の下と、明かりのついた店の前の地面を照らす（街灯の位置は sanpo.js と同じ。明るさと店の前の位置は推定）。照明を増やさず地面の材質の中で計算するので軽い
 const HK = [[13.4, 19.1, 1], [-16.27, 29.78, 1], [-27.24, 26.6, 1], [-10.48, 11.75, 1], [13.6, 4.7, 1], [10.33, -19.55, 1.2], [3.15, -36.95, 1.2], [-16.2, -13.5, .7], [-16.6, -20.5, .8], [-16.4, -28.5, .7], [-15.6, -34.5, .7], [-14.8, -41.5, .8], [-23, 19, .6], [-22.5, 11, .6], [-27.5, 33, .7], [27.4, -25, .8], [27.2, -18.5, 1], [27.2, -11, 1]].map(a => new V3(...a));
 const hikari = (m, key) => { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.uniforms.hk = { value: HK }; s.uniforms.hkN = U.night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vHk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHk=(modelMatrix*vec4(position,1.)).xz;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHk; uniform vec3 hk[18]; uniform float hkN;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(hkN>.5){ float k=0.; for(int i=0;i<18;i++){ vec2 q=vHk-hk[i].xy; float r=dot(q,q); k+=pow(11./(11.+r),1.5)*smoothstep(60.,14.,r)*hk[i].z; } totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,.60,.27)*k; }'); }; m.customProgramCacheKey = () => 'hikari' + key; return m; };
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHk; uniform vec3 hk[18]; uniform float hkN;\n' + ROJI_HI).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(hkN>.5){ float k=0.; for(int i=0;i<18;i++){ vec2 q=vHk-hk[i].xy; float r=dot(q,q); k+=pow(11./(11.+r),1.5)*smoothstep(60.,14.,r)*hk[i].z; } vec2 rj=rojiHi(vHk); k+=rj.x*rj.y*.62; totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,.60,.27)*k; } else totalEmissiveRadiance+=diffuseColor.rgb*rojiHi(vHk).x*.12;'); }; m.customProgramCacheKey = () => 'hikari' + key; return m; };
 for (const t of [T.pave, T.paveN]) { t.repeat.set(1 / 2.4, 1 / 2.4); t.anisotropy = 8; }   // 歩道は8m四方で1枚の瓦敷き（tools/make_pave.py。模様は自分で描いたもの、寸法は推定）
 mPave.normalScale.set(.7, .7); mPave.roughness = .9; mPave.onBeforeCompile = s => { teri(s); s.uniforms.tW = U.tW; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tW;').replace('#include <map_fragment>', `#include <map_fragment>
   { float a=texture2D(tW,vHk*.041).r*.6+texture2D(tW,vHk*.17+.3).g*.4; diffuseColor.rgb*=mix(vec3(.74,.75,.77),vec3(1.16,1.13,1.08),smoothstep(.30,.70,a)); }`); };   // 踏まれた所と汚れの濃淡（形は推定）

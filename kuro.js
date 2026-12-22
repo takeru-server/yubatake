@@ -6,15 +6,14 @@ import { photoKit, KURO } from './photo.js';
 import { photoMat } from './yama.js';
 import { asphalt } from './michi.js';
 export const kuroPhoto = photoKit(KURO);
-export function buildKuro({ frame, block, put, prism, U, wallM, scene, H }) {
+export function buildKuro({ frame, block, put, prism, U, wallM, scene, H }, K) {
   const { nightWall, push } = hotelKit({ block, put, U, photo: new URLSearchParams(location.search).get('photo') === '0' ? null : kuroPhoto });
   const M = (color, roughness = .8, o = {}) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide, ...o })), top = { defines: { STANDARD: '', PH_TOP: '' } };
   const wood = M('#2b2523'), back = M('#1b1817', .9), cream = M('#c9a679', .85), white = M('#d3cdbf', .8), plas = M('#a6a9ad', .85), tile = M('#83868a', .55, top), stone = M('#77777a', .9), side = M('#3a3432', .85), panel = M('#cfccc6', .7), dark = M('#15120f', .95), floor = M('#6f625c', .9), inn = M('#2c2723', .8, { emissive: '#c98a50', emissiveIntensity: 0 }), red = M('#a8483a', .7), orange = M('#d08a3c', .7);
   // 撮影地点から見えない店の奥と路地の塀：写っている部分を延ばして作った絵（tools/make_oku.py、推定）
-  const oku = n => { const t = new THREE.TextureLoader().load('./assets/kuro/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return M('#ffffff', .85, { map: t }); }, okuL = oku('okuL'), okuR = oku('okuR'), hei = oku('hei');
+  const oku = n => { const t = new THREE.TextureLoader().load('./assets/kuro/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return M('#ffffff', .85, { map: t }); }, hei = oku('hei');
   const lamp = M('#e4ddd0', .7, { emissive: '#ffe9c8', emissiveIntensity: 0 }); // 夜に光る店の奥（奥の絵がそのまま明るくなる）
-  const lit = o => M('#ffffff', .85, { map: o.map, emissiveMap: o.map, emissive: '#ffc890', emissiveIntensity: 0 }), litL = lit(okuL), litR = lit(okuR); for (const m of [litL, litR]) m.emissive.multiplyScalar(4);
-  for (const m of [lamp, inn, litL, litR]) { m.userData.town = 1; wallM.push(m); }
+  for (const m of [lamp, inn]) { m.userData.town = 1; wallM.push(m); }
   const f = frame([-26.26, 15.42], [-24.79, 7.556]), U4 = [[0, 0], [1, 0], [1, 1], [0, 1]], D = -8, xz = (s, d) => { const p = f.p(s, 0, d); return [p[0], p[2]]; };
   const W = (m, s0, s1, y0, y1, d) => push(f, m, [[s0, y0, d], [s1, y0, d], [s1, y1, d], [s0, y1, d]], U4), S = (m, s, d0, d1, y0, y1) => push(f, m, [[s, y0, d0], [s, y0, d1], [s, y1, d1], [s, y1, d0]], U4), poly = (m, Q, d) => { for (let i = 1; i + 1 < Q.length; i++) push(f, m, [[...Q[0], d], [...Q[i], d], [...Q[i + 1], d], [...Q[i + 1], d]], U4); };
   const WU = (m, s0, s1, y0, y1, d, a, b) => { const u = s => (s - a) / (b - a), v = y => (y - 5.7) / 3; push(f, m, [[s0, y0, d], [s1, y0, d], [s1, y1, d], [s0, y1, d]], [[u(s0), v(y0)], [u(s1), v(y0)], [u(s1), v(y1)], [u(s0), v(y1)]]); };
@@ -47,9 +46,9 @@ export function buildKuro({ frame, block, put, prism, U, wallM, scene, H }) {
   push(f, floor, [[-1.7, 5.74, .05], [6.3, 5.74, .05], [6.3, 5.74, -2.4], [-1.7, 5.74, -2.4]], U4); block(f, -1.7, 6.3, 4.4, 5.735, -2.4, .04, stone); push(f, dark, [[-1.7, 8.72, 0], [6.2, 8.72, 0], [6.2, 8.72, -2.4], [-1.7, 8.72, -2.4]], U4); prism([xz(-1.66, -2.42), xz(6.18, -2.42), xz(6.18, D), xz(-1.66, D)], 4.4, 8.8, side, tile);
   S(side, 6.19, -2.42, -.3, 4.6, 8.8); block(f, 6.25, 7.35, 4.6, 8.3, -1.7, -1.55, side); W(hei, 6.2, 7.4, 5.0, 8.3, -1.54);
   S(back, -1.62, -2.4, -.3, 5.7, 8.7); S(wood, 1.42, -2.4, -.3, 5.7, 8.7); S(plas, 2.9, -2.4, -.3, 5.7, 8.7); S(plas, 6.0, -2.4, -.55, 5.7, 8.7);
-  W(okuL, -1.62, 1.42, 5.7, 8.7, -2.05); WU(litL, .02, 1.36, 5.8, 7.75, -2.02, -1.62, 1.42); W(inn, -.75, 1.05, 8.1, 8.66, -.98); block(f, -1.36, 1.4, 7.98, 8.1, -1.02, -.94, wood); W(white, -1.3, -.02, 7.76, 8.06, -.92); W(white, .2, 1.42, 7.76, 8.06, -.92);
-  block(f, -1.36, -.3, 5.74, 6.86, -1.95, -.96, wood); block(f, -1.32, -.33, 6.86, 7.42, -1.9, -.98, wood); block(f, -1.34, -.31, 7.4, 7.64, -1.92, -.95, white); S(panel, 1.41, -.8, -.36, 6.6, 7.72);
-  W(okuR, 2.9, 6.0, 5.7, 8.7, -2.3); WU(litR, 3.1, 5.9, 5.8, 8.0, -2.27, 2.9, 6.0);
+  // 店の中（2026年10月の画面では品物や張り紙が見える。並びと品物は推定。以前は写真を延ばした絵で、近くで見るとちぎれて見えた）
+  { const L = [-1.6, 1.4, 5.76, 8.66, 2.02], A = [2.92, 5.98, 5.76, 8.66, 2.27], { M: E } = K, y = 5.76; K.heya(f, L, { oku: 'oku', hd: 'hako', mg: 'zakka', no: 1, nh: 1 }); K.mise(f, -1.4, -.2, y, .78, -.95, -1.5, 'fukuro', 1); K.shima(f, .15, 1.25, y, 1.5, -1.35, -1.85, 'zakka'); block(f, -1.55, 1.38, 7.98, 8.1, -1.02, -.94, wood); K.men(f, E.kan, 'menu', -1.3, -.05, 7.3, 7.95, -.93, 2); K.noren(f, 'noD', .1, 1.35, 7.45, 7.95, -.93); for (const s of [-1, .1, 1]) K.tama(f, s, 8.2, -.6, .08);
+    K.heya(f, A, { oku: 'kissa', hd: 'menu', mg: 'hako', no: 1, nh: 1 }); for (const [a, b] of [[2.95, 3.7], [5.2, 5.95]]) { block(f, a, b, y, y + .5, -.95, -.85, wood); K.men(f, K.gara, null, a, b, y + .5, 8.1, -.88); for (const s of [a, b - .06]) block(f, s, s + .06, y, 8.1, -.95, -.84, wood); } block(f, 2.93, 5.97, 8.06, 8.2, -.96, -.82, wood); K.noren(f, 'noD', 3.78, 5.14, 7.45, 8.04, -.86); K.shima(f, 3.1, 3.9, y, 1.1, -1.5, -2.0, 'hako'); for (const s of [3.5, 4.45, 5.4]) K.tama(f, s, 8.25, -.5, .08); }
   // 店先の物：家の形の看板、長いす、ソフトクリーム、立て看板、品物の台
   block(f, 1.8, 2.6, 5.75, 7.22, -.2, .04, wood); W(red, 1.92, 2.48, 6.5, 7.15, .05); for (const c of [2.0, 2.4]) for (const g of [-1, 1]) push(f, white, [[c, 7.55, .1], [c + g * .24, 7.27, .1], [c + g * .24, 7.18, .1], [c, 7.45, .1]], U4);
   block(f, -1.6, -.32, 6.0, 6.08, .3, .72, wood); for (const s of [-1.55, -.42]) block(f, s, s + .06, 5.3, 6.0, .34, .68, wood);
