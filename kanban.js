@@ -19,21 +19,9 @@ export function kit({ put, U }) { const M = kanbanMat(U);
   // 旗：上から下へ、少し膨らませた布。裏は字が裏返る（布なので）
   const hata = (f, k, s0, s1, y0, y1, d, { nage = 0, nami = .05, n = 6 } = {}) => { for (let i = 0; i < n; i++) { const q = v => { const a = Math.sin(v * 5.2 + s0) * nami * (1 - v), b = nage * (1 - v); return [f.p(s0 + b, y0 + (y1 - y0) * v, d + a), f.p(s1 + b, y0 + (y1 - y0) * v, d - a * .7)]; }, v0 = i / n, v1 = (i + 1) / n, [A, B] = q(v0), [D, C] = q(v1); quad([A, B, C, D], [uvK(k, 0, v0), uvK(k, 1, v0), uvK(k, 1, v1), uvK(k, 0, v1)], M.mD); } };
   const kutsu = (g, k, m) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, ...uvK(k, u.getX(i), u.getY(i))); return [g, m]; };   // 部品の絵の位置を、まとめた絵の中へ移す
-  return { quad, e, hata, kutsu, ...M }; }
+  return { quad, e, hata, kutsu, uvK, ...M }; }
 
-// ---- セブン-イレブンの、道側の正面 ---- 形はネットで見た写真を元にした推定、位置と大きさは写真 1128-03 から
-export function buildSeven({ n, put, block, plain, C, U }) { const { e } = kit({ put, U }), cream = plain('#cdbf9e'), cha = plain('#5b3f2b', .6), gin = plain('#b4b8ba', .4), kuro = plain('#1c1a19'), S0 = 3.4, S1 = 11.02;
-  block(n, S0, S1, 8.95, 11.42, 0, .05, cream);
-  // 2階：左に窓1組、右に横長の窓の列
-  for (const [a, b, m] of [[3.95, 5.35, 2], [5.95, 10.9, 5]]) { block(n, a, b, 9.35, 11.05, .05, .08, C.glass); block(n, a - .05, b + .05, 9.28, 9.36, .05, .16, cha); block(n, a - .05, b + .05, 11.04, 11.12, .05, .16, cha); for (let i = 0; i <= m; i++) { const s = a + (b - a) * i / m; block(n, s - .035, s + .035, 9.3, 11.1, .05, .14, cha); } block(n, a, b, 10.55, 10.6, .05, .13, cha); }
-  // 1階と2階の間の白い帯。滝側の面の帯（8.0〜8.9）と高さをそろえる
-  block(n, S0, S1 + .1, 8.12, 8.95, 0, .28, C.white); e(n, 'obi7', S0, S1 + .1, 8.14, 8.93, .285, 1); block(n, S0, S1, 7.86, 8.12, 0, .12, kuro);
-  // 入口の看板・宣伝幕・自動ドア・大きなガラス窓
-  const a = 5.55, b = 7.75, y = 5.34; block(n, a - .5, b + .5, 7.5, 8.06, .1, .42, C.white); e(n, 'kan7', a - .5, b + .5, 7.5, 8.06, .425, 1); e(n, 'maku7', a - .35, b + .35, 7.27, 7.48, .2, 0);
-  e(n, 'to7', a, b, y, 7.42, .07, 2); for (const s of [a - .05, b]) block(n, s, s + .06, y, 7.5, .02, .14, gin); block(n, a, b, 7.4, 7.5, .02, .14, gin);
-  e(n, 'nai7', b + .1, S1 - .05, y + .3, 7.5, .06, 2); block(n, b + .06, S1, 5, y + .3, 0, .12, plain('#55504a')); block(n, b + .06, S1, 7.48, 7.88, 0, .1, C.white);
-  // 左の端：黒い縦格子の板と四角い看板、木の台
-  block(n, S0, a - .06, 5, 7.88, 0, .1, kuro); for (let s = S0 + .04; s < a - .1; s += .13) block(n, s, s + .06, 5.1, 7.8, .1, .15, C.wood); block(n, 3.85, 4.75, 6.55, 7.45, .15, .22, C.white); e(n, 'kaku7', 3.85, 4.75, 6.55, 7.45, .225, 1); const dai = plain('#8a6844'); block(n, 4.0, 5.2, 5.9, 5.96, .2, .62, dai); for (const s of [4.05, 5.1]) block(n, s, s + .06, 5.1, 5.9, .25, .57, dai); }
+// セブン-イレブンの正面は seven.js
 
 // ---- 湯畑横丁 銀の鈴 ---- 閉業した店。ユーザーの希望で、店があったころの姿を入れた（ほかの建物は2025〜26年）。形は夜の写真1枚から。入口を湯畑側の面(k0)、大きな窓を南の面(k1)とみたのは、屋根の形と3つの面の並びからの推定
 export function buildGin({ k0, k1, k2, Y, put, block, plain, C, U, scene, dy }) { const { e, kutsu, mL, mD, quad } = kit({ put, U }), hikari = [], kuro = plain('#1b1c1e', .7), ki = plain('#7d5630'), wd = plain('#a87842'), kawara = plain('#33363a', .6), L = k0.L, K = k1.L;

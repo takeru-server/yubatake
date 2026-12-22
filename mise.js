@@ -1,6 +1,7 @@
 // 養神堂薬局（湯元館の1階）と玉屋商店（酒屋）、石の柵の名札と夜の光
 // 形は2026年10月のGoogleストリートビューで見た特徴を参考に、絵はすべてここで自分で描いた。寸法・書体・棚の品物は推定。玉屋商店は、そのとき閉まっていたシャッターを開けた姿にしてある
 import * as THREE from 'three';
+import { ezuban, uvB } from './ezuban.js';
 const F32 = THREE.Float32BufferAttribute, FO = '"HGS行書体","Yu Mincho",serif';
 // 1枚の絵（1024×1024）の中の場所 [x,y,幅,高さ]
 const E = { kusuri: [0, 0, 512, 384], sake: [512, 0, 512, 384], jihan: [0, 384, 256, 448], jihan2: [256, 384, 256, 448], kanji: [512, 384, 256, 256], cur: [768, 384, 256, 256], yo1: [512, 640, 512, 112], yo2: [512, 752, 512, 200], tile: [0, 832, 256, 192], ita: [256, 832, 256, 192] };
@@ -16,16 +17,16 @@ let mats; function ezu(plain, wallM) { if (mats) return mats; const c = document
   box('yo2', (w, h) => { ki(w, h); juji(62, 108, 66); g.fillStyle = '#1a2030'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 118px ${FO}`; [...'養神堂'].forEach((t, i) => g.fillText(t, 172 + i * 116, 122)); g.font = 'italic 32px Georgia,serif'; g.fillText('Yoshindo', 400, 34); g.fillStyle = '#b0352a'; g.fillRect(466, 122, 26, 26); });
   box('tile', (w, h) => { g.fillStyle = '#4b4742'; g.fillRect(0, 0, w, h); for (let y = 0; y < 12; y++) for (let x = 0; x < 16; x++) { const l = R(118, 146); g.fillStyle = `rgb(${l | 0},${l * .96 | 0},${l * .89 | 0})`; g.fillRect(x * 16 + 1, y * 16 + 1, 14, 14); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x * 16 + 1, y * 16 + 1, 14, 2); } });
   box('ita', (w, h) => { for (let y = 0; y < 6; y++) { const l = R(.85, 1.15); g.fillStyle = `rgb(${62 * l | 0},${46 * l | 0},${36 * l | 0})`; g.fillRect(0, y * 32, w, 32); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '140,110,88'},${R(.05, .2)})`; g.fillRect(R(-50, w), y * 32 + R(1, 31), R(40, 200), R(.6, 1.6)); } g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, y * 32, w, 3); g.fillStyle = 'rgba(190,160,130,.22)'; g.fillRect(0, y * 32 + 3, w, 2); } });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mk = (hi, yo, e) => { const m = plain('#fff', .75); m.map = t; if (yo) { m.emissiveMap = t; m.emissive.set(e); m.emissiveIntensity = hi; m.userData.town = 1; m.userData.hiru = hi; m.userData.yoru = yo; wallM.push(m); } return m; };
-  return mats = { naka: mk(.30, 1.15, '#ffe9c8'), kan: mk(.02, .34, '#ffe0b0'), kabe: mk(0, 0) }; }
-const uv = (k, u, v) => { const [x, y, w, h] = E[k]; return [(x + 1.5 + u * (w - 3)) / 1024, 1 - (y + 1.5 + (1 - v) * (h - 3)) / 1024]; };
+  const Z = ezuban(c, 'mise', plain, wallM);
+  return mats = Z; }
+const uv = uvB(E, 'mise');
 // 正面の四角。nu,nv=模様のくり返し（分割して並べる）
 function men(put, f, m, k, s0, s1, y0, y1, d, tw = 0, th = 0) { const P = [], U = [], nx = tw ? Math.max(1, Math.round((s1 - s0) / tw)) : 1, ny = th ? Math.max(1, Math.round((y1 - y0) / th)) : 1; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = s0 + (s1 - s0) * i / nx, b = s0 + (s1 - s0) * (i + 1) / nx, c = y0 + (y1 - y0) * j / ny, e = y0 + (y1 - y0) * (j + 1) / ny; for (const [s, y, u, v] of [[a, c, 0, 0], [b, c, 1, 0], [b, e, 1, 1], [a, c, 0, 0], [b, e, 1, 1], [a, e, 0, 1]]) { P.push(...f.p(s, y, d)); U.push(...uv(k, u, v)); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('uv', new F32(U, 2)); g.computeVertexNormals(); put(g, m); }
-let gm; const garasu = () => gm ??= (() => { const m = new THREE.MeshStandardMaterial({ color: '#0c1114', transparent: true, opacity: .22, roughness: .06, envMapIntensity: 2.2, depthWrite: false }); m.userData.noShadow = 1; return m; })();
+const garasu = () => mats.gara;
 const xz = (f, s, d) => { const p = f.p(s, 0, d); return [p[0], p[2]]; };
 
 /** 養神堂薬局。f=湯元館の滝に向く面、a..b=1階の幅 */
-export function buildYoshindo({ frame, block, put, prism, plain, wallM }, f, a, b) { const M = ezu(plain, wallM), kuro = plain('#241b16', .8), waku = plain('#3a2a21', .7), pale = plain('#c8c1ae', .9), siro = plain('#d6d4cd', .9), yane = plain('#2b2523', .7), hi = plain('#fff2d8', .6); hi.emissive.set('#ffe6bd'); hi.userData.town = 1; hi.userData.hiru = .5; hi.userData.yoru = 1.6; wallM.push(hi);
+export function buildYoshindo({ frame, block, put, prism, plain, wallM }, f, a, b) { const M = ezu(plain, wallM), kuro = plain('#241b16', .8), waku = plain('#3a2a21', .7), pale = plain('#c8c1ae', .9), siro = plain('#d6d4cd', .9), yane = plain('#2b2523', .7), hi = M.hi;
   // 滝の側：黒い板壁、薄い色の日よけ、折れ戸、木の看板
   men(put, f, M.kabe, 'ita', a + .7, b, -1.2, 3.62, .07, 1.6, 1.2); { const s0 = a + 2.0, s1 = a + 5.7, n = 4, w = (s1 - s0) / n; block(f, s0 - .1, s1 + .1, -.6, 2.42, .05, .10, waku); for (let i = 0; i < n; i++) { men(put, f, M.kan, 'cur', s0 + w * i + .05, s0 + w * (i + 1) - .05, .12, 2.3, .115); block(f, s0 + w * i - .025, s0 + w * i + .025, -.5, 2.36, .10, .15, waku); block(f, s0 + w * i, s0 + w * (i + 1), .95, 1.0, .10, .14, waku); } block(f, s0, s1, -.6, .12, .10, .15, waku); block(f, s0 - .25, s1 + .25, 2.50, 2.56, .05, .85, pale); block(f, s0 - .25, s1 + .25, 2.36, 2.52, .82, .85, pale); block(f, s0 + .5, s1 - .5, 2.72, 3.36, .06, .15, waku); men(put, f, M.kan, 'yo1', s0 + .53, s1 - .53, 2.75, 3.33, .16); }
   // 滝下通りの側：黒い板壁の店、4枚のガラス戸、奥の薬の棚、軒、木の看板、タイルの段
@@ -38,7 +39,7 @@ export function buildYoshindo({ frame, block, put, prism, plain, wallM }, f, a, 
   for (const s of [1.7, 3.4]) { block(g, s, s + .05, 2.62, 2.66, .0, .22, waku); block(g, s - .05, s + .1, 2.5, 2.66, .18, .34, pale); } }
 
 /** 玉屋商店（酒屋）。3階建て、1階は小さなタイルの壁と銀色の横じまの庇 */
-export function buildTamaya({ frame, block, put, prism, plain, wallM }) { const M = ezu(plain, wallM), P = [[45.62, 50.01], [25.32, 45.08], [23.04, 54.31], [24.95, 54.78], [26.77, 59.35], [33.2, 56.78], [43.33, 59.24]], kabe = plain('#b9b3a6', .9), gin = plain('#a9adb0', .35), sima = plain('#5d6164', .5), waku = plain('#3b2b22', .7), gl = plain('#2f3a44', .12), hai = plain('#8a857c', .9), hi = plain('#fff2d8', .6); hi.emissive.set('#ffe6bd'); hi.userData.town = 1; hi.userData.hiru = .5; hi.userData.yoru = 1.6; wallM.push(hi);
+export function buildTamaya({ frame, block, put, prism, plain, wallM }) { const M = ezu(plain, wallM), P = [[45.62, 50.01], [25.32, 45.08], [23.04, 54.31], [24.95, 54.78], [26.77, 59.35], [33.2, 56.78], [43.33, 59.24]], kabe = plain('#b9b3a6', .9), gin = plain('#a9adb0', .35), sima = plain('#5d6164', .5), waku = plain('#3b2b22', .7), gl = plain('#2f3a44', .12), hai = plain('#8a857c', .9), hi = M.hi;
   const y0 = .3, f = frame([45.62, 50.01], [25.32, 45.08]), w = frame([25.32, 45.08], [23.04, 54.31]), L = f.L, S0 = L - 4.75, S1 = L - .35, inn = (s, d) => xz(f, s, d); prism([[45.62, 50.01], inn(S0, 0), inn(S0, -1.3), inn(S1, -1.3), inn(S1, 0), ...P.slice(1)], y0 - 1, 3.4, hai); prism(P, 3.4, 10.4, kabe); prism(P.map(([x, z]) => [34 + (x - 34) * 1.012, 52 + (z - 52) * 1.02]), 10.4, 10.65, sima);
   men(put, f, M.kabe, 'tile', 2, S0, y0 - .6, 2.8, .015, 1.28, .96); men(put, f, M.kabe, 'tile', S1, L, y0 - .6, 2.8, .015, .4, .96); men(put, w, M.kabe, 'tile', 0, w.L, y0 - .6, 2.8, .015, 1.28, .96);
   // 店の中：床から天井までの酒の棚、手前にも台
