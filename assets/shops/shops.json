@@ -1,0 +1,803 @@
+{
+"bin": "shops.bin",
+"triangles": 58155,
+"replaces": [
+605309937,
+896878998
+],
+"meshes": [
+{
+"name": "twin_lattice",
+"building": "twin",
+"mat": "lattice",
+"vcount": 2550,
+"icount": 3960,
+"off": {
+"pos": 0,
+"nor": 30600,
+"uv": 61200,
+"uv2": 81600,
+"col": 102000,
+"idx": 132600
+}
+},
+{
+"name": "twin_frame",
+"building": "twin",
+"mat": "frame",
+"vcount": 929,
+"icount": 1710,
+"off": {
+"pos": 148440,
+"nor": 159588,
+"uv": 170736,
+"uv2": 178168,
+"col": 185600,
+"idx": 196748
+}
+},
+{
+"name": "twin_cream",
+"building": "twin",
+"mat": "cream",
+"vcount": 1376,
+"icount": 3114,
+"off": {
+"pos": 203588,
+"nor": 220100,
+"uv": 236612,
+"uv2": 247620,
+"col": 258628,
+"idx": 275140
+}
+},
+{
+"name": "twin_tile",
+"building": "twin",
+"mat": "tile",
+"vcount": 23820,
+"icount": 69624,
+"off": {
+"pos": 287596,
+"nor": 573436,
+"uv": 859276,
+"uv2": 1049836,
+"col": 1240396,
+"idx": 1526236
+}
+},
+{
+"name": "twin_ochre",
+"building": "twin",
+"mat": "ochre",
+"vcount": 660,
+"icount": 3138,
+"off": {
+"pos": 1804732,
+"nor": 1812652,
+"uv": 1820572,
+"uv2": 1825852,
+"col": 1831132,
+"idx": 1839052
+}
+},
+{
+"name": "twin_emblem",
+"building": "twin",
+"mat": "emblem",
+"vcount": 292,
+"icount": 648,
+"off": {
+"pos": 1851604,
+"nor": 1855108,
+"uv": 1858612,
+"uv2": 1860948,
+"col": 1863284,
+"idx": 1866788
+}
+},
+{
+"name": "twin_paint",
+"building": "twin",
+"mat": "paint",
+"vcount": 6191,
+"icount": 7485,
+"off": {
+"pos": 1869380,
+"nor": 1943672,
+"uv": 2017964,
+"uv2": 2067492,
+"col": 2117020,
+"idx": 2191312
+}
+},
+{
+"name": "twin_plaster",
+"building": "twin",
+"mat": "plaster",
+"vcount": 244,
+"icount": 714,
+"off": {
+"pos": 2221252,
+"nor": 2224180,
+"uv": 2227108,
+"uv2": 2229060,
+"col": 2231012,
+"idx": 2233940
+}
+},
+{
+"name": "twin_darkglass",
+"building": "twin",
+"mat": "darkglass",
+"vcount": 164,
+"icount": 480,
+"off": {
+"pos": 2236796,
+"nor": 2238764,
+"uv": 2240732,
+"uv2": 2242044,
+"col": 2243356,
+"idx": 2245324
+}
+},
+{
+"name": "twin_lampwarm",
+"building": "twin",
+"mat": "lampwarm",
+"vcount": 74,
+"icount": 192,
+"off": {
+"pos": 2247244,
+"nor": 2248132,
+"uv": 2249020,
+"uv2": 2249612,
+"col": 2250204,
+"idx": 2251092
+}
+},
+{
+"name": "twin_metal",
+"building": "twin",
+"mat": "metal",
+"vcount": 1026,
+"icount": 1608,
+"off": {
+"pos": 2251860,
+"nor": 2264172,
+"uv": 2276484,
+"uv2": 2284692,
+"col": 2292900,
+"idx": 2305212
+}
+},
+{
+"name": "twin_concrete",
+"building": "twin",
+"mat": "concrete",
+"vcount": 630,
+"icount": 1128,
+"off": {
+"pos": 2311644,
+"nor": 2319204,
+"uv": 2326764,
+"uv2": 2331804,
+"col": 2336844,
+"idx": 2344404
+}
+},
+{
+"name": "twin_shopin",
+"building": "twin",
+"mat": "shopin",
+"vcount": 16,
+"icount": 24,
+"off": {
+"pos": 2348916,
+"nor": 2349108,
+"uv": 2349300,
+"uv2": 2349428,
+"col": 2349556,
+"idx": 2349748
+}
+},
+{
+"name": "twin_glass",
+"building": "twin",
+"mat": "glass",
+"vcount": 12,
+"icount": 18,
+"off": {
+"pos": 2349844,
+"nor": 2349988,
+"uv": 2350132,
+"uv2": 2350228,
+"col": 2350324,
+"idx": 2350468
+}
+},
+{
+"name": "twin_plank",
+"building": "twin",
+"mat": "plank",
+"vcount": 56,
+"icount": 84,
+"off": {
+"pos": 2350540,
+"nor": 2351212,
+"uv": 2351884,
+"uv2": 2352332,
+"col": 2352780,
+"idx": 2353452
+}
+},
+{
+"name": "twin_rear_plaster",
+"building": "twin_rear",
+"mat": "plaster",
+"vcount": 595,
+"icount": 2520,
+"off": {
+"pos": 2353788,
+"nor": 2360928,
+"uv": 2368068,
+"uv2": 2372828,
+"col": 2377588,
+"idx": 2384728
+}
+},
+{
+"name": "twin_rear_concrete",
+"building": "twin_rear",
+"mat": "concrete",
+"vcount": 15,
+"icount": 39,
+"off": {
+"pos": 2394808,
+"nor": 2394988,
+"uv": 2395168,
+"uv2": 2395288,
+"col": 2395408,
+"idx": 2395588
+}
+},
+{
+"name": "manju_ochre",
+"building": "manju",
+"mat": "ochre",
+"vcount": 364,
+"icount": 1842,
+"off": {
+"pos": 2395744,
+"nor": 2400112,
+"uv": 2404480,
+"uv2": 2407392,
+"col": 2410304,
+"idx": 2414672
+}
+},
+{
+"name": "manju_concrete",
+"building": "manju",
+"mat": "concrete",
+"vcount": 80,
+"icount": 120,
+"off": {
+"pos": 2422040,
+"nor": 2423000,
+"uv": 2423960,
+"uv2": 2424600,
+"col": 2425240,
+"idx": 2426200
+}
+},
+{
+"name": "manju_frame",
+"building": "manju",
+"mat": "frame",
+"vcount": 1284,
+"icount": 2262,
+"off": {
+"pos": 2426680,
+"nor": 2442088,
+"uv": 2457496,
+"uv2": 2467768,
+"col": 2478040,
+"idx": 2493448
+}
+},
+{
+"name": "manju_metal",
+"building": "manju",
+"mat": "metal",
+"vcount": 1120,
+"icount": 1680,
+"off": {
+"pos": 2502496,
+"nor": 2515936,
+"uv": 2529376,
+"uv2": 2538336,
+"col": 2547296,
+"idx": 2560736
+}
+},
+{
+"name": "manju_plank",
+"building": "manju",
+"mat": "plank",
+"vcount": 220,
+"icount": 498,
+"off": {
+"pos": 2567456,
+"nor": 2570096,
+"uv": 2572736,
+"uv2": 2574496,
+"col": 2576256,
+"idx": 2578896
+}
+},
+{
+"name": "manju_paint",
+"building": "manju",
+"mat": "paint",
+"vcount": 43965,
+"icount": 45729,
+"off": {
+"pos": 2580888,
+"nor": 3108468,
+"uv": 3636048,
+"uv2": 3987768,
+"col": 4339488,
+"idx": 4867068
+}
+},
+{
+"name": "manju_cream",
+"building": "manju",
+"mat": "cream",
+"vcount": 940,
+"icount": 1410,
+"off": {
+"pos": 5049984,
+"nor": 5061264,
+"uv": 5072544,
+"uv2": 5080064,
+"col": 5087584,
+"idx": 5098864
+}
+},
+{
+"name": "manju_emblem",
+"building": "manju",
+"mat": "emblem",
+"vcount": 72,
+"icount": 108,
+"off": {
+"pos": 5104504,
+"nor": 5105368,
+"uv": 5106232,
+"uv2": 5106808,
+"col": 5107384,
+"idx": 5108248
+}
+},
+{
+"name": "manju_tile",
+"building": "manju",
+"mat": "tile",
+"vcount": 7540,
+"icount": 22320,
+"off": {
+"pos": 5108680,
+"nor": 5199160,
+"uv": 5289640,
+"uv2": 5349960,
+"col": 5410280,
+"idx": 5500760
+}
+},
+{
+"name": "manju_shopcool",
+"building": "manju",
+"mat": "shopcool",
+"vcount": 12,
+"icount": 18,
+"off": {
+"pos": 5590040,
+"nor": 5590184,
+"uv": 5590328,
+"uv2": 5590424,
+"col": 5590520,
+"idx": 5590664
+}
+},
+{
+"name": "manju_glass",
+"building": "manju",
+"mat": "glass",
+"vcount": 32,
+"icount": 48,
+"off": {
+"pos": 5590736,
+"nor": 5591120,
+"uv": 5591504,
+"uv2": 5591760,
+"col": 5592016,
+"idx": 5592400
+}
+},
+{
+"name": "manju_shopin",
+"building": "manju",
+"mat": "shopin",
+"vcount": 392,
+"icount": 1152,
+"off": {
+"pos": 5592592,
+"nor": 5597296,
+"uv": 5602000,
+"uv2": 5605136,
+"col": 5608272,
+"idx": 5612976
+}
+},
+{
+"name": "manju_lampcool",
+"building": "manju",
+"mat": "lampcool",
+"vcount": 8,
+"icount": 12,
+"off": {
+"pos": 5617584,
+"nor": 5617680,
+"uv": 5617776,
+"uv2": 5617840,
+"col": 5617904,
+"idx": 5618000
+}
+},
+{
+"name": "manju_lampwarm",
+"building": "manju",
+"mat": "lampwarm",
+"vcount": 80,
+"icount": 120,
+"off": {
+"pos": 5618048,
+"nor": 5619008,
+"uv": 5619968,
+"uv2": 5620608,
+"col": 5621248,
+"idx": 5622208
+}
+},
+{
+"name": "manju_rear_ochre",
+"building": "manju_rear",
+"mat": "ochre",
+"vcount": 168,
+"icount": 648,
+"off": {
+"pos": 5622688,
+"nor": 5624704,
+"uv": 5626720,
+"uv2": 5628064,
+"col": 5629408,
+"idx": 5631424
+}
+},
+{
+"name": "manju_rear_concrete",
+"building": "manju_rear",
+"mat": "concrete",
+"vcount": 6,
+"icount": 12,
+"off": {
+"pos": 5634016,
+"nor": 5634088,
+"uv": 5634160,
+"uv2": 5634208,
+"col": 5634256,
+"idx": 5634328
+}
+}
+],
+"mats": {
+"lattice": {
+"map": "lattice_col.jpg",
+"nor": "black_painted_planks_nor.jpg",
+"roughMap": "black_painted_planks_rough.jpg",
+"rough": 1.0,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"frame": {
+"map": "frame_col.jpg",
+"nor": "black_painted_planks_nor.jpg",
+"roughMap": "black_painted_planks_rough.jpg",
+"rough": 1.0,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"plank": {
+"map": "plank_col.jpg",
+"nor": "hinoki_planks_nor.jpg",
+"roughMap": "hinoki_planks_rough.jpg",
+"rough": 1.0,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"ochre": {
+"map": "ochre_col.jpg",
+"nor": "clay_plaster_nor.jpg",
+"roughMap": "clay_plaster_rough.jpg",
+"rough": 1.0,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"cream": {
+"map": "cream_col.jpg",
+"nor": "white_planks_clean_nor.jpg",
+"roughMap": "white_planks_clean_rough.jpg",
+"rough": 1.0,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"plaster": {
+"map": "plaster_col.jpg",
+"nor": "grey_plaster_02_nor.jpg",
+"roughMap": "grey_plaster_02_rough.jpg",
+"rough": 1.0,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"tile": {
+"map": "tile_col.jpg",
+"nor": "concrete_wall_006_nor.jpg",
+"roughMap": "concrete_wall_006_rough.jpg",
+"rough": 0.5,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"concrete": {
+"map": "concrete_col.jpg",
+"nor": "concrete_wall_006_nor.jpg",
+"roughMap": "concrete_wall_006_rough.jpg",
+"rough": 1.0,
+"metal": 0,
+"color": [
+1,
+1,
+1
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"paint": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.8,
+"metal": 0,
+"color": [
+1.0,
+1.0,
+1.0
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"metal": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.45,
+"metal": 0.6,
+"color": [
+0.05818717747368544,
+0.06190747560545576,
+0.06575388026033009
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"glass": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.06,
+"metal": 0,
+"color": [
+0.009021491898012131,
+0.013473396940142641,
+0.016988052089250045
+],
+"emissive": [
+0,
+0,
+0
+],
+"opacity": 0.28
+},
+"darkglass": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.08,
+"metal": 0,
+"color": [
+0.0029323183239383624,
+0.0036972395789001307,
+0.0055217448502396585
+],
+"emissive": [
+0,
+0,
+0
+]
+},
+"emblem": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.6,
+"metal": 0,
+"color": [
+0.8122414898984895,
+0.7893137424155858,
+0.7082977936560323
+],
+"emissive": [
+2.6,
+2.8,
+3.4
+]
+},
+"lampwarm": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.5,
+"metal": 0,
+"color": [
+0.8751375823652049,
+0.7817506777739623,
+0.5859729839496614
+],
+"emissive": [
+4.2,
+2.7,
+1.2
+]
+},
+"lampcool": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.5,
+"metal": 0,
+"color": [
+0.8355277914608409,
+0.8591735696585323,
+0.9157501292792527
+],
+"emissive": [
+1.7,
+1.9,
+3.4
+]
+},
+"shopin": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.8,
+"metal": 0,
+"color": [
+0.7372047873606051,
+0.6800203421720954,
+0.5604991522043282
+],
+"emissive": [
+0.85,
+0.62,
+0.36
+]
+},
+"shopcool": {
+"map": null,
+"nor": null,
+"roughMap": null,
+"rough": 0.8,
+"metal": 0,
+"color": [
+0.7372047873606051,
+0.7082977936560323,
+0.6523701054108211
+],
+"emissive": [
+0.45,
+0.45,
+0.85
+]
+}
+},
+"lm": {
+"day": "lm_day.png",
+"dayScale": 4.3349,
+"night": "lm_night.png",
+"nightScale": 7.4304
+}
+}

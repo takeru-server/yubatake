@@ -1,0 +1,138 @@
+// 歩き回る操作（PCとスマホ）。main.js とのつなぎは tools/sanpo_つなぎ.md を参照。つなぎが無いときは何もしない。
+// 座標は main.js と同じ（単位m、x=滝を正面に見て右、y=高さ、z=湯が流れる向き）。向き yaw は three.js と同じで、0 が -z 向き、増えると左へ回る（ラジアン）。
+export const ME = 1.55, HABA = .32, HAYASA = 1.4, HAYAARUKI = 2.6;   // 目の高さ、体の半径、歩く速さ、早歩きの速さ
+export const START = { x: -10.3, z: 6, to: [0, 4.5] };                // 最初の立ち位置（西側の柵の外の道）と、最初に向く所（樋の下流側）
+export const HANI = [-38, 46, -62, 62];                                // 歩ける範囲 x0,x1,z0,z1。これより外は作り込みが粗い
+
+// ---------- 計算だけの部分（画面が無くても動く。単体テストの対象） ----------
+export const mukiTo = (dx, dz) => Math.atan2(-dx, -dz);                // (dx,dz) の方を向く yaw
+export const chijime = a => Math.atan2(Math.sin(a), Math.cos(a));      // 角度を -π〜π にする
+const RAD = Math.PI / 180;
+// 縦長の画面で横の視野が minH 度より狭くなるときだけ、縦の視野を maxV 度まで広げる。横長の画面では base のまま
+export function shiya(base, aspect, minH = 40, maxV = 80) { const v = 2 * Math.atan(Math.tan(minH * RAD / 2) / aspect) / RAD; return Math.max(base, Math.min(v, maxV)); }
+// キー・スティックの入力（右 sx、前 sf、長さ1まで）を、向き yaw の地面の上の速度に直す
+export function sokudo(sx, sf, yaw, v) { const l = Math.hypot(sx, sf), k = l > 1 ? v / l : v, s = Math.sin(yaw), c = Math.cos(yaw); return [(sx * c - sf * s) * k, (-sx * s - sf * c) * k]; }
+// スティックの指の位置（中心からの画素）を入力に直す。中心近くは無視する
+export function stick(dx, dy, R, dead = .14) { const l = Math.hypot(dx, dy) / R; if (l < dead) return { sx: 0, sf: 0, kx: dx, ky: dy }; const m = Math.min(1, (l - dead) / (1 - dead)), u = dx / (l * R), v = dy / (l * R), q = Math.min(l, 1) * R; return { sx: u * m, sf: -v * m, kx: u * q, ky: v * q }; }
+export const naka = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) r = !r; } return r; };
+
+const TATEMONO_NASHI = new Set([898032026, 898032029, 12857069, 955188993, 955188994, 955188997]);   // 地図の輪郭のうち、画面では別の形で作ってあるか、作っていない建物
+const SAKU0 = [[11.4, 3.1], [11.5, .4], [11.8, -5.5], [11.95, -7.8], [12.12, -9.8], [11.3, -14.2], [7.6, -23.2], [5.35, -32.3], [4.1, -34.6], [2.6, -35.8], [.8, -36.2], [-2.3, -35.5], [-6.5, -34], [-7.9, -33.1], [-9.2, -31.4], [-10.6, -26.3], [-11, -21.8], [-11.05, -14.2], [-10.5, -7.8], [-9.7, -3.7], [-8.8, -1.3], [-7.7, 1.8], [-7.2, 3.2], [-6.6, 4.6], [-6.35, 5.6], [-6.1, 8], [-5.75, 10.8]];
+const az = (x, z) => [-6.75 + x * .5 - z * .866, 33.8 + x * .866 + z * .5];   // 左のあずまや（main.js と同じ置き方）
+// 地面より上にある床：坂は a→b、w は幅の半分
+const YUKA = [{ a: [...az(-1.95, 0), 3.37], b: [...az(1.95, 0), 3.37], w: 1.5 }, { a: [-5.9, 35.6, 3.25], b: [-4.6, 38.8, .6], w: .75 }, { a: [8.35, 20, 4.6], b: [8, 31.4, .85], w: .85 }, { a: [10.1, 3.2, 5], b: [10.1, 8.8, 5], w: 1.7 }];   // 最後は東の見晴らし台。地面との間に幅20cmほどの溝があるので、床を東へ45cm広げて足が落ちないようにする
+
+/** 通れない線を集めて、歩く・滑る計算をする。S=scene.json、saku=湯畑の石の柵の線（main.js の SAKU）、kabe=[{p:[[x,z],...],w:厚みの半分}] で追加できる */
+export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA, hani = HANI } = {}) {
+  const W = S.way, seg = [], poly = [], cell = new Map(), C = 2, r = HABA;
+  const line = (P, w = .1, close) => { for (let i = close ? 0 : 1; i < P.length; i++) { const A = P[(i + P.length - 1) % P.length], B = P[i]; seg.push([A[0], A[1], B[0], B[1], w + r]); } };
+  const dot = (x, z, w) => seg.push([x, z, x, z, w + r]);
+  for (const b of S.bld) if (!TATEMONO_NASHI.has(b.id)) { line(b.p, .05, true); poly.push(b.p); }
+  const inn = [[-14.48, 36.79], [-17.25, 32.89], [-20.3, 32.28], [-26.6, 39.1], [-20, 44], [-12, 43]], yk = [[-10.8, -2.7], [-13.7, -2.7], [-13.75, 3.5], [-10.85, 3.5]];   // 大東舘の玄関の張り出し、湯けむり亭
+  for (const P of [inn, yk]) { line(P, .05, true); poly.push(P); }
+  // 湯畑を囲む柵。石の柵→西の道沿い→木の柵→左のあずまやの床の縁（下は岩で約1.8m低い）→池の手前の柵→右の木の階段→東の柵→東の見晴らし台（西と北は手すり、南の端は手すりが無いが下が川なので止める。東から上がる）、で一周する
+  line(saku.concat(W['912422980'].slice(1)), .17); line([saku[0], [11.35, 3.2], [8.4, 3.2], [8.4, 8.8], W['954629649'][0]], .08); line(W['954629649'], .08); line(W['954629668'], .08);
+  line([...W['954629669'].slice(0, 3), [-6.6, 31.3], [-5.2, 33.7], [-5.15, 35.4], [-5.05, 35.6], [-3.75, 38.8]], .06);
+  line([W['954629668'].at(-1), [-4.06, 32.89], [-3.9, 36], [-3.2, 38.2], [-3.75, 38.8]], .06);            // あずまやの下の岩の斜面
+  line([[-9.7, 35.4], [-6.9, 35.4], [-6.75, 35.6], [-5.45, 38.8]], .06); for (const a of [-1.7, 1.7]) for (const b of [-1.15, 1.15]) dot(...az(a, b), .09);
+  line([W['954629668'][0], [7.1, 31.2], [7.45, 20.1], [9.25, 20.1], [8.9, 31.2], W['954629649'][1]], .04);  // 右の木の階段の手すり。上は行き止まり
+  line(W['954629665'], .21); line(W['954629666'], .21);
+  for (const [x, z] of [[13.4, 19.1], [-16.27, 29.78], [-27.24, 26.6], [-10.48, 11.75], [13.6, 4.7], [-13.7, -50.2], [10.33, -19.55], [12.2, -15], [3.15, -36.95], [-14.7, 16.78], [-13.35, 25.7], [14.9, 41.5]]) dot(x, z, .1);   // 街灯・標識・電柱
+  for (const [x, z] of [[-18.35, 10.52], [-17.85, 11.99], [-16.88, 15.32], [-16.35, 16.84], [-15.65, 19.01], [-15.08, 20.34]]) dot(x, z, .11);   // 木の車止め
+  for (const k of kabe) line(k.p, k.w ?? .1, k.close);
+  const [x0, x1, z0, z1] = hani; line([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, true);
+  for (const s of seg) { const m = s[4] + .15; for (let i = Math.floor((Math.min(s[0], s[2]) - m) / C); i <= Math.floor((Math.max(s[0], s[2]) + m) / C); i++) for (let j = Math.floor((Math.min(s[1], s[3]) - m) / C); j <= Math.floor((Math.max(s[1], s[3]) + m) / C); j++) { const k = i * 4096 + j; let L = cell.get(k); if (!L) cell.set(k, L = []); L.push(s); } }
+  const near = (x, z) => cell.get(Math.floor(x / C) * 4096 + Math.floor(z / C)) || [];
+  const foot = (s, x, z) => { const u = s[2] - s[0], v = s[3] - s[1], q = u * u + v * v, t = q ? Math.min(1, Math.max(0, ((x - s[0]) * u + (z - s[1]) * v) / q)) : 0; return [x - s[0] - t * u, z - s[1] - t * v]; };
+  const clear = (x, z, e = 1e-3) => near(x, z).every(s => { const [a, b] = foot(s, x, z); return Math.hypot(a, b) >= s[4] - e; });
+  const free = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 && clear(x, z) && !poly.some(P => naka(P, x, z));
+  const side = (ax, az, bx, bz, px, pz) => (bx - ax) * (pz - az) - (bz - az) * (px - ax);
+  const cross = (x, z, X, Z) => near(x, z).some(s => side(x, z, X, Z, s[0], s[1]) * side(x, z, X, Z, s[2], s[3]) < 0 && side(s[0], s[1], s[2], s[3], x, z) * side(s[0], s[1], s[2], s[3], X, Z) < 0);
+  function step(x, z, dx, dz) { let X = x + dx, Z = z + dz;
+    for (let n = 0; n < 8; n++) { let hit = null, deep = 1e-6; for (const s of near(X, Z)) { const [a, b] = foot(s, X, Z), d = Math.hypot(a, b), k = s[4] - d; if (k > deep && d > 1e-9) { deep = k; hit = [a / d, b / d]; } } if (!hit) break; X += hit[0] * (deep + 1e-5); Z += hit[1] * (deep + 1e-5); }
+    return clear(X, Z) && !cross(x, z, X, Z) ? [X, Z] : [x, z]; }
+  /** (x,z) から (dx,dz) 動こうとした結果。ぶつかったら壁に沿って滑る */
+  function move(x, z, dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1)); for (let i = 0; i < n; i++) [x, z] = step(x, z, dx / n, dz / n); return [x, z]; }
+  /** 通れない所を指定されたとき、いちばん近い通れる所を返す */
+  function nearest(x, z) { if (free(x, z)) return [x, z]; for (let d = .25; d < 40; d += .25) for (let i = 0, n = Math.ceil(d * 12); i < n; i++) { const a = i / n * 2 * Math.PI, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(X, Z)) return [X, Z]; } return [START.x, START.z]; }
+  /** 足元の高さ。階段とあずまやの床は、地面より高い所だけ使う */
+  function floor(ground, x, z) { let y = ground(x, z); for (const { a, b, w } of yuka) { const u = b[0] - a[0], v = b[1] - a[1], q = u * u + v * v, t = ((x - a[0]) * u + (z - a[1]) * v) / q; if (t >= 0 && t <= 1 && Math.abs((x - a[0]) * v - (z - a[1]) * u) / Math.sqrt(q) <= w) y = Math.max(y, a[2] + (b[2] - a[2]) * t); } return y; }
+  return { seg, free, move, nearest, floor };
+}
+
+// ---------- 画面とつなぐ部分 ----------
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id), Qs = new URLSearchParams(location.search);
+  let THREE, app, world, ground, ready = false, starting = false, walking = false, touched = false;
+  let x = START.x, y = 0, z = START.z, yaw = mukiTo(START.to[0] - START.x, START.to[1] - START.z), pitch = -.06, vx = 0, vz = 0, fast = false;
+  let base = 0, applied = -1, lastView = Qs.get('v') || 'live', view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false;
+  const key = new Set(), pad = { id: null, sx: 0, sf: 0 }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;
+
+  function setFov(minH, maxV) { const c = app.camera; if (c.fov !== applied) base = c.fov; const f = shiya(base, c.aspect, minH, maxV); if (f !== c.fov) { c.fov = f; c.updateProjectionMatrix(); } applied = c.fov; }
+  function release() { key.clear(); pad.id = look.id = null; pad.sx = pad.sf = 0; const k = $('stickK'); if (k) k.style.transform = ''; }
+
+  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '左下の丸で歩く ／ 画面をなぞって見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで早歩き'); }
+  function leave() { if (!walking) return false; walking = false; release(); app.controls.enabled = true; paint(); return true; }
+  function stop() { if (leave()) view0(lastView); }
+  function hint(t) { const h = $('sHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6000); }
+  function paint() { document.body.classList.toggle('aruku', walking); document.body.classList.toggle('yubi', touched); $('sWalk').textContent = walking ? '視点に戻る' : '歩く'; $('sFast').classList.toggle('on', fast); $('sFast').setAttribute('aria-pressed', fast); const s = $('sOto'); s.hidden = !window.Oto; s.textContent = otoOn ? '音：オン' : '音：オフ'; s.setAttribute('aria-pressed', otoOn); if (!walking) $('sHint').style.opacity = 0; }
+
+  async function toggleOto() { const O = window.Oto; if (!O) return; otoOn = !otoOn; paint(); try { if (otoOn && !otoStarted) { otoStarted = true; await O.start(); } O.setMuted(!otoOn); } catch (e) { otoOn = otoStarted = false; paint(); hint('音を出せませんでした'); console.warn('音を始められない', e); } }
+
+  function ui() {
+    const el = (tag, id, text) => { const e = document.createElement(tag); e.id = id; if (text) e.textContent = text; return e; }, bar = el('div', 'sBar'), b = (id, t, f) => { const e = el('button', id, t); e.type = 'button'; e.onclick = () => { f(); e.blur(); }; return e; };
+    bar.append(b('sWalk', '歩く', () => walking ? stop() : start()), b('sOto', '音：オフ', toggleOto)); $('ui').prepend(bar);
+    const st = el('div', 'stick'), k = el('div', 'stickK'); st.append(k); document.body.append(st, b('sFast', '早歩き', () => { fast = !fast; paint(); }), el('div', 'sHint'));
+    const put = e => { const r = st.getBoundingClientRect(), R = r.width / 2 - 22, s = stick(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, R); pad.sx = s.sx; pad.sf = s.sf; k.style.transform = `translate(${s.kx}px,${s.ky}px)`; };
+    const off = e => { if (e.pointerId !== pad.id) return; pad.id = null; pad.sx = pad.sf = 0; k.style.transform = ''; };
+    st.addEventListener('pointerdown', e => { if (pad.id !== null) return; e.preventDefault(); pad.id = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch { } put(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === pad.id) put(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(n, off);
+  }
+  function input() {
+    canvas = app.controls.domElement;
+    canvas.addEventListener('pointerdown', e => { if (!walking || look.id !== null || e.button > 0) return; document.activeElement?.blur?.(); look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.k = e.pointerType === 'touch' ? -1 : 1; try { canvas.setPointerCapture(e.pointerId); } catch { } });
+    // 指：なぞった方を向く（ゲームと同じ）。マウス：景色をつかんで動かす（ストリートビューと同じ）
+    canvas.addEventListener('pointermove', e => { if (!walking || e.pointerId !== look.id) return; const q = app.camera.fov * RAD / innerHeight * (look.k < 0 ? 1.5 : 1.1); yaw = chijime(yaw + (e.clientX - look.x) * q * look.k); pitch = Math.min(1.2, Math.max(-1.2, pitch + (e.clientY - look.y) * q * look.k)); look.x = e.clientX; look.y = e.clientY; });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, e => { if (e.pointerId === look.id) look.id = null; });
+    const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'S', ShiftRight: 'S' };
+    addEventListener('keydown', e => { if (!walking || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; if (KEYS[e.code]) { key.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); } });
+    addEventListener('keyup', e => key.delete(e.code)); addEventListener('blur', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touched) { touched = true; paint(); } }, true);
+    input.dir = () => { const h = n => [...key].some(c => KEYS[c] === n) ? 1 : 0; return { sx: h('r') - h('l') + pad.sx, sf: h('f') - h('b') + pad.sf, S: h('S') }; };
+    document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { lastView = b.dataset.v; leave(); view0(lastView); }));
+    // 向きを変えた直後、iPhoneなどは古い画面の大きさを返すことがある。少し待って、ずれていれば合わせ直す
+    const fit = () => { if (canvas.clientWidth !== innerWidth || canvas.clientHeight !== innerHeight) dispatchEvent(new Event('resize')); }; for (const [t, n] of [[window, 'orientationchange'], [window, 'pageshow']]) t.addEventListener(n, () => { release(); for (const ms of [150, 500, 1200]) setTimeout(fit, ms); });
+    for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  }
+
+  async function init() { starting = true; THREE = await import('three'); app = window.__app; ground = app.ground; world = makeWorld(app.S, { saku: app.SAKU, ...app.sanpo }); euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    view0 = app.setView; app.setView = n => { lastView = n; leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (!window.Oto) await import('./oto.js').catch(() => { });
+    ready = true; paint(); if (waiting) setOthers(waiting); if (Qs.get('aruku') === '1') start(); }
+
+  /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
+  function tick(dt) { if (!ready) { if (!starting && window.__app?.ground && window.__app.S && window.__app.scene) init().catch(e => console.error('歩く操作の準備に失敗', e)); return; }
+    const t = Math.min(dt, 100) / 1000, c = app.camera;
+    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, fast || d.S ? HAYAARUKI : HAYASA), k = 1 - Math.exp(-t * 10); vx += (ux - vx) * k; vz += (uz - vz) * k;
+      if (Math.hypot(vx, vz) > .01) { const [X, Z] = world.move(x, z, vx * t, vz * t); x = X; z = Z; } y += (world.floor(ground, x, z) - y) * (1 - Math.exp(-t * 12));
+      c.position.set(x, y + ME, z); c.quaternion.setFromEuler(euler.set(pitch, yaw, 0)); const p = Math.cos(pitch) * 5; app.controls.target.set(x - Math.sin(yaw) * p, y + ME + Math.sin(pitch) * 5, z - Math.cos(yaw) * p); setFov(48, 84); } else setFov(40, 80);
+    moveOthers(t); if (otoOn && (tOto += t) > .1) { tOto = 0; const p = getPose(); /* oto.js の yaw は 0 が +z 向きなので半回転させる */ try { window.Oto.setListener({ x: p.x, z: p.z, yaw: chijime(p.yaw + Math.PI) }); } catch { } } }
+
+  /** 自分の位置。y は足元の高さ、yaw は向き。歩いていないときは今のカメラの位置。準備前は null */
+  function getPose() { if (!ready) return null; if (walking) return { x, y, z, yaw, pitch, walking }; const e = new THREE.Euler().setFromQuaternion(app.camera.quaternion, 'YXZ'), p = app.camera.position; return { x: p.x, y: p.y - ME, z: p.z, yaw: e.y, pitch: e.x, walking }; }
+
+  // ---------- ほかの人（簡単な人形） ----------
+  let GEO; const num = Number.isFinite;
+  function doll(id, name) { GEO ??= { body: new THREE.CapsuleGeometry(.2, .78, 4, 12).translate(0, .62, 0), head: new THREE.SphereGeometry(.13, 16, 12).translate(0, 1.42, 0), face: new THREE.BoxGeometry(.13, .05, .05).translate(0, 1.44, -.12) };
+    let h = 7; for (const ch of String(id)) h = (h * 31 + ch.codePointAt(0)) % 360; const g = new THREE.Group(), m = [new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(h / 360, .45, .42), roughness: .85 }), new THREE.MeshStandardMaterial({ color: '#d9b697', roughness: .8 }), new THREE.MeshStandardMaterial({ color: '#2a2624', roughness: .6 })];
+    g.add(new THREE.Mesh(GEO.body, m[0]), new THREE.Mesh(GEO.head, m[1]), new THREE.Mesh(GEO.face, m[2])); g.traverse(o => { o.receiveShadow = true; }); const o = { g, m, name: null, tag: null, to: null }; label(o, name); return o; }
+  function untag(o) { if (!o.tag) return; o.g.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); o.tag = null; }
+  function label(o, name) { name = [...String(name ?? '')].slice(0, 12).join(''); if (o.name === name) return; o.name = name; untag(o); if (!name) return; const c = document.createElement('canvas'); c.width = 384; c.height = 72; const k = c.getContext('2d'); k.font = '700 40px "Yu Gothic UI","Hiragino Sans",sans-serif'; const w = Math.min(376, k.measureText(name).width + 32); k.fillStyle = 'rgba(0,0,0,.6)'; k.fillRect(192 - w / 2, 4, w, 64); k.fillStyle = '#fff'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(name, 192, 38, 350);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; o.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); o.tag.scale.set(1.28, .24, 1); o.tag.position.y = 1.78; o.g.add(o.tag); }
+  /** ほかの人の一覧を渡す。毎回、今いる全員を渡す（一覧にない id の人形は消える）。y は足元の高さで、省くと地面に立つ。最大30人 */
+  function setOthers(list) { if (!ready) { waiting = list; return; } const seen = new Set(); for (const p of (Array.isArray(list) ? list : []).slice(0, 30)) { if (!p || p.id == null || !num(p.x) || !num(p.z)) continue; seen.add(p.id); let o = others.get(p.id); const Y = num(p.y) ? p.y : world.floor(ground, p.x, p.z), w = num(p.yaw) ? p.yaw : 0;
+      if (!o) { o = doll(p.id, p.name); others.set(p.id, o); o.g.position.set(p.x, Y, p.z); o.g.rotation.y = w; app.scene.add(o.g); } else label(o, p.name); o.to = [p.x, Y, p.z, w]; }
+    for (const [id, o] of others) if (!seen.has(id)) { untag(o); o.m.forEach(m => m.dispose()); app.scene.remove(o.g); others.delete(id); } }
+  function moveOthers(t) { const k = 1 - Math.exp(-t * 8); for (const { g, to } of others.values()) { const p = g.position, far = Math.hypot(to[0] - p.x, to[2] - p.z) > 8; if (far) p.set(to[0], to[1], to[2]); else p.set(p.x + (to[0] - p.x) * k, p.y + (to[1] - p.y) * k, p.z + (to[2] - p.z) * k); g.rotation.y += chijime(to[3] - g.rotation.y) * k; } }
+
+  window.Sanpo = { tick, start, stop, getPose, setOthers, get walking() { return walking; }, teleport(X, Z, w) { if (!ready || !num(X) || !num(Z)) return; [x, z] = world.nearest(X, Z); y = world.floor(ground, x, z); if (num(w)) yaw = w; } };
+}
+export const { tick, getPose, setOthers } = typeof window !== 'undefined' && window.Sanpo || {};
