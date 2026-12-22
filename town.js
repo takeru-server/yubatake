@@ -9,7 +9,7 @@ import { buildHira } from './hira.js';
 import { buildKuro } from './kuro.js';
 import { buildYama } from './yama.js';
 import { buildHex } from './hexb.js';
-import { buildMinami } from './minami.js';
+import { buildMinami, fudeMat, uvE } from './minami.js';
 import { buildMichi } from './michi.js';
 export const TOWN = new Set([12857070, 605309940, 605309935, 605309933, 605309932, 912422960, 912422971, 605085501, 605546948, 954629632, 948490088, 954629633, 954629635, 954786833, 12862677, 605085502, 955557540, 954629645, 954786837, 954629638, 954629639, 955804968, 954786834, 955188999, 954786839]);
 export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U, road, wood }) {
@@ -66,7 +66,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
   buildYama({ frame, block, put, prism, U, wallM });
 
   await buildHex({ frame, block, put, U, wallM });
-  await buildMinami({ put, block, U, wallM, H });
+  await buildMinami({ put, block, U, wallM, H, frame, roof, prism, plain, C, lean, scene });
   buildMichi({ scene, H, put, wood });
 
   { // ---- 湯けむり亭（二段屋根のあずまや）---- 位置・大きさはCC0写真 1130-10・1130-11・1130-12 の3方向から計算。柱の奥の並びは推定。湯船と腰かけは ashiyu.js
@@ -111,7 +111,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     for (const s of [frame(xz(f, 0, -12), f.A), frame(f.B, xz(f, f.L, -12))]) { rect(s, 'honda_b', { top: ye }, 0, s.L, 11, ye, .03); shop(s, 0, s.L, 6.7, 10.9, .03, C.white); } block(f, -.02, f.L + .02, 4.5, 6.74, 0, .16, C.gray); }
 
   // 南側の遠景（minami.js）の後ろに隠れる低い建物。輪郭は地図、高さは写真で遠景より上に出ない高さに抑えた推定
-  { const wd = plain('#5a4636'), gy = plain('#8f8d88'), rf = plain('#3a3532', .8); prism([[-14.5, -53.1], [-33.3, -60.1], [-33.2, -60.3], [-42.9, -63.8], [-51.0, -41.9], [-45.5, -39.9], [-40.0, -54.7], [-17.0, -46.2]], 6, 12.2, wd, rf); prism([[-14.0, -86.8], [-22.9, -88.2], [-26.6, -90.6], [-25.6, -92.1], [-27.9, -93.8], [-28.8, -92.6], [-29.4, -93.0], [-31.3, -90.1], [-30.7, -89.6], [-34.4, -84.6], [-41.8, -80.3], [-46.5, -74.5], [-48.6, -71.2], [-22.3, -61.3], [-20.9, -65.1], [-44.1, -73.4], [-39.9, -78.5], [-32.8, -82.7], [-28.4, -88.0], [-23.9, -85.0], [-14.9, -83.7]], 9, 13.3, gy, rf); prism([[-15.2, -101.2], [-22.1, -106.3], [-30.1, -95.5], [-27.9, -93.8], [-25.6, -92.1], [-23.3, -90.5]], 10, 14.4, gy, rf); 
+  { const wd = plain('#5a4636'), gy = plain('#8f8d88'), rf = plain('#3a3532', .8); prism([[-14.5, -53.1], [-33.3, -60.1], [-33.2, -60.3], [-42.9, -63.8], [-51.0, -41.9], [-45.5, -39.9], [-40.0, -54.7], [-17.0, -46.2]], 6, 12.2, wd, rf); prism([[-14.0, -86.8], [-22.9, -88.2], [-26.6, -90.6], [-25.6, -92.1], [-27.9, -93.8], [-28.8, -92.6], [-29.4, -93.0], [-31.3, -90.1], [-30.7, -89.6], [-34.4, -84.6], [-41.8, -80.3], [-46.5, -74.5], [-48.6, -71.2], [-22.3, -61.3], [-20.9, -65.1], [-44.1, -73.4], [-39.9, -78.5], [-32.8, -82.7], [-28.4, -88.0], [-23.9, -85.0], [-14.9, -83.7]], 9, 13.3, gy, rf); { const Q = [[-14.0, -86.8], [-22.9, -88.2], [-28.4, -88.0], [-32.8, -82.7], [-44.1, -73.4], [-20.9, -65.1], [-22.3, -61.3], [-48.6, -71.2]], cr = plain('#a89a80'); for (const [i, j] of [[5, 6], [6, 7], [4, 5], [3, 4], [0, 1]]) for (const g of [frame(Q[i], Q[j]), frame(Q[j], Q[i])]) { block(g, 0, g.L, 7, 9.7, -.02, .1, C.stoneW); block(g, 0, g.L, 9.7, 13.2, -.02, .06, cr); block(g, -.3, g.L + .3, 13.15, 13.4, -.1, .55, C.wood); for (let s = .6; s + 1.6 < g.L; s += 2.3) { block(g, s, s + 1.5, 10.6, 12.4, .03, .08, C.glass); for (const u of [0, .75, 1.5]) block(g, s + u - .04, s + u + .04, 10.55, 12.45, .06, .13, C.wood); for (const y of [10.55, 12.45]) block(g, s - .08, s + 1.58, y - .05, y + .05, .06, .15, C.wood); } } }   /* 壁の色・窓・軒は推定 */ prism([[-15.2, -101.2], [-22.1, -106.3], [-30.1, -95.5], [-27.9, -93.8], [-25.6, -92.1], [-23.3, -90.5]], 10, 14.4, gy, rf); 
     const f = frame([-17, -46.2], [-14.5, -53.1]); rect(f, 'teki', { top: 12.3, w: 5.7, s0: .8 }, .8, 6.5, 8.03, 12.3, .05); bump(f, 'teki', { top: 12.3, w: 5.7, s0: .8 }, 1.55, 5.65, 11.0, 12.2, .25); block(f, .8, 6.5, 6.5, 8.03, -.02, .07, C.wood); for (let x = .05; x < f.L; x += .16) if (x < .75 || x > 6.52) block(f, x, x + .08, 6.5, 11.2, 0, .04, C.brown); block(f, -.1, f.L + .1, 12.2, 12.36, -.3, .4, C.band); }   // 本多の右の店。絵はCC0写真 1128-08、高さは±1m見込み
 
   { // ---- 草津館（白壁に濃い茶の木組み、茶色い金属の屋根）---- 輪郭は地図、軒と棟の高さはCC0写真 1130-02 の1方向から計算。大部分は熱乃湯に隠れて写らないので、窓の並びと裏は推定
@@ -135,7 +135,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     { const f = frame([-18.11, -38.65], [-16.16, -45.93]), p = f.p(7.75, 0, .55), y = H(p[0], p[2]); cy(.2, .2, 1.05, p[0], y + .68, p[2], red); cy(.05, .23, .14, p[0], y + 1.27, p[2], red); cy(.24, .24, .16, p[0], y + .08, p[2], red); put(new THREE.BoxGeometry(.2, .03, .06).rotateY(f.ry ?? 0).translate(p[0] + .19, y + 1.05, p[2] + .05), dk); }   // 丸い郵便ポスト
     const c = document.createElement('canvas'); c.width = 128; c.height = 384; { const q = c.getContext('2d'); q.fillStyle = '#d9d6de'; q.fillRect(0, 0, 128, 384); q.fillStyle = '#2b2430'; q.textAlign = 'center'; q.font = '700 22px serif'; q.fillText('群馬名産', 64, 34); q.font = '700 46px serif'; [...'湯けむり'].forEach((t, i) => q.fillText(t, 94, 96 + i * 54)); [...'こんにゃく'].forEach((t, i) => q.fillText(t, 38, 136 + i * 54)); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const wm = new THREE.MeshStandardMaterial({ map: t, roughness: .85, side: THREE.DoubleSide });
-    for (const [x, z, a, w, h, m] of [[-22.1, -8.2, 2.3, .55, 1.6, wm], [-24.7, 8.9, 1.9, .6, 1.6, mat('nobori_y')]]) { const y = H(x, z), g = new THREE.PlaneGeometry(w, h, 5, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * .03); g.computeVertexNormals(); g.rotateY(a); g.translate(x, y + 1.65, z); put(g, m); const X = x + Math.cos(a) * w / 2, Z = z - Math.sin(a) * w / 2; cy(.012, .014, 2.55, X, y + 1.27, Z, wh, 6); cy(.16, .18, .1, X, y + .05, Z, wh); } }
+    for (const [x, z, a, w, h, m] of [[-22.1, -8.2, 2.3, .55, 1.6, wm], [-24.7, 8.9, 1.9, .6, 1.72, fudeMat(wallM)]]) { const y = H(x, z), g = new THREE.PlaneGeometry(w, h, 6, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9 + p.getY(i) * 1.7) * .03 + Math.sin(p.getY(i) * 3.1 + 1) * .035 * (.5 - p.getY(i) / h)); if (h > 1.7) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, ...uvE('hata', u.getX(i), u.getY(i))); } g.computeVertexNormals(); g.rotateY(a); g.translate(x, y + 1.65, z); put(g, m); const X = x + Math.cos(a) * w / 2, Z = z - Math.sin(a) * w / 2; cy(.012, .014, 2.55, X, y + 1.27, Z, wh, 6); cy(.16, .18, .1, X, y + .05, Z, wh); } }
 
   { const ft = (x, z) => [-6.75 + x * .5 - z * .866, 33.8 + x * .866 + z * .5], f = frame(ft(1.95, 1.3), ft(1.95, -1.3)); roof(f, 0, f.L, 5.55, 6.53, 3.9, { ov: .45, fo: .45, th: .1 }); }   // 滝の左のあずまやの瓦屋根（瓦・棟の形はCC0写真 1130-11）
 

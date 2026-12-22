@@ -24,9 +24,9 @@ export function hotelKit({ block, put, U, photo }) {   // photo=実物の画像�
   const push = (f, m, q, uv) => { const P = [], V = []; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...f.p(...q[i])); V.push(...uv[i]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('uv', new F32(V, 2)); g.computeVertexNormals(); put(g, m); };
   const pane = (f, s0, s1, y0, y1, d, id, on) => { const l = on ? 2 : 0; push(f, glass, [[s0, y0, d], [s1, y0, d], [s1, y1, d], [s0, y1, d]], [[id + .002, l], [id + .998, l], [id + .998, l + 1], [id + .002, l + 1]]); };
   // 穴のあいた壁。穴の内側の四面も作る
-  const wall = (f, W, y0, y1, m, holes, dep, rm = mT) => { // 穴のない升目だけを敷く（標準の三角形分割は、同じ線にそろった窓が並ぶと窓をふさぐことがある）
+  const wall = (f, W, y0, y1, m, holes, dep, rm = mT, uw = W) => { /* uw=絵1枚の横の長さ(m)。絵を作った時の長さと壁の長さが違うと、絵の中の窓の陰がずれて灰色の四角に見える */ // 穴のない升目だけを敷く（標準の三角形分割は、同じ線にそろった窓が並ぶと窓をふさぐことがある）
     const cut = (lo, hi, v) => [...new Set([lo, hi, ...v.filter(q => q > lo && q < hi)].map(q => +q.toFixed(4)))].sort((a, b) => a - b), X = cut(0, W, holes.flatMap(h => [h[0], h[1]])), Y = cut(y0, y1, holes.flatMap(h => [h[2], h[3]])), P = [], T = [], I = [], nx = X.length;
-    for (const y of Y) for (const x of X) { P.push(x, y, 0); T.push(x / W, (y - y0) / (y1 - y0)); }
+    for (const y of Y) for (const x of X) { P.push(x, y, 0); T.push(x / uw, (y - y0) / (y1 - y0)); }
     for (let r = 0; r < Y.length - 1; r++) for (let c = 0; c < nx - 1; c++) { const x = (X[c] + X[c + 1]) / 2, y = (Y[r] + Y[r + 1]) / 2, k = r * nx + c; if (!holes.some(h => x > h[0] && x < h[1] && y > h[2] && y < h[3])) I.push(k, k + 1, k + nx + 1, k, k + nx + 1, k + nx); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 2 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); g.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(f.e[0], 0, f.e[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(f.n[0], 0, f.n[1])).setPosition(f.A[0], 0, f.A[1])); put(g, m);
     for (const [a, b, c, d] of holes) for (const [p, q] of [[[a, c], [a, d]], [[b, d], [b, c]], [[a, d], [b, d]], [[b, c], [a, c]]]) push(f, rm, [[...p, 0], [...q, 0], [...q, -dep], [...p, -dep]], [[0, 0], [1, 0], [1, .1], [0, .1]]); };

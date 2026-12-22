@@ -1,8 +1,8 @@
 // 歩き回る操作（PCとスマホ）。main.js とのつなぎは tools/sanpo_つなぎ.md を参照。つなぎが無いときは何もしない。
 // 座標は main.js と同じ（単位m、x=滝を正面に見て右、y=高さ、z=湯が流れる向き）。向き yaw は three.js と同じで、0 が -z 向き、増えると左へ回る（ラジアン）。
-export const ME = 1.55, HABA = .32, HAYASA = 1.4, HAYAARUKI = 2.6;   // 目の高さ、体の半径、歩く速さ、早歩きの速さ
+export const ME = 1.55, HABA = .32, HAYASA = 1.4, HAYAARUKI = 4.0;   // 目の高さ、体の半径、歩く速さ、小走りの速さ
 export const START = { x: -10.3, z: 6, to: [0, 4.5] };                // 最初の立ち位置（西側の柵の外の道）と、最初に向く所（樋の下流側）
-export const HANI = [-38, 46, -62, 62];                                // 歩ける範囲 x0,x1,z0,z1。これより外は作り込みが粗い
+export const HANI = [-38, 46, -86, 62];                                // 歩ける範囲 x0,x1,z0,z1。これより外は作り込みが粗い
 
 // ---------- 計算だけの部分（画面が無くても動く。単体テストの対象） ----------
 export const mukiTo = (dx, dz) => Math.atan2(-dx, -dz);                // (dx,dz) の方を向く yaw
@@ -14,7 +14,7 @@ export function shiya(base, aspect, minH = 40, maxV = 80) { const v = 2 * Math.a
 export function sokudo(sx, sf, yaw, v) { const l = Math.hypot(sx, sf), k = l > 1 ? v / l : v, s = Math.sin(yaw), c = Math.cos(yaw); return [(sx * c - sf * s) * k, (-sx * s - sf * c) * k]; }
 const nameraka = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // スティックの倒し具合 l（輪の縁で1。指が輪の外へ出ると1より大きい）から歩く速さ(m/s)を決める。小さく倒すとゆっくり、中ほど〜8割は普通の歩き、縁まで倒すと早歩き
-export const taoshi = (l, dead = .14) => HAYASA * nameraka(dead, .5, l) + (HAYAARUKI - HAYASA) * nameraka(.8, .98, l);
+export const taoshi = (l, dead = .14) => HAYASA * nameraka(dead, .5, l) + (HAYAARUKI - HAYASA) * nameraka(.8, 1, l);
 // スティックの指の位置（中心からの画素）を入力に直す。中心近くは無視する。v は、いっぱいに入力したときの速さ
 export function stick(dx, dy, R, dead = .14) { const l = Math.hypot(dx, dy) / R; if (l < dead) return { sx: 0, sf: 0, v: HAYASA, kx: dx, ky: dy }; const h = taoshi(l, dead), m = Math.min(1, h / HAYASA), u = dx / (l * R), v = dy / (l * R), q = Math.min(l, 1) * R; return { sx: u * m, sf: -v * m, v: Math.max(HAYASA, h), kx: u * q, ky: v * q }; }
 export const naka = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) r = !r; } return r; };
@@ -30,8 +30,16 @@ const TATEMONO_NASHI = new Set([898032026, 898032029, 12857069, 955188993, 95518
 const SAKU0 = [[11.4, 3.1], [11.5, .4], [11.8, -5.5], [11.95, -7.8], [12.12, -9.8], [11.3, -14.2], [7.6, -23.2], [5.35, -32.3], [4.1, -34.6], [2.6, -35.8], [.8, -36.2], [-2.3, -35.5], [-6.5, -34], [-7.9, -33.1], [-9.2, -31.4], [-10.6, -26.3], [-11, -21.8], [-11.05, -14.2], [-10.5, -7.8], [-9.7, -3.7], [-8.8, -1.3], [-7.7, 1.8], [-7.2, 3.2], [-6.6, 4.6], [-6.35, 5.6], [-6.1, 8], [-5.75, 10.8]];
 const az = (x, z) => [-6.75 + x * .5 - z * .866, 33.8 + x * .866 + z * .5];   // 左のあずまや（main.js と同じ置き方）
 // 地面より上にある床：坂は a→b、w は幅の半分
-const YUKA = [{ a: [...az(-2.75, -.36), 3.37], b: [...az(2.5, -.36), 3.37], w: 2.05 }, { a: [...az(-4.1, -2.1), 3.37], b: [...az(-2.7, -1.3), 3.37], w: 1.2 }, { a: [...az(-7.24, .08), 4.5], b: [...az(-3.89, -1.98), 3.37], w: .87 }, { a: [...az(2.46, .62), 3.37], b: [...az(6.88, .62), .5], w: 1.0 }, { a: [8.35, 20, 4.6], b: [8, 31.4, .85], w: .85 }, { a: [8.35, 20.1, 4.53], b: [9.72, 8.8, 5], w: 1.45 }, { a: [10.1, 3.2, 5], b: [10.1, 8.8, 5], w: 1.7 }];   // 最後は東の見晴らし台。地面との間に幅20cmほどの溝があるので、床を東へ45cm広げて足が落ちないようにする
+// dan：段のある階段。i=足を置いた段の番号、y=その段の高さ（main.js が描く踏み板と同じ）
+const YUKA = [{ a: [...az(-4.3, -.36), 3.37], b: [...az(2.5, -.36), 3.37], w: 2.05 }, { a: [...az(-4.1, -2.1), 3.37], b: [...az(-2.7, -1.3), 3.37], w: 1.2 }, { a: [...az(-7.24, .08), 4.5], b: [...az(-3.89, -1.98), 3.37], w: .87, dan: { i: t => Math.min(8, t * 9 | 0), y: i => 4.5 - .113 * (i + 1) } }, { a: [...az(2.46, .62), 3.37], b: [...az(6.88, .62), .5], w: 1.0, dan: { i: t => Math.min(16, t * 17 | 0), y: i => 3.40 - 2.87 * (i + 1) / 18 } }, { a: [8.35, 20, 4.6], b: [8, 31.4, .85], w: .85, dan: { i: t => Math.min(22, Math.max(0, Math.round((11.4 * t - .2) / .5))), y: i => 4.545 - 3.65 * i / 22 } }, { a: [8.35, 20.1, 4.53], b: [9.72, 8.8, 5], w: 1.45 }, { a: [10.1, 3.2, 5], b: [10.1, 8.8, 5], w: 1.7 }];   // 最後は東の見晴らし台。地面との間に幅20cmほどの溝があるので、床を東へ45cm広げて足が落ちないようにする
 
+// 南側の広場の区切りと木の車止め（minami.js が描く）。ki=低い木の柵（奥へ進めない所。実物には無い）、ishi=低い石積みと植え込み（位置は地図）
+export const MINAMI = { ki: [[[-14.7, -53.0], [-15.6, -57.6], [-16.0, -61.9]], [[-3.5, -84.4], [1.6, -84.2], [6.5, -83.0], [6.8, -82.95]], [[12.5, -79.2], [12.7, -78.9], [20.2, -73.0], [20.6, -72.8]], [[12.6, -61.3], [12.8, -62.1], [18.2, -67.2], [18.6, -67.3]], [[27.5, -51.1], [29.9, -51.2]]],
+  ishi: [[-13.2, -64.6], [-12.6, -66.3], [-11.6, -67.8], [-9.7, -70.6], [-6.7, -74.9], [-4.8, -78.1], [-2.8, -81.4], [-3.2, -84.0]], kui: Array.from({ length: 8 }, (_, i) => [9.3 - i * .77, -66.4 + i * 1.42]) };
+
+/** 階段での速さ。v=平らな所での速さ、up=上りなら true。普通の歩き→上り0.8・下り0.9、小走り→上り1.4・下り1.6 */
+export const danHayasa = (v, up) => { const [a, b] = up ? [.8, 1.4] : [.9, 1.6]; return v <= HAYASA ? v * a / HAYASA : a + (b - a) * Math.min(1, (v - HAYASA) / (HAYAARUKI - HAYASA)); };
+export const HOHABA = v => .68 + .13 * Math.max(0, v - HAYASA);   // 1歩の長さ(m)。小走りでは広くなる
 /** 通れない線を集めて、歩く・滑る計算をする。S=scene.json、saku=湯畑の石の柵の線（main.js の SAKU）、kabe=[{p:[[x,z],...],w:厚みの半分}] で追加できる */
 export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA, hani = HANI } = {}) {
   const W = S.way, seg = [], poly = [], cell = new Map(), C = 2, r = HABA;
@@ -53,6 +61,9 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA, hani = HANI
   for (const [x, z] of [[13.4, 19.1], [-16.27, 29.78], [-27.24, 26.6], [-10.48, 11.75], [13.6, 4.7], [-13.7, -50.2], [10.33, -19.55], [12.2, -15], [3.15, -36.95], [-14.7, 16.78], [-13.35, 25.7], [14.9, 41.5]]) dot(x, z, .1);   // 街灯・標識・電柱
   for (const [x, z] of [[-18.35, 10.52], [-17.85, 11.99], [-16.88, 15.32], [-16.35, 16.84], [-15.65, 19.01], [-15.08, 20.34]]) dot(x, z, .11);   // 木の車止め
   for (const [x, z, h] of [[12.45, -.6, 1.5], [-11.65, -10.3, -1.5], [-1.02, 38.5, -.39]]) { const u = Math.cos(h), v = -Math.sin(h); line([[x - u * .45, z - v * .45], [x + u * .45, z + v * .45]], .42); dot(x + u * 1.2 - Math.sin(h) * .1, z + v * 1.2 - Math.cos(h) * .1, .22); }   // 手洗乃湯（kanban.js の TEARAI と同じ）と立て札
+  line([az(-6.70, .90), az(-4.42, -.52), az(-4.42, 1.86), az(-2.4, 1.86)], .08);   // あずまやの階段の右の縁と、床のまわりの低い石垣
+  for (const P of MINAMI.ki) line(P, .1); line(MINAMI.ishi, .16); line([[-16, -61.8], [-13.2, -61.8], [-13.2, -64.6]], .1); for (const [x, z] of MINAMI.kui) dot(x, z, .11);   // 南側の広場
+  for (const [a, b] of [[[10.7, -58.3], [11.1, -54.65]], [[11.02, -53.45], [11.5, -49.35]]]) { const u = b[0] - a[0], v = b[1] - a[1], l = Math.hypot(u, v), p = (s, d) => [a[0] + u / l * s - v / l * d, a[1] + v / l * s + u / l * d]; line([p(.6, 0), p(.6, .72), p(l - .6, .72), p(l - .6, 0)], .05); }   // 白旗の湯の玄関の段と手すり
   for (const k of kabe) line(k.p, k.w ?? .1, k.close);
   const [x0, x1, z0, z1] = hani; line([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, true);
   for (const s of seg) { const m = s[4] + .15; for (let i = Math.floor((Math.min(s[0], s[2]) - m) / C); i <= Math.floor((Math.max(s[0], s[2]) + m) / C); i++) for (let j = Math.floor((Math.min(s[1], s[3]) - m) / C); j <= Math.floor((Math.max(s[1], s[3]) + m) / C); j++) { const k = i * 4096 + j; let L = cell.get(k); if (!L) cell.set(k, L = []); L.push(s); } }
@@ -70,22 +81,26 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA, hani = HANI
   /** 通れない所を指定されたとき、いちばん近い通れる所を返す */
   function nearest(x, z) { if (free(x, z)) return [x, z]; for (let d = .25; d < 40; d += .25) for (let i = 0, n = Math.ceil(d * 12); i < n; i++) { const a = i / n * 2 * Math.PI, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(X, Z)) return [X, Z]; } return [START.x, START.z]; }
   /** 足元の高さ。階段とあずまやの床は、地面より高い所だけ使う */
-  function floor(ground, x, z) { let y = ground(x, z); for (const { a, b, w } of yuka) { const u = b[0] - a[0], v = b[1] - a[1], q = u * u + v * v, t = ((x - a[0]) * u + (z - a[1]) * v) / q; if (t >= 0 && t <= 1 && Math.abs((x - a[0]) * v - (z - a[1]) * u) / Math.sqrt(q) <= w) y = Math.max(y, a[2] + (b[2] - a[2]) * t); } return y; }
-  return { seg, free, move, nearest, floor };
+  const yukaAt = (x, z, y) => { let r = null; for (const { a, b, w, dan } of yuka) { const u = b[0] - a[0], v = b[1] - a[1], q = u * u + v * v, t = ((x - a[0]) * u + (z - a[1]) * v) / q; if (t >= 0 && t <= 1 && Math.abs((x - a[0]) * v - (z - a[1]) * u) / Math.sqrt(q) <= w) { const i = dan ? dan.i(t) : -1, h = dan ? dan.y(i) : a[2] + (b[2] - a[2]) * t; if (h >= y) { y = h; r = { i, y, u, v, up: Math.sign(b[2] - a[2]) }; } } } return r; };
+  function floor(ground, x, z) { const y = ground(x, z); return yukaAt(x, z, y)?.y ?? y; }
+  /** 木の床・階段の上なら { i:段の番号（階段でなければ-1）, y:高さ, (u,v)*up:上る向き }、地面なら null */
+  const ashimoto = (ground, x, z) => yukaAt(x, z, ground(x, z));
+  return { seg, free, move, nearest, floor, ashimoto };
 }
 
 // ---------- 画面とつなぐ部分 ----------
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id), Qs = new URLSearchParams(location.search);
   let THREE, app, world, ground, ready = false, starting = false, walking = false, touched = false;
-  let x = START.x, y = 0, z = START.z, yaw = mukiTo(START.to[0] - START.x, START.to[1] - START.z), pitch = -.06, vx = 0, vz = 0;
+  let x = START.x, y = 0, z = START.z, yaw = mukiTo(START.to[0] - START.x, START.to[1] - START.z), pitch = -.06, vx = 0, vz = 0, dan = null, yA = 0, yB = 0, yT = 1, sizumi = 1, hosu = 0, yure = 0;   // dan=いまいる段の高さ（階段の外は null）、yA→yB=段の上げ下げ、sizumi=着地で沈む動き、hosu=歩いた歩数、yure=上下の揺れの大きさ
+  const YURASU = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);   // OSの「視差効果を減らす」がオンなら揺らさない
   let base = 0, applied = -1, lastView = Qs.get('v') || 'live', view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false, otoYoru = null;
   const key = new Set(), pad = { id: null, sx: 0, sf: 0, v: HAYASA }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;
 
   function setFov(minH, maxV) { const c = app.camera; if (c.fov !== applied) base = c.fov; const f = shiya(base, c.aspect, minH, maxV); if (f !== c.fov) { c.fov = f; c.updateProjectionMatrix(); } applied = c.fov; }
   function release() { key.clear(); pad.id = look.id = null; pad.sx = pad.sf = 0; pad.v = HAYASA; const k = $('stickK'); if (k) { k.style.transform = ''; $('stick').classList.toggle('haya', false); } }
 
-  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '左下の丸で歩く。大きく倒すと早歩き ／ 画面をなぞって見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで早歩き'); }
+  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; dan = null; yT = 1; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '左下の丸で歩く。大きく倒すと小走り ／ 画面をなぞって見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで小走り'); }
   function leave() { if (!walking) return false; walking = false; release(); app.controls.enabled = true; paint(); return true; }
   function stop() { if (leave()) view0(lastView); }
   function hint(t) { const h = $('sHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6000); }
@@ -125,9 +140,15 @@ if (typeof document !== 'undefined') {
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
   function tick(dt) { if (!ready) { if (!starting && window.__app?.ground && window.__app.S && window.__app.scene) init().catch(e => console.error('歩く操作の準備に失敗', e)); return; }
     const t = Math.min(dt, 100) / 1000, c = app.camera;
-    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, d.S ? HAYAARUKI : pad.v), k = 1 - Math.exp(-t * 10); vx += (ux - vx) * k; vz += (uz - vz) * k;
-      if (Math.hypot(vx, vz) > .01) { const [X, Z] = world.move(x, z, vx * t, vz * t); x = X; z = Z; } y += (world.floor(ground, x, z) - y) * (1 - Math.exp(-t * 12));
-      c.position.set(x, y + ME, z); c.quaternion.setFromEuler(euler.set(pitch, yaw, 0)); const p = Math.cos(pitch) * 5; app.controls.target.set(x - Math.sin(yaw) * p, y + ME + Math.sin(pitch) * 5, z - Math.cos(yaw) * p); setFov(48, 84); } else setFov(40, 80);
+    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, d.S ? HAYAARUKI : pad.v), k = 1 - Math.exp(-t * 9); let f = world.ashimoto(ground, x, z), h = 1, fumu = false; if (f?.i >= 0) { const w = Math.hypot(ux, uz); if (w > .01) h = danHayasa(w, (ux * f.u + uz * f.v) * f.up > 0) / w; }
+      vx += (ux * h - vx) * k; vz += (uz * h - vz) * k; const px = x, pz = z, v = Math.hypot(vx, vz); if (v > .01) { const [X, Z] = world.move(x, z, vx * t, vz * t); x = X; z = Z; }
+      // 足元の高さ：階段では1段ずつ、約0.17秒で上げ下げし、下りの着地で1.4cmだけ沈む。ほかは坂としてなめらかに
+      f = world.ashimoto(ground, x, z); const Y = f ? f.y : ground(x, z), id = f?.i >= 0 ? f.y : null, s = t > 0 ? Math.hypot(x - px, z - pz) / t : 0;
+      if (id !== dan) { yA = y; yB = Y; yT = 0; dan = id; fumu = true; }
+      if (yT < 1) { if (id === null) yB = Y; yT = Math.min(1, yT + t / .17); y = yA + (yB - yA) * yT * yT * (3 - 2 * yT); if (yT === 1 && yB < yA - .02) sizumi = 0; } else if (id === null) y += (Y - y) * (1 - Math.exp(-t * 12)); else y = Y;
+      sizumi = Math.min(1, sizumi + t / .2); if (id === null) { const a = Math.floor(hosu); hosu += s * t / HOHABA(s); if (Math.floor(hosu) > a) fumu = true; } yure += ((id === null && s > .15 ? Math.min(1, s / HAYASA) : 0) - yure) * (1 - Math.exp(-t * 6));
+      if (fumu && otoOn) window.Oto?.ashioto?.(f ? 'ki' : 'ishi', Math.min(1.25, .7 + s * .16)); const yy = YURASU ? -.012 * yure * Math.cos(2 * Math.PI * hosu) - .014 * Math.sin(Math.PI * sizumi) : 0;
+      c.position.set(x, y + ME + yy, z); c.quaternion.setFromEuler(euler.set(pitch, yaw, 0)); const p = Math.cos(pitch) * 5; app.controls.target.set(x - Math.sin(yaw) * p, y + ME + yy + Math.sin(pitch) * 5, z - Math.cos(yaw) * p); setFov(48, 84); } else setFov(40, 80);
     moveOthers(t); if (otoOn && (tOto += t) > .1) { tOto = 0; const p = getPose(); /* oto.js の yaw は 0 が +z 向きなので半回転させる */ try { const yo = app.U?.night.value > .5; if (yo !== otoYoru) window.Oto.setNight?.(otoYoru = yo); window.Oto.setListener({ x: p.x, z: p.z, yaw: chijime(p.yaw + Math.PI) }); } catch { } } }
 
   /** 自分の位置。y は足元の高さ、yaw は向き。歩いていないときは今のカメラの位置。準備前は null */
@@ -147,6 +168,6 @@ if (typeof document !== 'undefined') {
     for (const [id, o] of others) if (!seen.has(id)) { untag(o); o.m.forEach(m => m.dispose()); app.scene.remove(o.g); others.delete(id); } }
   function moveOthers(t) { const k = 1 - Math.exp(-t * 8); for (const { g, to } of others.values()) { const p = g.position, far = Math.hypot(to[0] - p.x, to[2] - p.z) > 8; if (far) p.set(to[0], to[1], to[2]); else p.set(p.x + (to[0] - p.x) * k, p.y + (to[1] - p.y) * k, p.z + (to[2] - p.z) * k); g.rotation.y += chijime(to[3] - g.rotation.y) * k; } }
 
-  window.Sanpo = { tick, start, stop, getPose, setOthers, get walking() { return walking; }, teleport(X, Z, w) { if (!ready || !num(X) || !num(Z)) return; [x, z] = world.nearest(X, Z); y = world.floor(ground, x, z); if (num(w)) yaw = w; } };
+  window.Sanpo = { tick, start, stop, getPose, setOthers, get walking() { return walking; }, teleport(X, Z, w) { if (!ready || !num(X) || !num(Z)) return; [x, z] = world.nearest(X, Z); y = world.floor(ground, x, z); dan = null; yT = 1; if (num(w)) yaw = w; } };
 }
 export const { tick, getPose, setOthers } = typeof window !== 'undefined' && window.Sanpo || {};

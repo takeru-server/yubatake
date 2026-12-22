@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { hotelKit } from './hotel.js';
 import { photoKit, HIRA } from './photo.js';
+import { kit } from './kanban.js';
 export const hiraPhoto = photoKit(HIRA);
 export function buildHira({ frame, block, put, prism, U, H, road }) {
   const { nightWall, sf, greyG, push, pane, sash, pipe, rnd, tx } = hotelKit({ block, put, U, photo: new URLSearchParams(location.search).get('photo') === '0' ? null : hiraPhoto });
@@ -22,8 +23,10 @@ export function buildHira({ frame, block, put, prism, U, H, road }) {
   gable(-.72, 15.42, 3.55, 17.1, 7.95, 15.42, -9, .45, .3); W(wood, 1.6, 5.6, 16.02, 16.06, .02);
   // 2階・3階の張り出し：梁、縦格子の手すり、柱、瓦のひさし、のれん
   for (const [y, top, edge, rl] of [[9.5, 11.62, 11.72, .74], [12.42, 14.7, 14.8, .76]]) { const d = .32; block(f, .05, 6.65, y, y + .28, 0, d, wood); block(f, .05, 6.65, y + rl - .07, y + rl, d - .1, d - .02, wood); block(f, .05, 6.65, y + .3, y + .34, d - .09, d - .03, wood); for (let s = .14; s < 6.6; s += .125) block(f, s, s + .06, y + .28, y + rl - .05, d - .085, d - .04, wood); for (const s of [.05, 3.32, 6.53]) block(f, s, s + .12, y + .2, top, d - .13, d - .01, wood); block(f, .05, 6.65, top - .16, top, d - .13, d - .01, wood); eave(-.28, 6.92, edge, .52, edge + .24); }
+  const { hata, e: eK } = kit({ put, U });
   for (const [a, b] of [[.18, 3.3], [3.46, 6.5]]) W(red, a, b, 11.06, 11.45, .33);
-  for (const Q of [[[6.07, 9.98], [6.64, 9.93], [6.64, 11.24], [6.31, 11.51]], [[-.23, 9.9], [.27, 9.8], [.27, 11.29], [-.28, 11.43]]]) push(f, board, Q.map(q => [...q, .42]), U4);   // のぼり旗
+  // のぼり旗：左の角「そばうどん」、右「群馬の地酒」、1階の入口の両脇に細い旗2本。字は写真で読めた言葉を自分で描いた。布の揺れ方と竿は推定
+  for (const [k, a, b, y0, y1, d, g] of [['hata1', -.30, .20, 9.72, 11.62, .56, .05], ['hata2', 6.10, 6.62, 9.72, 11.6, .56, -.06], ['hata3', 5.36, 5.72, 6.42, 7.80, .58, .03], ['hata3', 7.12, 7.48, 6.42, 7.80, .58, -.03]]) { hata(f, k, a, b, y0, y1, d, { nage: g, nami: .06 }); block(f, a - .05, a - .025, y0 - .25, y1 + .12, d - .012, d + .012, frameM); block(f, a - .05, b + .03, y1 + .005, y1 + .025, d - .01, d + .01, frameM); block(f, a - .05, a - .025, y1 - .3, y1 - .27, .1, d, frameM); }
   // 看板：屋号の板と、縦の行灯看板（正面と右側面）
   push(f, wood, [[2.82, 12.02, .36], [4.76, 12.02, .36], [4.76, 12.6, .46], [2.82, 12.6, .46]], U4); block(f, 2.84, 4.74, 12.04, 12.58, 0, .36, wood);
   block(f, 6.9, 7.62, 9.5, 14.35, -.02, .12, board); block(f, 7.42, 7.62, 9.5, 14.35, -.79, .12, board); for (const y of [9.47, 11.02, 12.72, 14.33]) block(f, 6.84, 7.66, y, y + .07, -.83, .15, frameM); for (const [s, d] of [[6.86, .13], [7.63, .13], [7.63, -.81]]) block(f, s, s + .05, 9.4, 14.5, d - .05, d + .02, frameM);
@@ -35,8 +38,8 @@ export function buildHira({ frame, block, put, prism, U, H, road }) {
   W(wood, .36, 1.02, 6.38, 8.1, .24); for (let y = 6.5; y < 8.1; y += .2) block(f, .36, 1.02, y, y + .015, .22, .255, dark); push(f, wood, [[.36, 4.6, -1.6], [.36, 4.6, .24], [.36, 8.6, .24], [.36, 8.6, -1.6]], U4);
   for (const [a, b, n] of [[1.02, 2.7, 2], [2.86, 4.42, 2], [4.58, 5.33, 1]]) { win(a, b, 7.08, 8.08, .2, n, 0, true); } for (const s of [2.7, 4.42]) block(f, s, s + .16, 6.38, 8.1, .2, .26, wood); for (const p of [ch, rt]) { pane(p, .03, p === ch ? p.L : 1.2, 7.08, 8.08, -.02, 0, true); } push(rt, wood, [[1.2, 7.08, 0], [rt.L, 7.08, 0], [rt.L, 8.6, 0], [1.2, 8.6, 0]], U4); push(ch, wood, [[0, 8.08, 0], [ch.L, 8.08, 0], [ch.L, 8.6, 0], [0, 8.6, 0]], U4);
   W(dark, 5.7, L, 5.6, 8.6, -3.55); push(f, dark, [[7.28, 5, .1], [7.28, 5, -3.6], [7.28, 8.6, -3.6], [7.28, 8.6, .1]], U4); push(f, dark, [[5.35, 8.5, -3.6], [L, 8.5, -3.6], [L, 8.5, .2], [5.35, 8.5, .2]], U4);
-  for (const [a, b, y] of [[-.02, 1.55, 8.08], [1.72, 3.42, 8.1], [3.62, 5.42, 8.08], [5.82, 7.0, 7.86]]) W(red, a, b, y, 8.44, .3); for (const s of [-.12, 1.6, 3.52, 5.45, 7.2]) block(f, s, s + .13, 8.34, 8.5, .28, .4, board);
-  block(f, 7.3, 8.3, 6.38, 8.2, -.2, -.1, wood); for (const s of [7.3, 8.2]) block(f, s, s + .1, G - .4, 8.2, -.2, -.05, wood); W(board, 7.4, 8.2, 6.53, 7.65, -.09); block(f, 7.2, 8.42, 8.16, 8.24, -.35, .1, wood);
+  for (const [a, b, y] of [[-.02, 1.55, 8.08], [1.72, 3.42, 8.1], [3.62, 5.42, 8.08]]) W(red, a, b, y, 8.44, .3); eK(f, 'noren', 5.62, 7.12, 7.88, 8.44, .31, 0); for (const s of [-.12, 1.6, 3.52, 5.45, 7.2]) block(f, s, s + .13, 8.34, 8.5, .28, .4, board);
+  block(f, 7.3, 8.3, 6.38, 8.2, -.2, -.1, wood); for (const s of [7.3, 8.2]) block(f, s, s + .1, G - .4, 8.2, -.2, -.05, wood); block(f, 7.54, 8.06, 6.44, 8.1, -.1, -.03, frameM); eK(f, 'nihachi', 7.57, 8.03, 6.48, 8.06, -.025, 1); block(f, 7.2, 8.42, 8.16, 8.24, -.35, .1, wood);
   // 左の脇：勝手口の低い屋根
   prism([xz(-1.05, -2.6), xz(0, -2.6), xz(0, -9), xz(-1.05, -9)], 4.4, 8.0, wood, slate); push(f, slate, [[-1.2, 7.95, -9], [-1.2, 7.95, -2.4], [0, 8.6, -2.4], [0, 8.6, -9]], U4);
   for (const [d, y] of [[-7.2, 13.4], [-7.2, 10.6], [-3.6, 13.3], [-3.6, 10.5]]) { push(f, dark, [[-.01, y, d - .25], [-.01, y, d + .25], [-.01, y + .95, d + .25], [-.01, y + .95, d - .25]], U4); }

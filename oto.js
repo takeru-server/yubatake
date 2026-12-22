@@ -72,6 +72,11 @@
     for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); for (let i = 0; i < L.length; i++) { L[i] /= pk; R[i] /= pk; } return [L, R];
   }
 
+  // 足音1つ：石は低い「コッ」と短いざらつき、木は板が鳴る「コト」。計算で作る（形は推定）。最大値を1にそろえる
+  const ASHI = .085; let migi = false;
+  function makeAshi(kind, seed = 1) { const r = rng(seed * 131 + (kind === 'ki' ? 7 : 3)), n = SR * (kind === 'ki' ? .20 : .11) | 0, o = new Float32Array(n), ki = kind === 'ki', M = ki ? [[150 + 25 * r(), 1, .045], [310 + 60 * r(), .55, .032], [640 + 120 * r(), .22, .016]] : [[125 + 25 * r(), .8, .016], [420 + 90 * r(), .35, .008]], f1 = filt('lp', ki ? 1500 : 2900, -3, SR), f2 = filt('hp', ki ? 180 : 420, -3, SR), t2 = ki ? .034 + .012 * r() : .020 + .008 * r(); let pk = 0;
+    for (let i = 0; i < n; i++) { const t = i / SR; let v = 0; for (const [f, a, d] of M) { v += a * Math.sin(TAU * f * t) * Math.exp(-t / d); if (t > t2) v += .45 * a * Math.sin(TAU * f * 1.07 * (t - t2)) * Math.exp(-(t - t2) / d); } const w = f2(f1(r() * 2 - 1)); v += w * (ki ? .55 : 1.5) * (Math.exp(-t / (ki ? .006 : .010)) + (t > t2 ? .5 * Math.exp(-(t - t2) / .012) : 0)); o[i] = v * Math.min(1, i / 40) * Math.min(1, (n - i) / 300); pk = Math.max(pk, Math.abs(o[i])); } for (let i = 0; i < n; i++) o[i] /= pk; return o; }
+
   // ───── 位置から、各音源の大きさ・こもり・左右を決める ─────
   const BUS = [ // r0＝この距離までは弱まらない目安(m)
     { x: -3, z: 28, r0: 4.5 }, { x: 5.4, z: 22.5, r0: 2.5 }, { x: .7, z: 24, r0: 2 }, { x: 2.9, z: 24, r0: 2 }, { hi: 1, r0: 2 }, { x: -3, z: -28, r0: 4 }, { amb: 1 }, { amb: 1 }];
@@ -112,7 +117,7 @@
   const LIM_IN = 3, limit = x => { const a = Math.abs(x), y = a < .7 ? a : .7 + .27 * Math.tanh((a - .7) / .27); return x < 0 ? -y : y; };
   const limCurve = () => Float32Array.from({ length: 4097 }, (_, i) => limit((i / 2048 - 1) * LIM_IN));
   const TC = .12;   // 位置が変わったときに音が追いつく速さ（秒）
-  const core = { SR, LAYERS, NAMES, NG, RMS, BUS, HI, makeLayer, makeGrain, mixAt, newMix, makeScheduler, coef, limit, limCurve, LIM_IN, TC, FADE };
+  const core = { SR, LAYERS, NAMES, NG, RMS, BUS, HI, makeLayer, makeGrain, makeAshi, ASHI, mixAt, newMix, makeScheduler, coef, limit, limCurve, LIM_IN, TC, FADE };
 
   // ───── ブラウザでの再生 ─────
   let ctx = null, wanted = false, muted = false, night = false, vol = .8, bus, master, user, sched, timer = 0, sleepT = 0, building = false, lastT = -1, live = 0, peak = 0;
@@ -165,6 +170,8 @@
     /** 毎コマ呼んでよい。値を覚えるだけで、音への反映は1秒に最大15回 */
     setListener(p) { L.x = p.x; L.z = p.z; L.yaw = p.yaw; if (!timer) return; const t = ctx.currentTime; if (t - lastT > .066 || t < lastT) { lastT = t; push(false); } },
     setMuted(b) { b = !!b; if (b === muted) return; muted = b; apply(); },
+    /** 足音を1つ鳴らす。kind='ki'（木の床・階段）か 'ishi'（石畳・道）、g=強さ。湯の音より小さくする */
+    ashioto(kind, g = 1) { if (!ctx || ctx.state !== 'running' || !audible()) return; const A = buf.ashi ??= { ki: [0, 1, 2, 3].map(i => toBuf([makeAshi('ki', seed % 997 + i)])), ishi: [0, 1, 2, 3].map(i => toBuf([makeAshi('ishi', seed % 997 + i + 9)])) }, s = ctx.createBufferSource(), v = ctx.createGain(); migi = !migi; s.buffer = A[kind][Math.random() * 4 | 0]; s.playbackRate.value = .92 + .16 * Math.random(); v.gain.value = ASHI * g * (.72 + .45 * Math.random()); s.connect(v); let p = null; if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = (migi ? 1 : -1) * (.10 + .10 * Math.random()); v.connect(p); p.connect(user); } else v.connect(user); s.start(); s.onended = () => { s.disconnect(); v.disconnect(); p?.disconnect(); }; },
     setNight(b) { night = !!b; if (timer) push(false); },
     setVolume(v) { vol = cl(+v || 0, 0, 1); if (ctx && audible()) user.gain.setTargetAtTime(vol, ctx.currentTime, .08); },
     /** 確認用：状態と、いま鳴っている部品の数 */
