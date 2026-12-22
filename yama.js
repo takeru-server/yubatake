@@ -9,7 +9,7 @@ export const photoMat = (U, wallM) => (map, e) => { const m = new THREE.MeshStan
 export function buildYama({ frame, block, put, prism, U, wallM }) {
   const { nightWall, push } = hotelKit({ block, put, U, photo: null }), ld = new THREE.TextureLoader(), tx = n => { const t = ld.load('./assets/yama/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
   const P = photoMat(U, wallM);
-  const tF = tx('front'), front = P(tF), sign = P(tF, [.3, .27, .22]), lit = P(tF, [1.5, 1.12, .7]), tile = P(tx('kawara')), side = P(tx('side')), C = (color, roughness = .85) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide }));
+  const tF = tx('front'), front = (m => { m.color.setRGB(1.05, .90, .83); return m; })(P(tF)), sign = P(tF, [.3, .27, .22]), lit = P(tF, [1.5, 1.12, .7]), tile = P(tx('kawara')), side = P(tx('side')), C = (color, roughness = .85) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide }));
   const wood = C('#2a2528'), ochre = C('#b8935f'), roof = C('#55565a'), stone = C('#77777a', .9);
   const f = frame([-24.959, 8.152], [-23.963, 3.811]), xz = (s, d) => { const p = f.p(s, 0, d); return [p[0], p[2]]; }, U4 = [[0, 0], [1, 0], [1, 1], [0, 1]], TOP = 14.95, D = -.74;
   const uf = (s, y) => [(s + .3) / 5.3, (y - 5.205) / 9.945], F = (m, Q) => push(f, m, Q, Q.map(q => uf(q[0], q[1]))), R = (m, s0, s1, y0, y1, d0, d1 = d0) => F(m, [[s0, y0, d0], [s1, y0, d0], [s1, y1, d1], [s0, y1, d1]]), S = (s, d0, d1, y0, y1, m = side) => push(f, m, [[s, y0, d0], [s, y0, d1], [s, y1, d1], [s, y1, d0]], [[d0, y0], [d1, y0], [d1, y1], [d0, y1]].map(([d, y]) => [(d + .9) / .9, (y - 5.205) / 9.945]));

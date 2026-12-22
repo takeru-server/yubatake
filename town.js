@@ -11,7 +11,8 @@ import { buildYama } from './yama.js';
 import { buildHex } from './hexb.js';
 import { buildMinami, fudeMat, uvE } from './minami.js';
 import { buildMichi } from './michi.js';
-export const TOWN = new Set([12857070, 605309940, 605309935, 605309933, 605309932, 912422960, 912422971, 605085501, 605546948, 954629632, 948490088, 954629633, 954629635, 954786833, 12862677, 605085502, 955557540, 954629645, 954786837, 954629638, 954629639, 955804968, 954786834, 955188999, 954786839]);
+import { buildYoshindo, buildTamaya } from './mise.js';
+export const TOWN = new Set([954795981, 12857070, 605309940, 605309935, 605309933, 605309932, 912422960, 912422971, 605085501, 605546948, 954629632, 948490088, 954629633, 954629635, 954786833, 12862677, 605085502, 955557540, 954629645, 954786837, 954629638, 954629639, 955804968, 954786834, 955188999, 954786839]);
 export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U, road, wood }) {
   // 大東舘と平の家は、測った高さを DY だけ下げて置く（撮影カメラの高さが約1.9mになり、地面と合う）
   let dy = 0; const DY = -.7, put0 = put, box0 = box; put = (g, m, mt) => { if (dy) mt ? mt = new THREE.Matrix4().makeTranslation(0, dy, 0).multiply(mt) : g.translate(0, dy, 0); return put0(g, m, mt); }; box = (w, h, d, m, x, y, z, ...r) => box0(w, h, d, m, x, y + dy, z, ...r);
@@ -139,7 +140,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
 
   { const ft = (x, z) => [-6.75 + x * .5 - z * .866, 33.8 + x * .866 + z * .5], f = frame(ft(1.95, 1.3), ft(1.95, -1.3)); roof(f, 0, f.L, 5.55, 6.53, 3.9, { ov: .45, fo: .45, th: .1 }); }   // 滝の左のあずまやの瓦屋根（瓦・棟の形はCC0写真 1130-11）
 
-  buildIchii({ frame, block, put, prism, text, plane, scene, U, C, roofM });
+  buildIchii({ frame, block, put, prism, text, plane, scene, U, C, roofM, plain, wallM });
 
   { // ---- セブン-イレブン（滝の東側）---- 高さ・幅・屋根はCC0写真 1128-03 から。人で隠れる1階の下半分と裏は推定
     const f = frame([15.93, 11.49], [15.49, 30.82]), n = frame([26.88, 11.71], [15.93, 11.49]), top = 11.45, ga = plain('#3f3d3d'), sid = kabe(0), con = kabe(1), kaw = tileM, dk = plain('#2a2625'); prism([[23.5, 11.64], [15.95, 11.49], [15.51, 30.82], [23.1, 31]], 0, top, sid, kaw);
@@ -198,13 +199,14 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     prism(behind(f, a, b, D), 6.2, ye, wh); prism(behind(f, a + .78, b, D), -2, 6.2, wh); face(f, 'yu3', { top: 14.2, s0: 1.8 + 100 / 90 }, [[a, 6.33], [b, 6.33], [b, ye], [c, yr - .1], [a, ye]], .03);
     roof(f, a, b, ye, yr, D, { m: top, edge: C.brown, tiles: 0, ov: .7, fo: .5, th: .14 });
     for (const g of [-1, 1]) { const hw = (b - a) / 2, sl = (yr - ye) / hw, q = t => [c + g * t, yr - sl * t + .165], P = [q((hw + .7) * .64), q(hw + .72)], Q = [f.p(...P[0], .52), f.p(...P[1], .52), f.p(...P[1], -D), f.p(...P[0], -D)]; geo((g < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).flatMap(i => Q[i]), Array(12).fill(0), low); }
-    block(f, a, b, 6.16, 6.34, -.1, .1, C.brown); rect(f, 'yu3d', { top: 14.2 - 715 / 90, s0: 1.8 + 175 / 90 }, 3.75, 9.26, 3.98, 6.25, .04); lean(f, a + 1.5, b, 3.2, 1.2, C.band, .4); block(f, a + 2.2, b - .6, .2, 2.8, -.05, .04, C.glass); for (let x = 2.2; x < 8.2; x += 1.45) block(f, a + x, a + x + .1, -1, 3.1, -.05, .1, C.brown);
+    block(f, a, b, 6.16, 6.34, -.1, .1, C.brown); rect(f, 'yu3d', { top: 14.2 - 715 / 90, s0: 1.8 + 175 / 90 }, 3.75, 9.26, 3.98, 6.25, .04); buildYoshindo({ frame, block, put, prism, plain, wallM }, f, a, b);
     block(f, 9.35, 12.4, 5.0, 6.36, -.6, 1.2, wh); { const o = [[1.2, 5.0], [1.2, 6.36], [-2, 8.05], [-2, 6.7]], qd = s => geo([0, 1, 2, 0, 2, 3].flatMap(i => f.p(s, o[i][1], o[i][0])), Array(12).fill(0), wh); qd(12.4); qd(12.25); geo([[12.4, 1], [12.4, 2], [12.25, 2], [12.4, 1], [12.25, 2], [12.25, 1]].flatMap(([s, i]) => f.p(s, o[i][1], o[i][0])), Array(12).fill(0), wh); geo([[12.4, 0], [12.4, 3], [b, 3], [12.4, 0], [b, 3], [b, 0]].flatMap(([s, i]) => f.p(s, o[i][1], o[i][0])), Array(12).fill(0), wh); }
     { // 右側面：直交する棟・入口・ひさし・窓。CC0写真 1130-11 の1方向から計算（出っぱりの量は、棟の高さが手前の棟と同じとして決めた推定）
       const z = (s, d) => { const p = f.p(s, 0, d); return [p[0], p[2]]; }, sd = frame(z(b, 0), z(b, -15)), W = frame(z(11.3, -3.3), z(11.3, -9)), W2 = frame(z(11.1, -9), z(11.1, -15)), aw = plain('#d6d8dc'); prism(behind(W, 0, W.L, 4.4), -1, 10.4, aw); prism(behind(W2, 0, W2.L, 4), -1, 9.9, aw); W.tri = [[0, 10.38], [W.L, 10.38], [W.L / 2, 13.6]]; geo(W.tri.flatMap(([u, y]) => f.p(11.3, y, -3.3 - u)), Array(6).fill(0), aw); roof(W, 0, W.L, 10.4, 13.7, 4.6, { m: top, edge: C.brown, tiles: 0, ov: .3, fo: .25, th: .12 });
       block(sd, 1.73, 3.1, 7, 8.85, -.05, .05, C.brown); block(sd, 1.85, 2.98, 7.05, 8.75, 0, .07, C.glass); block(sd, .9, 3.3, 9.3, 9.4, 0, 1.3, C.brown);
       for (const [p, u0, u1, y0, y1] of [[W, .1, .5, 7.75, 8.95], [W, .85, 1.35, 7.75, 8.95], [W, 4.4, 4.7, 8.15, 8.5], [W2, 1.4, 2.6, 7.9, 9.05]]) { block(p, u0 - .06, u1 + .06, y0 - .06, y1 + .06, -.02, .03, C.brown); block(p, u0, u1, y0, y1, 0, .05, C.glass); } } }
 
+  buildTamaya({ frame, block, put, prism, plain, wallM });   // 玉屋商店（酒屋）
   { // ---- シゲハラ（白い塔のあるビル）---- 位置・高さはCC0写真 1128-03 と 1130-11 の2方向から計算。低い棟の絵は 1130-11 から（tools/make_shige2.py。1階の右半分は人に隠れるので推定）。左側面と裏は推定
     const t = frame([10.52, 44.15], [7.37, 46.40]), l = frame([14.82, 46.20], [10.52, 44.15]), w = frame([7.32, 47.45], [2.70, 52.95]), T = 21.5, R = 13.95; prism([[10.52, 44.17], [7.39, 46.41], [9.52, 49.95], [13.72, 49.45], [14.80, 46.20]], -1, T, C.white); prism([[7.34, 47.47], [2.72, 52.95], [10.62, 61.95], [19.12, 57.95], [14.72, 47.45]], -1, R, C.white);
     const mt = { top: T, w: t.L, h: T }, mw = { top: 13.98, w: w.L, h: 10.58 }; rect(t, 'shige_t', mt, 0, t.L, 0, T, .03); bump(t, 'shige_t', mt, 0, t.L, 17.72, T, .12); rect(l, 'shige_l', { top: T, w: l.L, h: 18.9 }, 0, l.L, 2.6, T, .03); rect(w, 'shige_w2', mw, 0, w.L, 3.42, R, .03); bump(w, 'shige_w2', mw, 0, w.L, 10.22, 11.05, .3); bump(w, 'shige_w2', mw, 0, w.L, 12.68, R, .3); block(w, .2, w.L, 14.6, 14.68, -.3, -.2, C.rail); for (let x = .3; x < w.L; x += .35) block(w, x, x + .05, R, 14.63, -.28, -.22, C.rail); }
