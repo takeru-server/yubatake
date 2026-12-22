@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { KAGE } from './hotel.js';
 import { buildIchii } from './ichii.js';
 import { buildDaito } from './daito.js';
+import { buildSeven, buildTearai } from './kanban.js';
 import { buildHira } from './hira.js';
 import { buildKuro } from './kuro.js';
 import { buildYama } from './yama.js';
@@ -55,11 +56,12 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
   const xz = (f, s, d) => { const p = f.p(s, 0, d); return [p[0], p[2]]; }, back = (f, d) => frame(xz(f, 0, -d), xz(f, f.L, -d));   // back：面を奥へ d だけ引っこめる
   const behind = (f, s0, s1, D) => [f.p(s0, 0, -.02), f.p(s1, 0, -.02), f.p(s1, 0, -D), f.p(s0, 0, -D)].map(q => [q[0], q[2]]);
 
-  dy = DY; buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road });
+  dy = DY; buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road, scene, plain });
 
   buildHira({ frame, block, put, prism, U, H: (x, z) => H(x, z) - DY, road });
 
   buildKuro({ frame, block, put, prism, U, wallM, scene, H: (x, z) => H(x, z) }); dy = 0;
+  buildTearai({ scene, H, U });
 
   buildYama({ frame, block, put, prism, U, wallM });
 
@@ -141,7 +143,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
 
   { // ---- セブン-イレブン（滝の東側）---- 高さ・幅・屋根はCC0写真 1128-03 から。人で隠れる1階の下半分と裏は推定
     const f = frame([15.93, 11.49], [15.49, 30.82]), n = frame([26.88, 11.71], [15.93, 11.49]), top = 11.45, ga = plain('#3f3d3d'), sid = kabe(0), con = kabe(1), kaw = tileM, dk = plain('#2a2625'); prism([[23.5, 11.64], [15.95, 11.49], [15.51, 30.82], [23.1, 31]], 0, top, sid, kaw);
-    bump(f, 'seven', { top: 11.42, w: 7, h: 2.55 }, .02, 7, 8.87, 11.42, .1); rect(n, 'sv_n', { top: 11.42, w: 7.7, s0: 3.4 }, 3.4, 11.02, 7.9, 11.42, .06); mise(n, 3.5, 10.9, 5.2, 7.9, .05, 'mise2'); block(n, 3.4, 11.05, 7.84, 7.98, 0, .1, dk); mise(f, .2, 6.4, 5.2, 7.9, .03, 'mise2'); block(f, 0, 7, 7.95, 8.85, 0, .06, dk); block(f, .4, 6.6, 5.2, 7.1, 1.35, 1.5, C.black); for (let x = .5; x < 6.6; x += .18) block(f, x, x + .06, 5.2, 7.2, 1.5, 1.56, C.wood);
+    bump(f, 'seven', { top: 11.42, w: 7, h: 2.55 }, .02, 7, 8.87, 11.42, .1); buildSeven({ n, put, block, plain, C, U });  mise(f, .2, 6.4, 5.2, 7.9, .03, 'mise2'); block(f, 0, 7, 7.95, 8.85, 0, .06, dk); block(f, .4, 6.6, 5.2, 7.1, 1.35, 1.5, C.black); for (let x = .5; x < 6.6; x += .18) block(f, x, x + .06, 5.2, 7.2, 1.5, 1.56, C.wood);
     // 奥の張り出し：窓の列と白い腰壁
     prism([f.p(13.7, 0, 0), f.p(19.4, 0, 0), f.p(19.4, 0, 1), f.p(13.7, 0, 1)].map(v => [v[0], v[2]]), 8.93, 11.6, sid, kaw); block(f, 13.7, 19.4, 8.93, 10, .98, 1.05, C.white); for (let x = 13.95; x < 19; x += 1.33) block(f, x, x + 1.2, 10.1, 11.4, .98, 1.03, C.glass);
     // 屋根：奥は切妻（棟14.4m）、手前は一段低い寄棟

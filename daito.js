@@ -1,10 +1,11 @@
 // 大東舘。寸法はストリートビュー（Google、2026年10月）の2地点から割り出し、窓まで立体に作る（質感と文字は tools/make_daito.py）
 // 推定：裏側、窓の中、平の家に隠れた1階の右側
 import * as THREE from 'three';
+import { buildGin } from './kanban.js';
 import { hotelKit } from './hotel.js';
 import { photoKit, DAITO } from './photo.js';
 export const daitoPhoto = photoKit(DAITO);
-export function buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road }) {
+export function buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road, scene, plain }) {
   const { tx, nightWall, sf, mT, alu, dark, pipeM, rnd, push, pane, wall, mould, pipe, sash } = hotelKit({ block, put, U, photo: new URLSearchParams(location.search).get('photo') === '0' ? null : daitoPhoto });
   alu.color.set('#4a4a4c'); const M = (color, roughness = .6, o = {}) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide, ...o })), navy = M('#1c2536', .55), char = M('#26272a', .75), soffit = M('#2b2b2f', .9), wood = M('#4a2f20', .7), post = M('#25211f', .6), roofB = M('#4b423e', .8), acM = M('#d8d8d2', .5), gutter = M('#4b4d50', .45), frost = M('#7f948d', .25, { metalness: .1 }), greyG = M('#9b9a92', .4);
   const dpipe = (p, s, y0, y1, d, r) => { const c = new THREE.CylinderGeometry(r, r, y1 - y0, 10, 1, true); c.translate(...p.p(s, (y0 + y1) / 2, d)); put(c, gutter); };
@@ -71,7 +72,8 @@ export function buildDaito({ frame, block, put, prism, lean, text, plane, U, C, 
     slats(k1, .1, k1.L, 7.78, 8.76, .02); block(k1, 0, k1.L, 7.42, 7.78, -.02, .06, wood); for (let i = 0; i < 4; i++) { const s0 = .1 + i * (k1.L - .2) / 4, s1 = s0 + (k1.L - .2) / 4; push(k1, frost, [[s0, Y, 0], [s1, Y, 0], [s1, 7.42, 0], [s0, 7.42, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]]); block(k1, s1 - .04, s1 + .04, Y, 7.42, -.01, .03, dark); }
     roofQ(k0, -.15, k0.L - .1, 8.32, .33, 8.72, -1.3); for (let s = .7; s < k0.L; s += 1.05) block(k0, s, s + .06, 8.1, 8.2, 0, .3, wood); for (const [s, r] of [[-.08, .055], [.1, .035]]) dpipe(k1, s, Y, 8.7, .16, r);
     const kr = frame([-16.75, 32.14], [-20.44, 31.33]); roofQ(kr, 0, kr.L, 8.88, 0, 9.05, -1.05); roofQ(kr, 0, kr.L, 9.05, -1.05, 8.5, -2.6); block(kr, 0, kr.L, 8.8, 8.9, -.02, .08, gutter); block(kr, .1, kr.L - .1, 8.66, 8.78, -.28, -.14, wood); for (let s = .1; s < kr.L; s += .36) block(kr, s, s + .06, 8.72, 8.79, -.95, 0, wood); dpipe(k1, k1.L + .05, Y, 8.75, .06, .045);
-    slats(k2, 0, k2.L, 4.4, 7.75, .01); for (const [s0, s1, y0, y1] of [[5.45, 6, 6.1, 7.2], [7.05, 9.1, 6.55, 7.6]]) { block(k2, s0, s1, y0, y1, 0, .05, dark); pane(k2, s0 + .05, s1 - .05, y0 + .05, y1 - .05, .055, 3, true); } block(k2, 2.2, 3.25, 5.1, 7.15, 0, .05, wood); roofQ(k2, -.3, 8.95, 7.88, .7, 8.75, -1.55); }
+    slats(k2, 0, k2.L, 4.4, 7.75, .01); for (const [s0, s1, y0, y1] of [[5.45, 6, 6.1, 7.2], [7.05, 9.1, 6.55, 7.6]]) { block(k2, s0, s1, y0, y1, 0, .05, dark); pane(k2, s0 + .05, s1 - .05, y0 + .05, y1 - .05, .055, 3, true); } block(k2, 2.2, 3.25, 5.1, 7.15, 0, .05, wood); roofQ(k2, -.3, 8.95, 7.88, .7, 8.75, -1.55);
+    if (new URLSearchParams(location.search).get('mukashi') !== '0') buildGin({ k0, k1, k2, Y, put, block, plain, C, U, scene, dy: -.7 }); }   // 閉業した「銀の鈴」が開いていたころの姿
 
   // ---- 玄関まわり：黒い門、板壁の「大東舘」、長い庇 ----
   { const G = 4.35, m = frame([-30.75, 48.1], [-33.25, 46.86]), W = m.L; prism([xz(m, 0, 0), xz(m, W, 0), xz(m, W, -2.2), xz(m, 0, -2.2)], 6.9, 8.75, post, roofB); for (const s of [0, W - .35]) block(m, s, s + .35, 4, 7, -2.2, 0, post); block(m, .35, W - .35, 4, 6.9, -2.2, -2.1, post); roofQ(m, -.15, W + .15, 7.05, .7, 7.55, 0, char); block(m, .35, W - .35, 7.75, 8.55, 0, .1, wood); plane(m, .4, W - .4, 7.8, 8.5, .11, pic('spice.jpg'));
