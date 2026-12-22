@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ezuban, uvB } from './ezuban.js';
 const F32 = THREE.Float32BufferAttribute, FO = '"HGS行書体","Yu Mincho",serif', FG = '"Yu Gothic","Meiryo",sans-serif';
 // 線（A=道から見て左、B=右）。地図の輪郭を約1.8m北へ動かして、道の幅を3.3〜4.1mにしてある
+export const SHIGE = [];   // 葉のかたまりを置く所 [x,y,z,横,高さ,奥行き]。main.js が茂みとまとめて描く
 export const ROJI = { yori: [[-37.5, -11.4], [-23, -7.65]], aya: [[-46.6, -13.65], [-39, -11.55]], omoni: [[-36.7, -7.65], [-45.5, -9.55]], toka: [[-46.1, -10.25], [-61.5, -13.72]], siro: [[-60.5, -18.5], [-47, -15.3]], hei: [[-23.5, -5.0], [-34.8, -7.75]], dan: [[-58.6, -15.2], [-64.8, -16.7]], den: [-47.3, -14.3], tou: [-46.0, -10.95], owari: -53.5 };
 // 1枚の絵（1024×1024）の中の場所 [x,y,幅,高さ]
 const E = { ichi: [0, 0, 512, 128], naka: [512, 0, 512, 256], aya: [0, 128, 128, 256], omo: [128, 128, 128, 384], toka: [256, 128, 128, 384], nobA: [384, 128, 64, 256], nobB: [448, 128, 64, 256], noren: [512, 256, 256, 128], fuda: [768, 256, 128, 128], kou: [896, 256, 128, 128], koku: [512, 384, 256, 256], ryori: [768, 384, 256, 256], tyou: [0, 384, 128, 128], ita: [0, 512, 256, 256], hon: [256, 512, 256, 256], kura: [512, 640, 512, 256], nami: [0, 768, 256, 256], nuri: [256, 768, 256, 256], kissa: [512, 896, 256, 128] };
@@ -49,7 +50,7 @@ export function buildRoji({ frame, block, put, prism, lean, plain, wallM, G }) {
   const sode = (f, k, s, y0, y1, d0, d1, m = M.kan) => { block(f, s - .06, s + .06, y0 - .04, y1 + .04, d0, d1, C.tetsu); men(frame(xz(f, s - .06, d0), xz(f, s - .06, d1)), m, k, 0, d1 - d0, y0, y1, .012); men(frame(xz(f, s + .06, d1), xz(f, s + .06, d0)), m, k, 0, d1 - d0, y0, y1, .012); };
   const tate = (f, k, s, y0, y1, w, d) => { block(f, s - w / 2, s + w / 2, y0, y1, d, d + .1, C.tetsu); men(f, M.kan, k, s - w / 2 + .02, s + w / 2 - .02, y0 + .02, y1 - .02, d + .112); };
   const nobori = (f, k, s, d, g) => { cyl(.014, 2.2, ...f.p(s - .24, g + 1.1, d), C.gin, 6); men(f, M.kan, k, s - .22, s + .22, g + .45, g + 2.1, d); };
-  const hachi = (f, s, d, g, h) => { const [x, , z] = f.p(s, 0, d); cyl(.15, .26, x, g + .13, z, C.cha, 10); for (let i = 0; i < 3; i++) { const q = new THREE.IcosahedronGeometry(.17 + .05 * i, 1); q.translate(x + .05 * Math.sin(i * 3), g + .3 + h * i / 3, z + .05 * Math.cos(i * 3)); put(q, midori); } }, midori = plain('#3d4a2a', .95);
+  const hachi = (f, s, d, g, h) => { const [x, , z] = f.p(s, 0, d); cyl(.15, .26, x, g + .13, z, C.cha, 10); SHIGE.push([x, g + .34 + h * .32, z, .30, .16 + h * .42, .30]); }, midori = plain('#3d4a2a', .95);
   const yaneK = (f, y) => { block(f, 0, f.L, y - .1, y + .36, -.3, .03, C.cha); lean(f, -.4, f.L + .4, y, .75, undefined, .4); for (let s = 0; s < f.L; s += .45) block(f, s, s + .07, y - .2, y - .06, 0, .68, C.cha); };
 
   { // ---- 右：頼朝から続く長い2階建て。手前の約4mは今までの絵のまま、その奥を白い壁と茶の柱に ----
@@ -73,7 +74,7 @@ export function buildRoji({ frame, block, put, prism, lean, plain, wallM, G }) {
     { const [x, , z] = f.p(7.2, 0, .16); cyl(.075, 5.2, x, y + 4.1, z, C.gin, 10); cyl(.13, .22, x, y + 6.75, z, C.gin, 10); block(f, 7.17, 7.23, y + 1.6, y + 1.7, 0, .16, C.gin); }   // 煙突の管
     for (const [s, k] of [[.4, .5], [2.85, .35], [4.5, .6], [7.0, .4]]) hachi(f, s, .34, g(s), k); }
   { // ---- 左の手前：黒い石壁の建物の足元の低い塀。四角い木口の格子、黒い笠、植え込み ----
-    const f = F('hei'), n = 6; for (let i = 0; i < n; i++) { const a = f.L * i / n, b = f.L * (i + 1) / n, y = G(...xz(f, (a + b) / 2, .1)); block(f, a, b, y - .4, y + .16, -.12, .1, C.kon); men(f, M.kabe, 'kou', a, b, y + .16, y + .92, .06, .76, .76); block(f, a, b, y + .16, y + .92, -.08, .05, C.kuro); block(f, a, b, y + .92, y + .99, -.18, .17, C.tetsu); for (let k = 0; k < 4; k++) { const q = new THREE.IcosahedronGeometry(.3, 1), p = q.attributes.position; for (let j = 0; j < p.count; j++) { const v = 1 + .22 * Math.sin(p.getX(j) * 17 + k * 5 + i) * Math.cos(p.getZ(j) * 13); p.setXYZ(j, p.getX(j) * v * 1.25, p.getY(j) * v, p.getZ(j) * v); } q.computeVertexNormals(); q.translate(...f.p(a + (b - a) * (k + .5) / 4, y + .98 + .05 * Math.sin(k * 3 + i), -.42)); put(q, midori); } } }
+    const f = F('hei'), n = 6; for (let i = 0; i < n; i++) { const a = f.L * i / n, b = f.L * (i + 1) / n, y = G(...xz(f, (a + b) / 2, .1)); block(f, a, b, y - .4, y + .16, -.12, .1, C.kon); men(f, M.kabe, 'kou', a, b, y + .16, y + .92, .06, .76, .76); block(f, a, b, y + .16, y + .92, -.08, .05, C.kuro); block(f, a, b, y + .92, y + .99, -.18, .17, C.tetsu); for (let k = 0; k < 4; k++) SHIGE.push([...f.p(a + (b - a) * (k + .5) / 4, y + .98 + .05 * Math.sin(k * 3 + i), -.42), .46, .36, .36]); } }
   { // ---- 塀と店のすき間をふさぐ板の戸 ----
     const f = frame(ROJI.hei[1], ROJI.omoni[0]), y = G(...xz(f, f.L / 2, .3)); men(f, M.kabe, 'ita', 0, f.L, y - .3, y + 1.8, .04, 1.5, 2.1); block(f, 0, f.L, y + 1.8, y + 1.88, -.06, .1, C.kuro); }
   { // ---- 左：焼肉 オモニー。白い塗り壁の2階建て、波板の長い庇、赤い柱と格子 ----

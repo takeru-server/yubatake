@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { hotelKit } from './hotel.js';
 import { photoMat } from './yama.js';
-export async function buildHex({ frame, block, put, U, wallM }) {
+export async function buildHex({ frame, block, put, U, wallM, H }) {
   const J = await (await fetch('./assets/hex/hex.json')).json(), { nightWall, push } = hotelKit({ block, put, U, photo: null }), t = new THREE.TextureLoader().load('./assets/hex/wall.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   const wall = photoMat(U, wallM)(t), C = (color, roughness = .9) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide })), dark = C('#2e2d31'), roof = C('#3f4147', .8), face = C('#7b7a78'), rock = C('#77767a'), wood = C('#6f675f'), steel = C('#4a4a4e', .5);
   const f = frame([-24.335, 1.45], [-22.934, -4.384]), uf = (s, y) => [(s + 1.2) / 6.8, (y - 5.2) / 9], U4 = [[0, 0], [1, 0], [1, 1], [0, 1]], D = -12.4, O = J.out;
@@ -17,6 +17,10 @@ export async function buildHex({ frame, block, put, U, wallM }) {
   // 右の壁：手前の灰色の面と、横に並ぶ石。段の数と間隔はCC0写真 1130-10 から読み取った（1つずつの位置は推定）
   for (let i = 2; i < 5; i++) { const a = O[i], b = O[i + 1]; push(f, face, [[...a, 0], [...b, 0], [...b, -.55], [...a, -.55]], U4); }
   { const R = O.slice(2, 9), at = y => { for (let i = 0; i + 1 < R.length; i++) { const [a, b] = [R[i], R[i + 1]]; if (y <= a[1] && y >= b[1]) return a[0] + (b[0] - a[0]) * (a[1] - y) / (a[1] - b[1] || 1); } return null; }; for (let r = 0; r < 8; r++) for (let d = -.95 - (r % 2) * .1; d > -11.5; d -= .47) { const y = 11.1 - r * .41 + (rnd() - .5) * .08 + Math.max(0, r - 4) * .05 * -d * .4, s = at(y); if (s === null) continue; const q = new THREE.IcosahedronGeometry(1, 0), P = q.attributes.position, k = .85 + rnd() * .4, e = d + (rnd() - .5) * .1; for (let i = 0; i < P.count; i++) P.setXYZ(i, ...f.p(s + P.getX(i) * .11 * k, y + P.getY(i) * .085 * k, e + P.getZ(i) * .13 * k)); q.computeVertexNormals(); put(q, rock); } }
+  // 張り出しの下の1階：腰壁、ガラスの窓と戸、品書きの板（CC0写真 1130-12 では張り出しの下が暗く、人と日傘に隠れる。形は推定）
+  { const q = d => { const p = f.p(1.62, 0, d); return [p[0], p[2]]; }, w = frame(q(-.9), q(-11.3)), Y = 5.62, T = 7.56, o = .84, kabe = dark, mado = C('#8f8067', .5), kiW = steel, shiro = face; mado.emissive.set('#ffb469'); mado.emissiveIntensity = 0; mado.userData.town = 1; wallM.push(mado);
+    block(w, 0, w.L, 5.2, T + .06, 0, o - .06, kabe); block(w, -.02, w.L, T - .16, T + .06, 0, o + .04, kiW); for (let i = 0; i < 4; i++) { const a = .2 + i * 2.55, b = a + 2.3, dr = i === 1 || i === 3, y0 = dr ? Y + .04 : Y + .72; block(w, a, b, 5.2, y0, 0, o + .02, dr ? face : kiW); block(w, a, b, y0, T - .18, 0, o, mado); const n = dr ? 2 : 4; for (let k = 0; k <= n; k++) { const s = a + (b - a) * k / n; block(w, s - .035, s + .035, y0, T - .16, 0, o + .05, wood); } for (const y of dr ? [y0 + .06, y0 + .8] : [y0 + .03, y0 + .62]) block(w, a, b, y - .03, y + .03, 0, o + .045, wood); if (!dr) { block(w, a + .1, a + .62, Y + .1, Y + .66, o, o + .05, shiro); block(w, a + .15, a + .57, Y + .48, Y + .6, o + .045, o + .055, dark); for (let k = 0; k < 4; k++) block(w, a + .16, a + .5, Y + .16 + k * .07, Y + .18 + k * .07, o + .045, o + .055, dark); } }
+    for (const s of [.08, 2.62, 5.17, 7.72, 10.2]) block(w, s - .06, s + .06, 5.2, T, 0, o + .06, dark); }
   // 木の台と細長い机
   block(f, 0, 3.4, 5.55, 5.72, 0, 1.3, wood); for (const s of [.1, 1.2, 2.3, 3.25]) block(f, s, s + .1, 5, 5.56, .05, 1.2, wood); block(f, .1, 1.7, 6.66, 6.73, .02, .4, wood); block(f, .1, .17, 5.72, 7.75, .3, .37, steel);
   for (const s of [.7, 1.2]) { block(f, s - .16, s + .16, 6.36, 6.4, .45, .77, steel); for (const [a, b] of [[-.14, .47], [.11, .47], [-.14, .72], [.11, .72]]) block(f, s + a, s + a + .03, 5.72, 6.36, b, b + .03, steel); }
