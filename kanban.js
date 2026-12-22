@@ -27,20 +27,20 @@ export function kit({ put, U }) { const M = kanbanMat(U);
 export function buildGin({ k0, k1, k2, Y, put, block, plain, C, U, scene, dy }) { const { e, kutsu, mL, mD, quad } = kit({ put, U }), hikari = [], kuro = plain('#1b1c1e', .7), ki = plain('#7d5630'), wd = plain('#a87842'), kawara = plain('#33363a', .6), L = k0.L, K = k1.L;
   const chochin = (f, s, y, d, r = .17) => { const g = new THREE.SphereGeometry(r, 14, 9).toNonIndexed(); g.scale(1, 1.08, 1); g.rotateY(f.ry); g.translate(...f.p(s, y, d)); put(...kutsu(g, 'chochin', mC)); hikari.push(...f.p(s, y + dy, d + .06)); block(f, s - .05, s + .05, y + r, y + r + .05, d - .05, d + .05, kuro); };
   // 入口の面：左に入口、右に立て看板
-  block(k0, 0, L, Y, 7.5, -.06, .02, kuro); e(k0, 'iriguchi', .95, 3.1, Y + .02, 7.5, .03, 2); block(k0, .88, .96, Y, 7.52, .02, .1, kuro); block(k0, 3.09, 3.17, Y, 7.52, .02, .1, kuro); e(k0, 'eigyo', 3.35, 4.05, Y + .1, 7.62, .12, 0); block(k0, 3.3, 4.1, Y + .06, 7.66, .03, .11, wd);
+  block(k0, .012, L - .012, Y, 7.5, -.06, .02, kuro); e(k0, 'iriguchi', .95, 3.1, Y + .02, 7.5, .03, 2); block(k0, .88, .96, Y, 7.52, .02, .1, kuro); block(k0, 3.09, 3.17, Y, 7.52, .02, .1, kuro); e(k0, 'eigyo', 3.35, 4.05, Y + .1, 7.62, .12, 0); block(k0, 3.3, 4.1, Y + .06, 7.66, .03, .11, wd);
   const U4 = [[0, 0], [1, 0], [1, 1], [0, 1]];
   for (const s of [1.0, 3.35]) { const w = .42; quad([k0.p(s - w, 7.5, .5), k0.p(s, 7.72, .5), k0.p(s, 7.76, .02), k0.p(s - w, 7.54, .02)], U4, kawara); quad([k0.p(s, 7.72, .5), k0.p(s + w, 7.5, .5), k0.p(s + w, 7.54, .02), k0.p(s, 7.76, .02)], U4, kawara); block(k0, s - .04, s + .04, 7.68, 7.8, .02, .53, kawara); block(k0, s - .3, s - .25, 7.44, 7.52, .02, .45, ki); block(k0, s + .25, s + .3, 7.44, 7.52, .02, .45, ki); }
   e(k0, 'gin', 1.15, 3.05, 7.58, 8.3, .1, 1); block(k0, 1.12, 3.08, 7.55, 8.33, .03, .09, ki);
   for (let i = 0; i < 5; i++) chochin(k0, .35 + i * 1.02, 8.17, .52); chochin(k0, .2, 7.3, .3, .15);
   // 大きな窓の面
-  block(k1, 0, K, Y, 7.5, .0, .06, kuro); e(k1, 'mado', .3, 2.45, 6.28, 7.42, .07, 2); block(k1, .25, 2.5, Y + .12, 6.28, .06, .16, wd); block(k1, .22, 2.53, 6.24, 6.31, .06, .3, wd); for (const s of [.25, 2.45]) block(k1, s, s + .05, 6.28, 7.45, .06, .14, kuro); e(k1, 'menu', 2.58, 3.12, Y + .22, 7.42, .1, 1); block(k1, 2.55, 3.15, Y + .18, 7.46, .05, .095, wd);
+  block(k1, .012, K - .012, Y, 7.5, .0, .06, kuro); e(k1, 'mado', .3, 2.45, 6.28, 7.42, .07, 2); block(k1, .25, 2.5, Y + .12, 6.28, .06, .16, wd); block(k1, .22, 2.53, 6.24, 6.31, .06, .3, wd); for (const s of [.25, 2.45]) block(k1, s, s + .05, 6.28, 7.45, .06, .14, kuro); e(k1, 'menu', 2.58, 3.12, Y + .22, 7.42, .1, 1); block(k1, 2.55, 3.15, Y + .18, 7.46, .05, .095, wd);
   for (let i = 0; i < 3; i++) chochin(k1, .55 + i * .82, 7.68, .34);
   // 右へ続く面
   for (let i = 0; i < 6; i++) chochin(k2, .3 + i * .72, 7.62, .3, .16);
   // 屋根の上の看板。後ろに支えの棒
   const T = (f, k, s0, s1, y0, y1, d) => { block(f, s0 - .03, s1 + .03, y0 - .03, y1 + .03, d - .1, d - .01, kuro); e(f, k, s0, s1, y0, y1, d, 1); for (const s of [s0 + .2, s1 - .25]) block(f, s, s + .05, y0 - .5, y0, d - .1, d - .05, kuro); };
   T(k0, 'juwari', .7, 3.2, 8.85, 9.95, .12); T(k1, 'tenpura', .15, K - .1, 9.2, 10.74, .5);
-  for (let i = 0; i < 4; i++) { const s = .7 + i * 1.25; block(k2, s, s + .06, 8.0, 10.25, -.52, .3, kuro); for (const [o, a, b] of [[-.006, .28, -.5], [.066, -.5, .28]]) quad([k2.p(s + o, 8.05, a), k2.p(s + o, 8.05, b), k2.p(s + o, 10.2, b), k2.p(s + o, 10.2, a)], U4.map(q => uvK(i % 2 ? 'tate2' : 'tate1', ...q)), mD); }
+  for (let i = 0; i < 4; i++) { const s = .7 + i * 1.25; block(k2, s, s + .06, 8.0, 10.25, -.52, .3, kuro); for (const [o, a, b] of [[-.014, .28, -.5], [.074, -.5, .28]]) quad([k2.p(s + o, 8.05, a), k2.p(s + o, 8.05, b), k2.p(s + o, 10.2, b), k2.p(s + o, 10.2, a)], U4.map(q => uvK(i % 2 ? 'tate2' : 'tate1', ...q)), mD); }
   // ソフトクリームの置物
   const [x, , z] = k0.p(.5, 0, .5), st = (a, b, h, y, m) => { const g = new THREE.CylinderGeometry(a, b, h, 14); g.translate(x, y + h / 2, z); put(g, m); }, or = plain('#c98a35', .6), sh = plain('#efece4', .5); st(.17, .12, .5, Y, or); st(.21, .19, .12, Y + .5, or); [[.21, .15], [.185, .14], [.15, .13], [.11, .12], [.06, .13]].reduce((y, [r, h]) => { st(r * .72, r, h, y, sh); return y + h - .015; }, Y + .6);
   // 夜、店の前の地面に落ちる明かり（光源は増やさず、明るい絵を重ねる）
