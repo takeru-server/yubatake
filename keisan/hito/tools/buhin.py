@@ -1,6 +1,6 @@
 # 部品の一覧：式、範囲、マスの大きさ、色の式
 import numpy as np, katachi as K
-M = K.ME_; OTOKO, ONNA = K.Kao(ago=1.06, hana=1.08, hyo=1.15), K.Kao(ago=.93, hana=.92, hoho=.4, hyo=.7, me=1.1)
+M = K.ME_; OTOKO, ONNA = K.Kao(ago=.95, hana=1.04, hyo=1.12, me=1.08), K.Kao(ago=.90, hana=.90, hoho=.4, hyo=.7, me=1.15)
 b = lambda a, c: (M + np.array(a), M + np.array(c))
 BUHIN = dict(
     kao=(K.kao(OTOKO), *b((-.105, -.19, -.125), (.105, .135, .125)), .00125, lambda P: K.kaoiro(OTOKO, P)), kaoF=(K.kao(ONNA), *b((-.105, -.19, -.125), (.105, .135, .125)), .00125, lambda P: K.kaoiro(ONNA, P)),

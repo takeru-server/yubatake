@@ -22,8 +22,8 @@ def omomi(kind, P):
         g = sm(.99, .80, y); s = sm(-.030, .030, x); m = sm(.535, .435, y); f = sm(.13, .07, y) * .7; add('kosi', 1 - g)
         for k, w in (('L', s), ('R', 1 - s)): add('momo' + k, g * w * (1 - m)); add('sune' + k, g * w * m * (1 - f)); add('asi' + k, g * w * m * f)
     else:      # 上着・着物：胴＋腕（＋すそは太ももへ）
-        t, a, b = K.ude_ax(x, y, z); wide = kind in ('kimono', 'haori'); sx = .180 if kind == 'kimono' else .205; ar = sm(-.075, .065, t) * sm(-.125, -.072, a) if not wide else np.maximum(sm(-.075, .065, t) * sm(-.115, -.065, a), sm(.10, .20, t) * sm(sx - .012, sx + .022, ax) * (y > .55))
-        fo = sm(.235, .315, t); te = sm(.47, .50, t) * (0 if not wide else 0); lr('ude', ar * (1 - fo)); lr('hiji', ar * fo); r = 1 - ar; ka = .75 * sm(.03, .15, ax) * sm(1.27, 1.39, y); lr('kata', r * ka); r = r * (1 - ka)
+        t, a, b = K.ude_ax(x, y, z); wide = kind in ('kimono', 'haori'); sx = .192; ar = sm(-.075, .065, t) * sm(-.125, -.072, a) if not wide else np.maximum(sm(-.075, .065, t) * sm(-.115, -.065, a), sm(.10, .20, t) * sm(sx - .012, sx + .022, ax) * (y > .55))
+        fo = sm(.235, .315, t) * (1 - .70 * sm(-.045, -.13, a) if wide else 1); te = sm(.47, .50, t) * (0 if not wide else 0); lr('ude', ar * (1 - fo)); lr('hiji', ar * fo); r = 1 - ar; ka = .75 * sm(.03, .15, ax) * sm(1.27, 1.39, y); lr('kata', r * ka); r = r * (1 - ka)
         mu = sm(1.08, 1.24, y); ha = sm(.94, 1.06, y); ku = .5 * sm(1.42, 1.49, y); add('kubi', r * ku); r = r * (1 - ku); add('mune', r * mu); add('hara', r * ha * (1 - mu)); r = r * (1 - ha); s = sm(-.10, .10, x) if kind != 'daun' else sm(-.06, .06, x)
         g = {'daun': .45 * sm(.95, .80, y), 'koto': .80 * sm(.96, .72, y), 'haori': .92 * sm(.98, .70, y), 'kimono': .92 * sm(.98, .70, y)}[kind]; m = sm(.56, .40, y) * {'kimono': .93, 'haori': .93, 'koto': .55}.get(kind, 0); add('kosi', r * (1 - g))
         for k, w in (('L', s), ('R', 1 - s)): add('momo' + k, r * g * w * (1 - m)); add('sune' + k, r * g * w * m)
@@ -73,12 +73,13 @@ for n in NA:
     HI[n].hide_render = LO[n].hide_render = False; act(LO[n]); HI[n].select_set(True); got = {}
     for k, ty in (('c', 'EMIT'), ('n', 'NORMAL'), ('a', 'AO')):
         im = bpy.data.images.new('b', E, E, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.generated_color = (0, 0, 0, 0); img.image = im; sc.cycles.samples = NS * 4 if k == 'a' else 1 if k == 'n' else NS
-        bpy.ops.object.bake(type=ty, use_selected_to_active=True, cage_extrusion=.012 if n not in ('sumaho',) else .004, max_ray_distance=.03, margin=0, use_clear=True, **({'normal_space': 'OBJECT', 'normal_r': 'POS_X', 'normal_g': 'POS_Z', 'normal_b': 'NEG_Y'} if k == 'n' else {})); a = np.empty(E * E * 4, 'f4'); im.pixels.foreach_get(a); got[k] = a.reshape(E, E, 4); bpy.data.images.remove(im)
+        bpy.ops.object.bake(type=ty, use_selected_to_active=True, cage_extrusion={'sumaho': .004, 'koto': .024}.get(n, .012), max_ray_distance=.03 if n != 'koto' else .05, margin=0, use_clear=True, **({'normal_space': 'OBJECT', 'normal_r': 'POS_X', 'normal_g': 'POS_Z', 'normal_b': 'NEG_Y'} if k == 'n' else {})); a = np.empty(E * E * 4, 'f4'); im.pixels.foreach_get(a); got[k] = a.reshape(E, E, 4); bpy.data.images.remove(im)
     q = (got['c'][..., 3] > .5) & (np.abs(got['n'][..., :3]).sum(-1) > 0) & (got['c'][..., :3].sum(-1) > 0); mask |= q
     for k in AT: AT[k][q] = got[k][q][:, :3]
     log('焼いた', n)
 from scipy.ndimage import distance_transform_edt as edt; from PIL import Image
 ix = edt(~mask, return_distances=False, return_indices=True); c, nn, ao = (AT[k][ix[0], ix[1]] for k in ('c', 'n', 'a')); ao = np.clip(ao[..., :1], 0, 1); al = c**2 * 3 * (.42 + .58 * ao); al = np.sqrt(np.clip(al / 3, 0, 1)); nn = nn * 2 - 1; nn /= np.linalg.norm(nn, axis=-1, keepdims=True) + 1e-9
+from scipy.ndimage import gaussian_filter as gau; ns = np.stack([gau(nn[..., i], 2.2) for i in range(3)], -1); ns /= np.linalg.norm(ns, axis=-1, keepdims=True) + 1e-9; q = K.sm(.80, .45, (nn * ns).sum(-1))[..., None]; nn = nn * (1 - q) + ns * q; nn /= np.linalg.norm(nn, axis=-1, keepdims=True) + 1e-9      # 溝の奥で向きが乱れた点（光る粒になる）だけを、まわりの向きへならす
 sv = lambda a, p, q: Image.fromarray(np.uint8(np.clip(a, 0, 1)[::-1] * 255 + .5)).save(f'{OUT}/{p}', quality=q, method=6); sv(al, 'iro.webp', 80); sv(nn * .5 + .5, 'muki.webp', 82); log('絵', mask.mean().round(3), [os.path.getsize(f'{OUT}/{p}') // 1024 for p in ('iro.webp', 'muki.webp')], 'KB')
 
 # 3. 中・遠の形と書き出し
