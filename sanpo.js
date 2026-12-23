@@ -125,9 +125,9 @@ if (typeof document !== 'undefined') {
   const key = new Set(), pad = { id: null, sx: 0, sf: 0, v: HAYASA }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;
 
   function setFov(minH, maxV) { const c = app.camera; if (c.fov !== applied) base = c.fov; const f = shiya(base, c.aspect, minH, maxV); if (f !== c.fov) { c.fov = f; c.updateProjectionMatrix(); } applied = c.fov; }
-  function release() { key.clear(); pad.id = look.id = null; pad.sx = pad.sf = 0; pad.v = HAYASA; const k = $('stickK'); if (k) { k.style.transform = ''; $('stick').classList.toggle('haya', false); } }
+  function release() { key.clear(); look.id = null; pad.off?.(); }
 
-  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; dan = null; yT = 1; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '左下の丸で歩く。大きく倒すと小走り ／ 画面をなぞって見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで小走り'); }
+  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; dan = null; yT = 1; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '画面の左側を押さえて動かすと歩く。大きく動かすと小走り ／ 右側をなぞると見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで小走り'); }
   function leave() { if (!walking) return false; walking = false; release(); app.controls.enabled = true; paint(); return true; }
   function stop() { if (leave()) view0(lastView); }
   function hint(t) { const h = $('sHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6000); }
@@ -139,16 +139,17 @@ if (typeof document !== 'undefined') {
     const el = (tag, id, text) => { const e = document.createElement(tag); e.id = id; if (text) e.textContent = text; return e; }, bar = el('div', 'sBar'), b = (id, t, f) => { const e = el('button', id, t); e.type = 'button'; e.onclick = () => { f(); e.blur(); }; return e; };
     bar.append(b('sWalk', '歩く', () => walking ? stop() : start()), b('sOto', '音：オフ', toggleOto)); $('ui').prepend(bar);
     const st = el('div', 'stick'), k = el('div', 'stickK'); st.append(k); document.body.append(st, el('div', 'sHint'));
-    const put = e => { const r = st.getBoundingClientRect(), R = r.width / 2 - 22, s = stick(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, R); pad.sx = s.sx; pad.sf = s.sf; pad.v = s.v; st.classList.toggle('haya', s.v > (HAYASA + HAYAARUKI) / 2); k.style.transform = `translate(${s.kx}px,${s.ky}px)`; };
-    const off = e => { if (e.pointerId !== pad.id) return; pad.id = null; pad.sx = pad.sf = 0; pad.v = HAYASA; st.classList.toggle('haya', false); k.style.transform = ''; };
-    st.addEventListener('pointerdown', e => { if (pad.id !== null) return; e.preventDefault(); pad.id = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch { } put(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === pad.id) put(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(n, off);
+    // 丸は触っている間だけ、触った所を中心に出す（画面の左半分。右半分と2本目の指は見回す）
+    const put = e => { const s = stick(e.clientX - pad.cx, e.clientY - pad.cy, pad.R); pad.sx = s.sx; pad.sf = s.sf; pad.v = s.v; st.classList.toggle('haya', s.v > (HAYASA + HAYAARUKI) / 2); k.style.transform = `translate(${s.kx}px,${s.ky}px)`; };
+    pad.oku = e => { pad.id = e.pointerId; pad.cx = e.clientX; pad.cy = e.clientY; st.classList.toggle('deru', true); const w = st.getBoundingClientRect().width; pad.R = w / 2 - 22; st.style.left = `${e.clientX - w / 2}px`; st.style.top = `${e.clientY - w / 2}px`; put(e); }; pad.put = put;
+    pad.off = () => { pad.id = null; pad.sx = pad.sf = 0; pad.v = HAYASA; st.classList.toggle('haya', false); st.classList.toggle('deru', false); k.style.transform = ''; };
   }
   function input() {
     canvas = app.controls.domElement;
-    canvas.addEventListener('pointerdown', e => { if (!walking || look.id !== null || e.button > 0) return; document.activeElement?.blur?.(); look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.k = e.pointerType === 'touch' ? -1 : 1; try { canvas.setPointerCapture(e.pointerId); } catch { } });
+    canvas.addEventListener('pointerdown', e => { if (!walking || e.button > 0) return; const yubi = e.pointerType === 'touch'; if (yubi && pad.id === null && e.clientX < innerWidth / 2) { document.activeElement?.blur?.(); pad.oku(e); try { canvas.setPointerCapture(e.pointerId); } catch { } return; } if (look.id !== null) return; document.activeElement?.blur?.(); look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.k = e.pointerType === 'touch' ? -1 : 1; try { canvas.setPointerCapture(e.pointerId); } catch { } });
     // 指：なぞった方を向く（ゲームと同じ）。マウス：景色をつかんで動かす（ストリートビューと同じ）
-    canvas.addEventListener('pointermove', e => { if (!walking || e.pointerId !== look.id) return; const q = app.camera.fov * RAD / innerHeight * (look.k < 0 ? 1.5 : 1.1); yaw = chijime(yaw + (e.clientX - look.x) * q * look.k); pitch = Math.min(1.2, Math.max(-1.2, pitch + (e.clientY - look.y) * q * look.k)); look.x = e.clientX; look.y = e.clientY; });
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, e => { if (e.pointerId === look.id) look.id = null; });
+    canvas.addEventListener('pointermove', e => { if (pad.id !== null && e.pointerId === pad.id) { pad.put(e); return; } if (!walking || e.pointerId !== look.id) return; const q = app.camera.fov * RAD / innerHeight * (look.k < 0 ? 1.5 : 1.1); yaw = chijime(yaw + (e.clientX - look.x) * q * look.k); pitch = Math.min(1.2, Math.max(-1.2, pitch + (e.clientY - look.y) * q * look.k)); look.x = e.clientX; look.y = e.clientY; });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, e => { if (pad.id !== null && e.pointerId === pad.id) pad.off(); else if (e.pointerId === look.id) look.id = null; });
     const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'S', ShiftRight: 'S' };
     addEventListener('keydown', e => { if (!walking || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; if (KEYS[e.code]) { key.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); } });
     addEventListener('keyup', e => key.delete(e.code)); addEventListener('blur', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });

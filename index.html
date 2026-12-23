@@ -12,9 +12,9 @@ body{position:fixed;inset:0;width:100%;touch-action:manipulation;user-select:non
 #src{position:fixed;right:calc(12px + var(--r));bottom:calc(6px + var(--b));color:#fffb;font-size:11px;text-shadow:0 0 3px #000;pointer-events:none}
 #fps{position:fixed;right:calc(12px + var(--r));top:calc(10px + var(--t));color:#fffb;font-size:12px;text-shadow:0 0 3px #000;pointer-events:none}#err{position:fixed;inset:calc(12px + var(--t)) auto auto calc(12px + var(--l));color:#f99;white-space:pre-wrap;font-size:12px;z-index:30;pointer-events:none}
 /* 歩く操作（部品は sanpo.js が作る） */
-#stick{position:fixed;display:none;bottom:calc(64px + var(--b));left:calc(18px + var(--l));width:132px;height:132px;border-radius:50%;background:#0005;border:1px solid #fff6;box-sizing:border-box;touch-action:none}
+#stick{position:fixed;display:none;left:0;top:0;width:132px;height:132px;border-radius:50%;background:#0005;border:1px solid #fff6;box-sizing:border-box;pointer-events:none}
 #stickK{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff9;pointer-events:none}
-#stick.haya{background:#1d6a5a99;border-color:#7fe0c4;box-shadow:0 0 0 3px #7fe0c466}.aruku.yubi #stick{display:block}
+#stick.haya{background:#1d6a5a99;border-color:#7fe0c4;box-shadow:0 0 0 3px #7fe0c466}.aruku #stick.deru{display:block}
 #sHint{position:fixed;left:50%;top:calc(72px + var(--t));transform:translateX(-50%);width:max-content;max-width:86vw;background:#000a;color:#fff;border-radius:6px;padding:8px 14px;font-size:13px;line-height:1.6;text-align:center;opacity:0;transition:opacity .4s;pointer-events:none}
 /* スマホ：視点のボタンは「視点を選ぶ」に畳む */
 @media (max-width:820px),(max-height:500px){
@@ -26,7 +26,7 @@ body{position:fixed;inset:0;width:100%;touch-action:manipulation;user-select:non
 @media (orientation:landscape) and (max-height:500px){
 #ui button,#ui summary{min-height:32px;padding:5px 10px;font-size:12px;line-height:20px}#views{top:38px;width:min(460px,calc(100vw - 16px - var(--l) - var(--r)));max-height:calc(100vh - 74px);max-height:calc(100dvh - 74px - var(--t) - var(--b))}#views button{flex:1 1 28%}
 #src{right:auto;bottom:calc(2px + var(--b));max-width:calc(100vw - 16px - var(--l) - var(--r));box-sizing:border-box;padding:1px 5px;line-height:1.4;font-size:max(7.5px,min(9px,calc((100vw - 28px - var(--l) - var(--r)) / 76)))}#fps{top:calc(8px + var(--t))}
-#stick{width:108px;height:108px;bottom:calc(30px + var(--b))}#stickK{width:42px;height:42px;margin:-21px}#sHint{top:calc(48px + var(--t));padding:5px 12px;font-size:12px}}
+#stick{width:108px;height:108px}#stickK{width:42px;height:42px;margin:-21px}#sHint{top:calc(48px + var(--t));padding:5px 12px;font-size:12px}}
 /* 読み込み中 */
 #load{position:fixed;inset:0;z-index:20;background:#0b0e14;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:14px;text-align:center}#load i{display:block;width:min(260px,70vw);height:6px;border-radius:3px;background:#fff2;overflow:hidden}#load b{display:block;height:100%;width:0;background:#7fc8b4;transition:width .3s}
 </style>
