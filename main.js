@@ -10,7 +10,7 @@ import { ICHIBA, YUJI, YU } from './sanpo.js';
 import { buildFuda } from './mise.js';
 import { yukaShita } from './omise.js';
 import { ROJI_HI } from './hotel.js';
-import { loadSora, kyotsu } from './kyotsu.js';
+import { loadSora, kyotsu } from './kyotsu.js'; import { yogore } from './yogore.js';
 import { GOZA } from './goza.js';
 import { TAKI, buildTaki } from './taki.js';
 import { daitoPhoto } from './daito.js';
@@ -559,7 +559,7 @@ for (const b of S.bld) { if (shops?.replaces.includes(b.id) || town && TOWN.has(
   const h = new THREE.PlaneGeometry(700, 60, 220, 1), p = h.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, -14 + 62 * fbm(p.getX(i) * .010 + 4, 1, 1, 5) + 1.5 * vn(p.getX(i) * .9, 0, 0)); const q = new THREE.Mesh(h, new THREE.MeshBasicMaterial({ color: '#fff' })); q.position.set(0, 18, -190); scene.add(q); scene.userData.hill = q; }
 for (const m of batches.keys()) if (!mae.has(m)) tatemono.add(m); for (const m of shopM) tatemono.add(m);
 flush();
-performance.mark('sora0'); const sora = Q.get('sora') === '0' ? null : await loadSora().catch(() => null); performance.mark('sora1'); if (sora) scene.userData.ky = kyotsu({ scene, U, H, sora, tatemono }); performance.mark('sora2');
+performance.mark('sora0'); const sora = Q.get('sora') === '0' ? null : await loadSora().catch(() => null); performance.mark('sora1'); if (sora) { const ky = scene.userData.ky = kyotsu({ scene, U, H, sora, tatemono }); yogore({ scene, U, ky, tatemono }); } performance.mark('sora2');
 { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), lamps.length); _o.rotation.set(0, 0, 0); _o.scale.setScalar(1); lamps.forEach((p, i) => { _o.position.set(...p); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix); }); scene.add(m); scene.userData.lamps = m; }
 
 // ---------- 空と光 ----------
