@@ -46,14 +46,22 @@ o_ = nrm(V(SOTO_T[0][0] - UCHI_T[0][0], 0, SOTO_T[0][1] - UCHI_T[0][1])); SO = [
 q0, q1 = [V(*T0, 0)[:2] - V(T1[0] - T0[0], T1[1] - T0[1], 0)[:2] / L2(T0, T1) * d for d in (0, 1.3)]; dq = q1 - q0; yuka([SO[0], (V(*SO[0], 0)[:2] + dq).tolist(), (V(*UCHI_T[0], 0)[:2] + dq).tolist(), UCHI_T[0]], lambda x, z: TY0 - .20 * min(1, max(0, ((x - q0[0]) * dq[0] + (z - q0[1]) * dq[1]) / (dq @ dq))), 6)      # 門の前を道の高さへ下げる
 for s0, s1, y in ((-.4, 1.5, 9.26), (3.3, 6.2, 10.16)): yuka([gp(s0, -GW), gp(s0, GW), gp(s1, GW), gp(s1, -GW)], y, 8)
 # ---------- 石積み ----------
+def men4(m, P, n, uv, dens, col=1):   # 四角でもゆがんでいてもよい面。P＝4点、n＝外向き
+    P = np.array(P, float); a = np.cross(P[1] - P[0], P[2] - P[0]); a = a if a @ a > 1e-12 else np.cross(P[2] - P[0], P[3] - P[0]); c = chart(P[0], P[1] - P[0], P[3] - P[0], dens) if a @ n > 0 else chart(P[1], P[0] - P[1], P[2] - P[1], dens); x0, y0, x1, y1 = uv; emit(m, P, np.tile(nrm(V(*n)), (4, 1)), np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), c, on(c, P), np.ones(3) * col, [0, 1, 2, 0, 2, 3] if a @ n > 0 else [0, 2, 1, 0, 3, 2])
+def kasaishi(p, q, Mp, Mq, n, f, w, t, ha, hb):   # 石垣の上の黒い石。p→q＝石垣の線、Mp・Mq＝両端の外向き、f＝前へ出す、w＝奥行き。となりの石とは、すき間なく並べる
+    c = HA * 1.25 * rng.uniform(.92, 1.08); l = np.linalg.norm(q - p); b = 0 if KAN else .012; T = up * t; F, G, B0, B1 = p + Mp * f, q + Mq * f, p - Mp * w, q - Mq * w; men4('mono', [F, G, G + T - up * b, F + T - up * b], n, uva('kuro', l, t), 9, c)
+    if b: men4('mono', [F + T - up * b, G + T - up * b, G + T - Mq * b, F + T - Mp * b], n + up, uva('kuro', l, .03), 9, c * 1.08)
+    men4('mono', [F + T - Mp * b, G + T - Mq * b, B1 + T, B0 + T], up, uva('kuro', l, w + f), 9, c); e = nrm(q - p)
+    if ha: men4('mono', [F, B0, B0 + T, F + T], -e, uva('kuro', w, t), 9, c)
+    if hb: men4('mono', [G, B1, B1 + T, G + T], e, uva('kuro', w, t), 9, c)
 WR = [0.]
 # 焼く面は、石の一番出っ張った所に沿わせて傾ける（o0＝下、o1＝上）。前は壁の線から2cmの所に立てていて、最大11cm出っ張る石の中に埋もれ、黒いにじみができた
 def tsumi(L, y0, y1, dens=9, kasa=1, hana=.03, hi=None, w=.34, ran=.035, ura=0):
     """石積み。L＝線（進む向きの左が表）。y0,y1＝下と上（数か、(x,z) の関数）。kasa＝上に黒い石を載せる"""
     f0 = y0 if callable(y0) else lambda x, z: y0; f1 = y1 if callable(y1) else lambda x, z: y1; tk = .06 if kasa else 0; k = f'taka{int(rng.integers(0, 2))}'; WR[0] = rng.random() * 8; st = .9 if KAN else .45
-    for a, b in zip(L, L[1:]):
-        l = L2(a, b)
-        if l < .02: continue
+    L = [p for i, p in enumerate(L) if not i or L2(p, L[i - 1]) > .02]; NN = [nrm(V(a[1] - b[1], 0, b[0] - a[0])) for a, b in zip(L, L[1:])]; MI = [NN[0]] + [(a + b) / max(.7, 1 + a @ b) for a, b in zip(NN, NN[1:])] + [NN[-1]]      # MI＝折れ目での、となりの面とそろう外向き（前は面ごとに外へ出していて、折れ目にすき間があった）
+    for z_, (a, b) in enumerate(zip(L, L[1:])):
+        l = L2(a, b); Ma, Mb = MI[z_], MI[z_ + 1]
         e = nrm(V(b[0] - a[0], 0, b[1] - a[1])); n = V(-e[2], 0, e[0]); m = max(1, round(l / st)); ya, yb = f0(*a) - .12, f0(*b) - .12; ta, tb = f1(*a) - tk, f1(*b) - tk
         if max(ta - ya, tb - yb) < .14: continue
         o0, o1 = .05 + ran + .004, ran * .3 + .012; c = chart(v3(a, min(ya, yb)) + n * o0, e * l, up * (max(ta, tb) - min(ya, yb)) + n * (o1 - o0), dens); q = [0] + [rng.uniform(-ran, ran) for _ in range(m - 1)] + [0]
@@ -63,12 +71,12 @@ def tsumi(L, y0, y1, dens=9, kasa=1, hana=.03, hi=None, w=.34, ran=.035, ura=0):
             WR[0] += s1 - s0; g = lambda s, i: (v3(a, 0) + e * s, ya + (yb - ya) * s / l, ta + (tb - ta) * s / l, q[i]); (p0, b0, t0, r0), (p1, b1, t1, r1) = g(s0, i), g(s1, i + 1); h = max(t0 - b0, t1 - b1)
             if min(t0 - b0, t1 - b1) < .03: continue
             B_, T_ = max(0, .97 - h), .97
-            P = np.array([p0 + up * b0 + n * (.05 + r0), p1 + up * b1 + n * (.05 + r1), p1 + up * t1 + n * r1 * .3, p0 + up * t0 + n * r0 * .3]); x0, v0, x1, v1 = muv(k, u0, B_, u1, T_); nn = np.array([nrm(n - e * (r - 0) * 3) for r in (r0, r1, r1, r0)]); emit('mono', P, nn, np.array([[x0, v0], [x1, v0], [x1, v1], [x0, v1]]), c, on(c, P), np.ones(3) * rng.uniform(.94, 1.06), [0, 1, 2, 0, 2, 3] if np.cross(e, up) @ n > 0 else [0, 2, 1, 0, 3, 2])
+            n0, n1 = Ma if i == 0 else n, Mb if i == m - 1 else n; P = np.array([p0 + up * b0 + n0 * (.05 + r0), p1 + up * b1 + n1 * (.05 + r1), p1 + up * t1 + n1 * r1 * .3, p0 + up * t0 + n0 * r0 * .3]); x0, v0, x1, v1 = muv(k, u0, B_, u1, T_); nn = np.array([nrm(n - e * (r - 0) * 3) for r in (r0, r1, r1, r0)]); emit('mono', P, nn, np.array([[x0, v0], [x1, v0], [x1, v1], [x0, v1]]), c, on(c, P), np.ones(3) * rng.uniform(.94, 1.06), [0, 1, 2, 0, 2, 3] if np.cross(e, up) @ n > 0 else [0, 2, 1, 0, 3, 2])
         if ura: quad('mono', v3(b, yb) - n * .3, -e * l, up * (tb - yb), -n, muv(k, .1, max(0, .97 - (tb - yb)), min(1, .1 + l / 8), .97), None, 5)
         if kasa:      # 段の先の黒い御影石：約1mずつ。角を少し落とす
             m = max(1, round(l / (2.2 if KAN else 1.05)))
             for i in range(m):
-                s0, s1 = l * i / m + .004, l * (i + 1) / m - .004; h = lambda s: ta + (tb - ta) * s / l; o = rng.uniform(-.004, .006); ishibako(v3(a, h(s0)) + e * s0 - n * (w - hana), e * (s1 - s0) + up * (h(s1) - h(s0)), up * (tk + .012), n * (w + o), 'kuro', 'YZ' + ('' if i else 'x') + ('' if i < m - 1 else 'X'), 9, HA * 1.25, .012)
+                s0, s1 = l * i / m, l * (i + 1) / m; h = lambda s: ta + (tb - ta) * s / l; o = hana + rng.uniform(-.004, .006); kasaishi(v3(a, h(s0)) + e * s0, v3(a, h(s1)) + e * s1, Ma if i == 0 else n, Mb if i == m - 1 else n, n, o, w - hana, tk + .012, z_ == 0 and i == 0, z_ == len(L) - 2 and i == m - 1)
 for A_, B_, a, m_, b in ((A2, B2, 'F1', 'M2', 'F2'), (A3, B3, 'F2', 'M3', 'F3'), (A4, B4, 'F3', 'M4', 'F4')):
     for q in 'sl': tsumi(A_[q], Y[a], Y[m_]); tsumi(B_[q], Y[m_], Y[b])
 gH = lambda x, z: Hw(x, z) - .12
@@ -97,10 +105,22 @@ WR[0] = 0; n_g = V(-GU[1], 0, GU[0]); e_g = V(GU[0], 0, GU[1])
 for sg in (-1, 1):
     s = -.4
     while s < 8.6:
-        s1 = min(8.6, s + .30); c_ = gp((s + s1) / 2, sg * (GW + .25)); t = dan_y(*c_); t = Hw(*c_) - .05 if t is None else t; y = g_y((s + s1) / 2); lo, hi = min(t, y), max(t, y)
-        if hi - lo > .04: u = WR[0] % 7.6 / 8; quad('mono', v3(gp(s, sg * GW), lo - .15), e_g * (s1 - s), up * (hi - lo + .15), n_g * (sg if y > t else -sg), muv('taka1', u, max(0, .97 - (hi - lo + .15)), u + (s1 - s) / 8, .97), None, 7); WR[0] += .3
-        if hi - lo > .04 and t > y and dan_y(*c_) is None: a_, b_ = v3(gp(s, sg * GW), t + .04), v3(gp(s1, sg * GW), t + .04); w_ = n_g * sg * .75; quad('mono', *((a_ + w_, b_ - a_, -w_) if np.cross(b_ - a_, -w_)[1] > 0 else (a_, b_ - a_, w_)), up, uva('hai', s1 - s, .24), None, 5, .9)      # 斜面を切った所の、石垣の上の石
+        s1 = min(8.6, s + .30); hk = lambda q: gp(q, sg * (GW + .25)); c_ = hk((s + s1) / 2); d = dan_y(*c_); y = g_y((s + s1) / 2); ta, tb = (d, d) if d is not None else (Hw(*hk(s)) - .05, Hw(*hk(s1)) - .05); t = (ta + tb) / 2; lo, hi = min(t, y), max(t, y); sl = up * (tb - ta) * (t > y)
+        if hi - lo > .04 or max(ta, tb) - y > .04: u = WR[0] % 7.6 / 8; q_ = lo - .15 - abs(tb - ta); hh = (ta if t > y else hi) - q_; quad('mono', v3(gp(s, sg * GW), q_), e_g * (s1 - s) + sl, up * hh, n_g * (sg if y > t else -sg), muv('taka1', u, max(0, .97 - hh), u + (s1 - s) / 8, .97), None, 7); WR[0] += .3
+        if d is None and max(ta, tb) > y - .1:      # 斜面を切った所の、石垣の上の石。斜面の傾きに沿って、つながった1本の帯にする
+            a_, b_ = v3(gp(s, sg * GW), ta), v3(gp(s1, sg * GW), tb); w_ = n_g * sg * .75; h_ = up * .05; k_ = np.array([.9, .9, .9]); men4('mono', [a_ + h_, b_ + h_, b_ + h_ + w_, a_ + h_ + w_], up, uva('hai', .3, .24), 5, k_); men4('mono', [a_, b_, b_ + h_, a_ + h_], -n_g * sg, uva('hai', .3, .05), 5, k_)
         s = s1
+# 床の縁のうち、となりが低い所をふさぐ面。石垣の裏に隠れる所が多く、石垣の端と端の間のすき間だけに見える
+for k, P in YUKA.items():
+    y = Y[k[:2]] if k != 'K' else Y['K']
+    for i, p in enumerate(P):
+        q = P[(i + 1) % len(P)]; l = L2(p, q)
+        if l < .04: continue
+        e = nrm(V(q[0] - p[0], 0, q[1] - p[1])); n = V(-e[2], 0, e[0]); c = mid(p, q); n = -n if naka(P, c[0] + n[0] * .03, c[1] + n[2] * .03) else n; m = max(1, round(l / 1.6))
+        for j in range(m):
+            a, b = lerp(p, q, j / m), lerp(p, q, (j + 1) / m); c = mid(a, b); d = dan_y(c[0] + n[0] * .10, c[1] + n[2] * .10); d = min(Hw(*c), y) - .25 if d is None else d
+            if y - d < .04: continue
+            h = min(.9, y - d + .12); u0 = rng.random() * .7; quad('mono', v3(a, y - h) - n * .015, v3(b, 0) - v3(a, 0), up * h, n, muv('taka0', u0, max(0, .97 - h), u0 + l / m / 8, .97), None, 5, .9)
 # 通り沿いの縁石
 for i in range(14 if KAN else 28): t0, t1 = i / (14 if KAN else 28), (i + 1) / (14 if KAN else 28); a, b = lerp(*SO, t0), lerp(*SO, t1); ishibako(v3(a, min(tori_y(*a), Hw(*a) + .16) - .30) - o_ * .02, v3(b, tori_y(*b)) - v3(a, tori_y(*a)), up * (max(tori_y(*a) - Hw(*a), .1) * 0 + tori_y(*a) - (min(tori_y(*a), Hw(*a) + .16) - .30) + .008), o_ * .14, 'hai', 'YZ', 5, .95, .012)
 # ---------- 階段 ----------
@@ -151,7 +171,7 @@ def tou(P0, P1, half, co, yl, rise, yk, cols, pan, obi=.36, ov=.35, hari=2.4):
     f = Kao(P0, (P1[0] - P0[0], P1[1] - P0[1])); L = L2(P0, P1); sl = rise / half; yu = yl + .32 + obi; ye = yu + .13 - sl * (half - co); yr = ye + rise
     for u in (-1, 1):
         yaneita(f.P(-ov, ye, u * half), f.P(L + ov, ye, u * half), f.P(L + ov, yr, 0), f.P(-ov, yr, 0)); keta(f, 0, L, u * co, yl, obi)
-        for s in (-ov, L + ov): box3('ki', f.P(s - .03, ye - .17, u * (half + .02)), f.e * .06, up * .21, f.n * -u * half + up * rise, 'xXyY', None, 10, KI * .98)
+        for s in (-ov, L + ov): box3('ki', f.P(s - .03, ye - .17, u * (half + .02)), f.e * .06, up * .21, f.n * -u * (half + .02) + up * rise, 'xXyY', None, 10, KI * .98)
         for s in cols: hashira(f, s, u * co, yk(s, u * co), yl)
         if not KAN:
             m = round((L + 2 * ov) / .46); ch = chart(f.P(-ov, ye - .2, u * half), f.e * (L + 2 * ov), f.n * -u * half + up * rise, 5)
@@ -165,11 +185,11 @@ TL = L2(T0, T1); Tp = lambda s: lerp(T0, T1, s / TL); LT = TL / 3
 for i in range(3):
     s0 = LT * i + .15; f, L, yr, ye = tou(Tp(s0), Tp(LT * (i + 1) - .10), 2.08, 1.50, tori_y(*Tp(LT * (i + .5))) + 2.32, 1.02, lambda s, o, s0=s0: tori_y(*Tp(s0 + s)), (.1, 2.95, 5.75, 8.55), [(1, 2.95, 5.75), (-1, 5.75, 8.55)] if i == 0 else [(1, .1, 2.95), (-1, 2.95, 5.75)] if i == 1 else [(1, 2.95, 5.75), (-1, 5.75, 8.55)])
     if i == 0:      # 門：看板と、上に載る小さい屋根
-        g = Kao(f.P(-.10, 0, 0)[[0, 2]], (-f.n)[[0, 2]]); s_ = 1 if g.n @ f.e < 0 else -1; yk_ = ye + .36; g.box('ki', -.56, .56, yk_, yk_ + .33, .02 * s_, .07 * s_, faces='xXyY', dens=16, col=KI * .8); quad('mono', g.P(-.56, yk_, .075), g.e * 1.12, up * .33, g.n, muv('kan'), None, 40, 1.05)
+        g = Kao(f.P(-.10, 0, 0)[[0, 2]], (-f.n)[[0, 2]]); s_ = 1 if g.n @ f.e < 0 else -1; yk_ = ye + .36; bU = np.cross(f.e, up); O_ = f.P(-.44, yk_, 0) - bU * .56; box3('ki', O_, bU * 1.12, up * .33, f.e * .06, 'xXyYzZ', None, 16, KI * .8); quad('mono', O_ - f.e * .004, bU * 1.12, up * .33, -f.e, muv('kan'), None, 40, 1.05)      # 文字は、通りから門へ向かう人が読める向き。裏にも字があるかは写真で確かめられず、外側だけにした（推定）
         h0 = yr + .78; c0, c1 = .75, 3.55
         for u in (-1, 1):
             yaneita(f.P(c0 - .45, h0, u * 1.45), f.P(c1 + .45, h0, u * 1.45), f.P(c1 + .45, h0 + .70, 0), f.P(c0 - .45, h0 + .70, 0))
-            for s in (c0 - .45, c1 + .45): box3('ki', f.P(s - .03, h0 - .15, u * 1.46), f.e * .06, up * .19, f.n * -u * 1.45 + up * .70, 'xXyY', None, 10, KI)
+            for s in (c0 - .45, c1 + .45): box3('ki', f.P(s - .03, h0 - .15, u * 1.46), f.e * .06, up * .19, f.n * -u * 1.46 + up * .70, 'xXyY', None, 10, KI)
             f.box('ki', c0 - .3, c1 + .3, h0 - .02, h0 + .14, u * 1.0 - .07, u * 1.0 + .07, faces='xXyzZ', dens=9, col=KI)
             for s in (c0, (c0 + c1) / 2, c1): f.box('ki', s - .07, s + .07, yr - .62, h0, u * 1.0 - .07, u * 1.0 + .07, faces='xXzZ', dens=9, col=KI)
             for a, b in ((c0, (c0 + c1) / 2), (c1, (c0 + c1) / 2)): sujikai(f, b, yr - .40, a, h0 - .02, u * 1.0)
@@ -243,5 +263,6 @@ exec(BK[BK.index('def hako(P'):i2])
 for ids, y0, y1, m_ in ((912422973, 10, 24, ms), (954629639, 8, 18, ms), (954629645, 10, 17, mc), (605085502, 7, 14.8, mc)): hako([b for b in S['bld'] if b['id'] == ids][0]['p'], y0, y1, m_)      # まわりの建物：中村屋旅館、源泉閣、トイレ棟、射的の店。高さは推定
 exec(BK[i3:i4])
 for q in DEN: lamp(q, 9, (1, .70, .40), .08)      # 通路の天井をあたためる灯り（写真では梁の上に隠れている。強さは推定）
-for q in AKARI: lamp((q[0], q[1] + .22, q[2]), 9, (1, .93, .78), .06)      # 足元の灯：上の傘の外へ出して置く
+for q in AKARI:      # 足元の灯：上は黒い傘でふさがり、ガラスの高さから横と下へ光が出る。設計者の夜の写真では、灯のまわりの芝と後ろの石積みが明るく、離れた石積みの正面は暗い。強さは写真に合わせた推定
+    for a in range(4): lamp((q[0] + .19 * math.cos(a * math.pi / 2 + .4), q[1], q[2] + .19 * math.sin(a * math.pi / 2 + .4)), 4, (1, .96, .86), .04)
 exec(kae(BK[i5:i6] + BK[i7:], ("mg.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .5 if yoru else 0", 'pass'))); shukka_s()

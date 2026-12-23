@@ -31,8 +31,9 @@ def main():
         if k != 'K': d.polygon(E(P), fill=1)
     d.line(E(MICHI), fill=4, width=int(1.7 * PX), joint='curve'); d.line(E(MICHI2), fill=2, width=int(1.75 * PX), joint='curve')
     for P in SHIBA: d.polygon(E(P), fill=3)
+    u = [(T1[i] - T0[i]) / math.dist(T0, T1) for i in (0, 1)]; MON = [[p[0] + o[0], p[1] + o[1]] for p, o in ((SOTO_T[0], (.2, .55)), (SOTO_T[0], (.2 - u[0] * 1.5, .55 - u[1] * 1.5)), (UCHI_T[0], (-u[0] * 1.5, -u[1] * 1.5)), (UCHI_T[0], (0, 0)))]      # 門の前：道の高さへ下げる所も石畳にする
     S_ = Image.new('L', (PW, PH), 0); d = ImageDraw.Draw(S_); w = int(1.0 * PX)      # 使わない所は一色にして、容量を減らす
-    for P in list(YUKA.values()) + [SOTO_T + UCHI_T[::-1], [gp(-1.2, GW), gp(-1.2, -GW), gp(9, -GW), gp(9, GW)]]: d.polygon(E(P), fill=255); d.line(E(P + P[:1]), fill=255, width=w)
+    for P in list(YUKA.values()) + [SOTO_T + UCHI_T[::-1], MON, [gp(-1.2, GW), gp(-1.2, -GW), gp(9, -GW), gp(9, GW)]]: d.polygon(E(P), fill=255); d.line(E(P + P[:1]), fill=255, width=w)
     S_ = np.asarray(S_) == 0; G = np.asarray(G); D0 = Image.new('L', (PW, PH), 0); d = ImageDraw.Draw(D0)      # 縁の汚れ（石積みの足元・床の端）
     for k, P in YUKA.items(): d.line(E(P + P[:1]), fill=255, width=int(.35 * PX))
     D0 = np.asarray(D0.filter(ImageFilter.GaussianBlur(9))); F = Image.new('L', (PW, PH), 0); d = ImageDraw.Draw(F)      # 人がよく踏む所
