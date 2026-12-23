@@ -10,13 +10,13 @@
 import sys, os, time, json, glob, shutil, math
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); V = os.environ.get('TAKI_TMP') or os.path.join(HERE, 'v23'); BPY = sys.executable; CPU = os.cpu_count() or 4
-A0, A1, B0, B1, Y0, Y1 = -1.10, 2.10, -1.25, 1.25, -.45, 1.05         # 計算の範囲
-FPS, WARM, FR, OV, N, P = 24, 36, 64, 14, 8, 128                      # 慣らし36コマ、使う64コマ、前後を重ねる14コマ、画像は8×8、1コマ128画素
+A0, A1, B0, B1, Y0, Y1 = -1.10, 2.10, -1.25, 1.25, -.80, 1.05         # 計算の範囲
+FPS, WARM, FR, OV, N, P = 24, 60, 64, 14, 8, 128                      # 慣らし60コマ、使う64コマ、前後を重ねる14コマ、画像は8×8、1コマ128画素
 VA, VY, G, HW = 4.63, -5.87, 9.8, .42                                 # 当たるときの速さ（main.js の CH・jv から計算）、樋の幅の半分
 MEM = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
 MIN_START, MIN_RUN, MAX_TMP, MIN_DISK, MAX_T = MEM * .4, MEM * .2, 4000, 10, 5400   # 空きメモリ GB（始める／続ける＝8割を使ったら止める）、一時ファイル MB、ディスクの空き GB、1回の上限の秒
 VS = 2.5 * (A1 - A0)                                                  # Blender が返す粒の速さは「m/秒 ÷（長い辺×2.5）」。塊を飛ばして実測で確かめた（長い辺3.2mで8倍、1.6mで4倍。細かさとfpsには依らない）
-HY = (-.25, .55); KMV = .10                                          # 高さの目盛り、動きの目盛り（1コマで動く量。1コマの絵の幅が1）
+HY = (-.25, .55); KMV = .10; FUKU = .20; KOSA = .16                                          # 高さの目盛り、動きの目盛り（1コマで動く量。1コマの絵の幅が1）
 kobe = lambda res: os.path.join(V, f'koma{res}'); kari = lambda res: os.path.join(V, f'kari{res}')
 
 def nokori():                                                         # 空きメモリ(GB)、同じ値、ディスクの空き(GB)
@@ -82,11 +82,12 @@ def ko(res, frames):                                                  # Blender 
     for k in ('use_flip_particles', 'use_spray_particles', 'use_foam_particles', 'use_bubble_particles'):
         if not getattr(D, k): setattr(D, k, True)                     # 入っている物にもう一度 True を入れると、逆に切れる（湯の粒が消える）
     D.use_adaptive_timesteps = True; D.cfl_condition = 2; D.timesteps_min = 1; D.timesteps_max = max(4, math.ceil(res / 16)); D.flip_ratio = .97; D.particle_number = 2; D.particle_radius = 1.0; D.particle_band_width = 3
-    D.sndparticle_combined_export = 'OFF'; D.sndparticle_life_min = 10; D.sndparticle_life_max = 28; D.sndparticle_sampling_wavecrest = 90; D.sndparticle_sampling_trappedair = 40; D.sndparticle_boundary = 'DELETE'
+    D.sndparticle_combined_export = 'OFF'; D.sndparticle_life_min = 8; D.sndparticle_life_max = 20; sm = min(1, (64 / res)**3); D.sndparticle_sampling_wavecrest = max(2, round(60 * sm)); D.sndparticle_sampling_trappedair = max(1, round(30 * sm));   # 細かいほどマスが多いので、泡の粒の総数が64と同じくらいになるように減らす
+    D.sndparticle_bubble_buoyancy = 2; D.sndparticle_boundary = 'DELETE'
     nagare(hako('ike', (A0 - .2, B0 - .2, Y0 - .2), (A1 + .2, B1 + .2, 0)), 'GEOMETRY')
     for i, (lo, hi) in enumerate([((A1 - 2.2 * h, B0, .02), (A1 + .1, B1, .5)), ((A0, B0, .02), (A1, B0 + 2.2 * h, .5)), ((A0, B1 - 2.2 * h, .02), (A1, B1, .5))]): nagare(hako(f'nuki{i}', lo, hi), 'OUTFLOW')   # 増えた湯は縁の水面から抜く
-    ys = Y1 - .22; vy = -math.sqrt(VY * VY - 2 * G * ys); a0 = -VA * (-VY + vy) / G; n = 6; w = 2 * HW / n; th = max(.09, 2 * h)          # 湯が入る所：飛ぶ道すじを逆にたどった高さ ys の点
-    for i in range(n * 2):                                            # 樋の幅を6つ×前後2つに分け、ばらばらに出したり止めたりする（本物の湯は薄いが、粗いマスでは薄い膜を作れないため、量を減らす代わりに塊で落とす）
+    ys = Y1 - .22; vy = -math.sqrt(VY * VY - 2 * G * ys); a0 = -VA * (-VY + vy) / G; n = 6; w = 2 * HW / n; th = max(.05, 2 * h)          # 湯が入る所：飛ぶ道すじを逆にたどった高さ ys の点
+    for i in range(n):                                            # 樋の幅を6つに分け、ばらばらに出したり止めたりする（本物の湯は薄いが、粗いマスでは薄い膜を作れないため、量を減らす代わりに塊で落とす）
         b = -HW + (i % n) * w; o = hako(f'yu{i}', (a0 - th / 2 + (i // n) * th * .8, b, ys - th / 2), (a0 + th / 2 + (i // n) * th * .8, b + max(w, 1.6 * h), ys + th / 2)); s = nagare(o, 'INFLOW', (VA, rng.uniform(-.25, .25), vy)); on = True
         for f in range(1, frames + 1):
             v = rng.random() < (.62 if on else .28)
@@ -121,26 +122,31 @@ def syukei(f, res, h, nb, S, z3):                                     # 1コマ�
     fill = np.minimum(c / 8, 1); cum = np.cumsum(fill[:, :, ::-1], 2)[:, :, ::-1]; ok = cum >= .8; top = np.where(ok.any(2), nb[2] - 1 - np.argmax(ok[:, :, ::-1], 2), 0); over = np.take_along_axis(cum, np.minimum(top + 1, nb[2] - 1)[..., None], 2)[..., 0]
     H = Y0 + (top + np.clip(over + np.take_along_axis(fill, top[..., None], 2)[..., 0], 0, 1.4)) * h                            # 上から数えて0.8マス分の湯がたまった高さ。細いしぶきでは盛り上がらない
     near = X[:, 2] > H[i, j] - 1.5 * h; w2 = np.stack([np.bincount(i[near] * nb[1] + j[near], W[near, q] if q < 2 else None, nb[0] * nb[1]).reshape(nb[:2]) for q in range(3)])                                          # 水面近くの横の動き
-    foam = np.zeros((P, P)); drops = []
+    foam = np.zeros((P, P)); air = np.zeros((P, P)); drops = []
     for key, g in (('FOAM', 1.), ('BUBBLE', .55), ('SPRAY', .5)):
         x, v = S.get(key, z3)
         if not len(x): continue
         s = (x[:, 2] > -.22) & (x[:, 2] < .7); foam += g * np.bincount(to_i(x[s, 0], A0, A1, P) * P + to_i(x[s, 1], B0, B1, P), np.exp(np.minimum(x[s, 2], 0) / .10), P * P).reshape(P, P)
+        if key != 'SPRAY': air += np.bincount(to_i(x[:, 0], A0, A1, P) * P + to_i(x[:, 1], B0, B1, P), minlength=P * P).reshape(P, P)          # 水に混じった空気の量（湯をふくらませる分）
         if key == 'SPRAY':
             hh = H[to_i(x[:, 0], A0, A1, nb[0]), to_i(x[:, 1], B0, B1, nb[1])]; s = np.flatnonzero((x[:, 2] > hh + .05) & (np.abs(v).max(1) < 9)); s = s[np.random.default_rng(f).permutation(len(s))[:1500]]; drops = np.concatenate([x[s], v[s], hh[s, None]], 1)
-    np.savez_compressed(os.path.join(kobe(res), f'k{f:04d}.npz'), H=H.astype('f2'), w=w2.astype('f4'), foam=foam.astype('f4'), drops=np.asarray(drops, 'f4').reshape(-1, 7))
+    np.savez_compressed(os.path.join(kobe(res), f'k{f:04d}.npz'), H=H.astype('f2'), w=w2.astype('f4'), foam=foam.astype('f4'), air=air.astype('f4'), drops=np.asarray(drops, 'f4').reshape(-1, 7))
 
+def naosu(q, na):                                                     # 泡の粒は計算の間ずっと増え続けるので、全体の増え方（直線）で割って、くり返しの初めと終わりの濃さをそろえる
+    t = q.mean((1, 2)); x = np.arange(len(t)); g = np.maximum(np.polyval(np.polyfit(x, t, 1), x), t.mean() * .2); print(f'{na}の増え方：初め→終わりで {g[-1]/g[0]:.2f}倍（直線で割って直した）'); return q * (t.mean() / g)[:, None, None]
 def matome(res, out, src=None):
     from scipy.ndimage import gaussian_filter as gf, zoom, median_filter; from PIL import Image
     fs = sorted(glob.glob((src or kobe(res)) + '/k*.npz')); 
     if len(fs) < WARM + FR + OV: print(f'コマが足りない：{len(fs)}/{WARM+FR+OV}'); return 1
     os.makedirs(out, exist_ok=True); K = [np.load(f) for f in fs[WARM:WARM + FR + OV]]; up = lambda q: zoom(q, (P / q.shape[0], P / q.shape[1]), order=1, grid_mode=True, mode='nearest')
-    H = np.stack([gf(up(median_filter(k['H'].astype('f4'), 3)), 1.2) for k in K]); H -= np.median(H[:, int(P * .8):, :]); FO = np.stack([gf(k['foam'], 1.1) for k in K]); FO = FO * .75 + gf(FO, (1.5, 0, 0)) * .25   # 泡は少しだけ前後のコマをまたいで残す
-    s = np.percentile(FO, 97); FO = 1 - np.exp(-FO / (s * .45 + 1e-6)); mv = []
+    H = np.stack([gf(up(median_filter(k['H'].astype('f4'), 3)), 1.2) for k in K]); H -= np.median(H)
+    if 'air' in K[0]: AR = naosu(np.stack([gf(k['air'], 3.) for k in K]), '空気'); AR = AR / (np.percentile(AR, 95) + 1e-6); dH = FUKU * (1 - np.exp(-1.6 * AR)); print(f'空気のふくらみ：平均 {dH.mean()*100:.0f}cm 最大 {dH.max()*100:.0f}cm（計算の水面のゆれ {H.std()*100:.0f}cm に足す）'); H = H + dH   # この計算は空気の体積を持たず、泡で湯がふくらまない。気泡の多い所を最大 FUKU だけ持ち上げて補う
+    FO = np.stack([gf(k['foam'], 1.1) for k in K]); FO = FO * .75 + gf(FO, (1.5, 0, 0)) * .25   # 泡は少しだけ前後のコマをまたいで残す
+    FO = naosu(FO, '泡'); s = np.percentile(FO, 97); FO = 1 - np.exp(-(FO / (s * KOSA + 1e-6))**.8); mv = []
     for k in K: w = np.stack([gf(q, 1.) for q in k['w']]); mv.append(np.stack([gf(up(w[0] / (w[2] + .3)), 2) / FPS / (A1 - A0), gf(up(w[1] / (w[2] + .3)), 2) / FPS / (B1 - B0)], -1))
     mv = np.stack(mv); F = np.concatenate([H[..., None], FO[..., None], mv], -1); L = F[:FR].copy()
     for i in range(OV): t = i / OV; t = t * t * (3 - 2 * t); L[i] = F[FR + i] * (1 - t) + F[i] * t                                # 最後と最初を重ねて継ぎ目を消す
-    e = (np.arange(P) + .5) / P; sm = lambda x: np.clip(x, 0, 1)**2 * (3 - 2 * np.clip(x, 0, 1)); win = (sm(e / .16) * sm((1 - e) / .30))[:, None] * (sm(e / .20) * sm((1 - e) / .20))[None]   # 縁では高さも泡も0。まわりの水面へつながる
+    e = (np.arange(P) + .5) / P; sm = lambda x: np.clip(x, 0, 1)**2 * (3 - 2 * np.clip(x, 0, 1)); win = (sm(e / .30) * sm((1 - e) / .30))[:, None] * (sm(e / .20) * sm((1 - e) / .20))[None]   # 縁では高さも泡も0。まわりの水面へつながる
     Hw = L[..., 0] * win; Fw = L[..., 1] * win; sh = np.clip(.5 + (Hw - gf(Hw, (0, 5, 5))) * 5.0, 0, 1); at = np.zeros((N * P, N * P, 3)); am = np.zeros((N * P, N * P, 2))
     for i in range(FR): r, c = divmod(i, N); sl = np.s_[r * P:(r + 1) * P, c * P:(c + 1) * P]; at[sl] = np.stack([(Hw[i] - HY[0]) / (HY[1] - HY[0]), Fw[i], sh[i]], -1).transpose(1, 0, 2); am[sl] = (L[i, ..., 2:] * win[..., None]).transpose(1, 0, 2) / KMV * .5 + .5   # 画像の横=a 縦=b
     q = Image.fromarray(np.uint8(np.clip(at, 0, 1) * 255 + .5)); q.save(out + '/nami.webp', quality=88, method=6); back = np.asarray(Image.open(out + '/nami.webp').convert('RGB'), 'f4') / 255
