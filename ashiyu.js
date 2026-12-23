@@ -27,9 +27,9 @@ export function buildAshiyu({ put, box, scene, U, COM, stone, wood, H }) {
   { // ---- 湯けむり亭 ----
     const { A, B, s0: a, s1: b, d0, d1, rim, y } = YUKE, L = Math.hypot(B[0] - A[0], B[1] - A[1]), e = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [-e[1], e[0]], ry = Math.atan2(n[0], n[1]), q = (s, d) => [A[0] + e[0] * s + n[0] * d, A[1] + e[1] * s + n[1] * d];
     const R = o => [q(a - o, d0 + o), q(b + o, d0 + o), q(b + o, d1 - o), q(a - o, d1 - o)], blk = (s0, s1, y0, y1, k0, k1, m) => { const [x, z] = q((s0 + s1) / 2, (k0 + k1) / 2); box(s1 - s0, y1 - y0, Math.abs(k1 - k0), m, x, (y0 + y1) / 2, z, ry); };
-    strip(R(0), y, R(-rim), y, mS); strip(R(0), y, R(.015), 5.4, mS); strip(R(-rim), y, R(-rim), 5.81, mS); flat(R(-rim), 5.81, mB, 1 / 1.7);
+    strip(R(0), y, R(-rim), y, mS); strip(R(0), y, R(.015), 5.0, mS); strip(R(-rim), y, R(-rim), 5.81, mS); flat(R(-rim), 5.81, mB, 1 / 1.7);
     for (let d = d1 + .7; d < d0 - .2; d += .74) for (const s of [a, b - rim]) blk(s, s + rim, y - .3, y + .002, d - .006, d + .006, mSeam); for (const s of [a + .95, a + 1.85]) for (const d of [d1, d0 - rim]) blk(s - .006, s + .006, y - .3, y + .002, d, d + rim, mSeam);   // 縁石の継ぎ目
-    blk(b, b + .35, 5.3, 5.89, d1 - .35, d0, mStep); blk(a, b, 5.3, 5.89, d1 - .35, d1, mStep);   // 外側の石の段（道の側と手前の端）
+    blk(b, b + .35, 5.0, 5.89, d1 - .35, d0, mStep); blk(a, b, 5.0, 5.89, d1 - .35, d1, mStep);   // 外側の石の段（道の側と手前の端）
     for (const [s, g] of [[a + rim, 1], [b - rim, -1]]) { for (let k = 0; k < 3; k++) { const c = s + g * (.07 + k * .125); for (let i = 0; i < 2; i++) { const z0 = d0 - .85 - i * 2.33; blk(c - .056, c + .056, y - .035, y + .012, z0 - 2.31, z0, mW); } } for (let i = 0; i < 5; i++) { const d = d0 - 1.0 - i * 1.1; blk(Math.min(s, s + g * .37), Math.max(s, s + g * .37), y - .1, y - .035, d - .04, d + .04, mW2); blk(s + g * .31 - .035, s + g * .31 + .035, 5.81, y - .1, d - .035, d + .035, mW2); } }   // 縁の内側の腰かけ
     const c = (a + b) / 2, k = d0 - .52, ty = 7.05; { const Q = [q(c - .42, d0 - .02), q(c + .42, d0 - .02), q(c + .42, k), q(c - .42, k)]; strip(Q, ty, Q, 5.6, mT, 1 / .44); flat(Q, ty, mT, 1 / .44); } blk(c - .2, c + .2, 6.60, 6.64, k - .13, k, mT); for (const s of [-1, 1]) blk(c + s * .2 - .02, c + s * .2 + .02, 6.60, 6.72, k - .13, k, mT);
     // 湯口から落ちる湯

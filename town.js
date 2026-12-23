@@ -213,7 +213,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
 
   buildRoji({ frame, block, put, prism, lean, plain, wallM, G: H });   // 頼朝の横の路地
   buildKabe({ frame, block, plain, H, C }, OK); buildKomono({ frame, block, put, prism, roof, plain, wallM, H, C });
-  buildTamaya({ frame, block, put, prism, plain, wallM });   // 玉屋商店（酒屋）
+  buildTamaya({ H, frame, block, put, prism, plain, wallM });   // 玉屋商店（酒屋）
   { // ---- シゲハラ（白い塔のあるビル）---- 位置・高さはCC0写真 1128-03 と 1130-11 の2方向から計算。低い棟の絵は 1130-11 から（tools/make_shige2.py。1階の右半分は人に隠れるので推定）。左側面と裏は推定
     const t = frame([10.52, 44.15], [7.37, 46.40]), l = frame([14.82, 46.20], [10.52, 44.15]), w = frame([7.32, 47.45], [2.70, 52.95]), T = 21.5, R = 13.95; prism([[10.52, 44.17], [7.39, 46.41], [9.52, 49.95], [13.72, 49.45], [14.80, 46.20]], -1, T, C.white); prism([[7.34, 47.47], [2.72, 52.95], [10.62, 61.95], [19.12, 57.95], [14.72, 47.45]], -1, R, C.white);
     const mt = { top: T, w: t.L, h: T }, mw = { top: 13.98, w: w.L, h: 10.58 }; rect(t, 'shige_t', mt, 0, t.L, 0, T, .03); bump(t, 'shige_t', mt, 0, t.L, 17.72, T, .12); rect(l, 'shige_l', { top: T, w: l.L, h: 18.9 }, 0, l.L, 2.6, T, .03); rect(w, 'shige_w2', mw, 0, w.L, 3.42, R, .03); bump(w, 'shige_w2', mw, 0, w.L, 10.22, 11.05, .3); bump(w, 'shige_w2', mw, 0, w.L, 12.68, R, .3); block(w, .2, w.L, 14.6, 14.68, -.3, -.2, C.rail); for (let x = .3; x < w.L; x += .35) block(w, x, x + .05, R, 14.63, -.28, -.22, C.rail); }
