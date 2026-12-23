@@ -10,7 +10,7 @@ import { ICHIBA, YUJI, YU } from './sanpo.js';
 import { buildFuda } from './mise.js';
 import { yukaShita } from './omise.js';
 import { ROJI_HI } from './hotel.js';
-import { loadSora, kyotsu } from './kyotsu.js'; import { yogore } from './yogore.js';
+import { loadSora, kyotsu } from './kyotsu.js'; import { yoseru, sakuin } from './yose.js'; import { yogore } from './yogore.js';
 import { GOJU, buildGoju, sukasu } from './goju.js'; import { GOZA } from './goza.js'; import { NAKA_KESU } from './naka.js';
 import { TAKI, buildTaki } from './taki.js'; import { OCHI, WAKU, V59, IRO, buildOchiru, buildWaku } from './ochiru.js'; import { SHIBUKI, buildShibuki } from './shibuki.js'; import { WAKI, buildWaki } from './waki.js'; import { OKI, V51, TORO, buildOkimono } from './okimono.js'; import { IWA, toru, iwaKatachi, iwaMat } from './iwa.js';
 import { daitoPhoto } from './daito.js';
@@ -21,6 +21,17 @@ const Q = new URLSearchParams(location.search), V3 = THREE.Vector3, C = THREE.Co
 // 昼の日陰の明るさ：日陰の写真を貼った壁（山本館・奈良屋）は、貼った絵がもう暗い所へ日陰の計算が重なり、写真より暗すぎた。その壁だけ、日の当たらない所の空の光を強める。日なた・夜・朝は変わらない。?v54=old で前の姿
 // 強さは setMode の kaeri（昼だけ 0 でない）。足す計算は、この壁を描く点だけで数個。描く回数は増えない
 const V54 = Q.get('v54') !== 'old', kabe54 = m => { const f = m.onBeforeCompile, v = m.userData.k54 = { value: 0 }; m.onBeforeCompile = (h, r) => { f.call(m, h, r); h.uniforms.k54 = v; }; };
+// v60（軽くする、見た目は同じ）：光が届かない所・光に背を向けた所は、足しても0なので、明かりと影の計算を飛ばす。?v60=old で前の計算
+const V60 = Q.get('v60') !== 'old';
+if (V60) { const S = THREE.ShaderChunk, D = 'getDirectionalLightInfo( directionalLight, directLight );', R = 'RE_Direct( directLight,'; S.lights_fragment_begin = S.lights_fragment_begin.replace(D, D + `
+#if !defined( USE_CLEARCOAT ) && !defined( USE_SHEEN )
+directLight.visible = dot( geometryNormal, directLight.direction ) > 0.;
+#endif
+`).replace('getPointLightInfo( pointLight, geometryPosition, directLight );', a => a + `
+#if !defined( USE_CLEARCOAT ) && !defined( USE_SHEEN )
+directLight.visible = directLight.visible && dot( geometryNormal, directLight.direction ) > 0.;
+#endif
+`).replaceAll(R, 'if ( directLight.visible ) ' + R); }
 if (V54) { const S = THREE.ShaderChunk; S.lights_pars_begin = S.lights_pars_begin.replace('uniform vec3 ambientLightColor;', 'uniform vec3 ambientLightColor; uniform float k54;').replace('vec3 irradiance = ambientLightColor;', 'vec3 irradiance = vec3( 0. );'); S.lights_fragment_end = `#if defined( RE_IndirectDiffuse ) && NUM_DIR_LIGHTS > 0
 if ( k54 > 0. ) { float hi54 = dot( reflectedLight.directDiffuse, vec3( 1. ) ) * PI / max( dot( material.diffuseColor, vec3( 1. ) ), .003 ); irradiance *= 1. + ambientLightColor * k54 * ( 1. - smoothstep( 0., 1.2, hi54 ) ); }
 #endif
@@ -321,7 +332,7 @@ const calmMat = shallow => new THREE.ShaderMaterial({ uniforms: U, transparent: 
     float bb=0.; for(int i=0;i<5;i++){ float s=float(i); vec2 c=vec2(sin(s*4.1)*4.,-27.5+cos(s*2.7)*3.5); float r=length(p-c); bb+=sin(r*16.-time*9.)*exp(-r*2.2); } vec3 N=normalize(vec3(g.x+bb*.06,1.,g.y+bb*.05)); float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); col=lit(col,col*vec3(.30,.34,.36)); col=mix(col,lit(vec3(.66,.75,.86),vec3(.08,.07,.17)),min(F,.6)); float al=1.;`} gl_FragColor=vec4(col,al); }` });
 // 源泉池：底は実物の写真から起こした絵(tools/make_pool.py)。湧き口は場所・強さ・休みの長さがばらばら
 // 夜の源泉（写真 1128-16）：西の手前は紫〜桃色、東の奥は青白、南は暗い。底の石のでこぼこを濃淡に出す
-const YORU = V50 ? 'float fk=(p.x+8.5)*.87+(p.y+31.)*.5, yk=(p.y+31.)*.87-(p.x+8.5)*.5, oy=smoothstep(3.5,9.5,fk+yk*.9+(nr-.5)*4.), mn=smoothstep(.5,4.5,yk+(nr-.5)*2.)*smoothstep(14.,8.,fk), nb=(.55+.24*dl_*sh)*(.72+.36*hq)*(.78+.44*texture2D(tW,p*2.3+rip*.3).r)*(.45+1.1*nr)*(.55+1.5*dot(bed,vec3(.33)))*mix(1.,.45,uc); vec3 ny=mix(mix(vec3(.62,.10,1.10),vec3(.42,.45,.82),oy),vec3(.36,.25,.17),mn*.75)*nb; col=mix(col,ny,night*.88);' : 'float oy=smoothstep(-7.5,1.,p.x+(nr-.5)*4.), mn=smoothstep(-31.,-23.,p.y+(nr-.5)*4.), nb=(.55+.24*dl_*sh)*(.72+.36*hq)*(.78+.44*texture2D(tW,p*2.3+rip*.3).r)*(.45+1.1*nr)*(.55+1.5*dot(bed,vec3(.33)))*mix(1.,.45,uc); vec3 ny=mix(mix(vec3(.46,.12,.88),vec3(.30,.30,.70),oy),vec3(.17,.10,.20),mn*.75)*nb; col=mix(col,ny,night*.85);';
+const YORU = V50 ? 'float fk=(p.x+8.5)*.87+(p.y+31.)*.5, yk=(p.y+31.)*.87-(p.x+8.5)*.5, oy=smoothstep(3.5,9.5,fk+yk*.9+(nr-.5)*4.), mn=smoothstep(.5,4.5,yk+(nr-.5)*2.)*smoothstep(14.,8.,fk), nb=(.55+.24*dl_*sh)*(.72+.36*hq)*(.78+.44*texture2D(tW,p*2.3+rip*.3).r)*(.45+1.1*nr)*(.55+1.5*dot(bed,vec3(.33)))*mix(1.,.45,uc); vec3 ny=mix(mix(vec3(.47,.16,1.04),vec3(.42,.45,.82),oy),vec3(.36,.25,.17),mn*.75)*nb; col=mix(col,ny,night*.88);' : 'float oy=smoothstep(-7.5,1.,p.x+(nr-.5)*4.), mn=smoothstep(-31.,-23.,p.y+(nr-.5)*4.), nb=(.55+.24*dl_*sh)*(.72+.36*hq)*(.78+.44*texture2D(tW,p*2.3+rip*.3).r)*(.45+1.1*nr)*(.55+1.5*dot(bed,vec3(.33)))*mix(1.,.45,uc); vec3 ny=mix(mix(vec3(.46,.12,.88),vec3(.30,.30,.70),oy),vec3(.17,.10,.20),mn*.75)*nb; col=mix(col,ny,night*.85);';
 const cubeRT = new THREE.WebGLCubeRenderTarget(window.KARUI ? 256 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cubeCam = new THREE.CubeCamera(.3, 400, cubeRT); cubeCam.position.set(-3, 6.3, -28); let mPool;   // 源泉に映る建物と空。動かないものなので、昼夜を切り替えたときだけ撮る
 const PL = await (await saki('./assets/pool/pool.json')).json(), PW = 5.45;
 const SPR = [[-7.2, -30.1, .6], [-4.5, -30.75, .9], [-8.4, -28.1, .8], [-2.9, -30.6, .7], [-3.7, -27.2, .6], [-6.6, -26.3, .75], [-.4, -31.6, .5], [-8.6, -26.6, .5], [.9, -26.2, .4], [-4.4, -32.4, .8], [-1.9, -25.2, .35], [2.6, -29.2, .4]];
@@ -675,7 +686,7 @@ for (const m of batches.keys()) if (!mae.has(m)) tatemono.add(m); for (const m o
 if (town) buildSebunmichi({ scene, H, U, hikari, karui: window.KARUI });   // セブンの坂の路面と標識
 if (town && MICHI2) buildMichi2({ scene, put, H, ground, U, woodMat, kiM: KI && kiMat('hai', [1.25, 1.22, 1.14], { r: .92 }), wallM, hikari, pave: mPave, saku: SAKU.concat(way['912422980'].slice(1)), karui: window.KARUI });   // 建物の汚れをかける相手には入れない
 hiroba58([mPave, mAsph], U, SAKU); if (town) buildHiroba58({ scene, ground, U, hikari, wallM });   // 源泉池の南の広場の床と置物（hiroba58.js）。?v58=old で前の姿
-flush();
+flush(); if (V60) { performance.mark('yose0'); window.__yose = [yoseru(scene, tatemono, nozokuM)]; performance.mark('yose1'); }   // v60：描く回数を減らす（yose.js）
 performance.mark('sora0'); const sora = Q.get('sora') === '0' ? null : await loadSora().catch(() => null); performance.mark('sora1'); if (sora) { const ky = scene.userData.ky = kyotsu({ scene, U, H, sora, tatemono }); yogore({ scene, U, ky, tatemono }); }
 const m54 = V54 ? [...tatemono].filter(m => m.isMeshStandardMaterial && m.map) : []; m54.forEach(kabe54); const awase54 = () => m54.forEach(m => { m.userData.k54.value = /\/(ym|nr)_\w+\.\w+$/.test(m.map.image?.src || '') ? 1 : 0; }); performance.mark('sora2');
 { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), lamps.length); _o.rotation.set(0, 0, 0); _o.scale.setScalar(1); lamps.forEach((p, i) => { _o.position.set(...p); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix); }); scene.add(m); scene.userData.lamps = m;
@@ -766,6 +777,7 @@ function setMode(m) { kage.visible = +m === 0; toki = m = +m; const n = night = 
 const _tp = new V3();
 function draw() { iwaMi(); sortPuffs(); sky.position.copy(camera.position); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera); window.__calls = renderer.info.render.calls; window.__tris = renderer.info.render.triangles; renderer.setRenderTarget(rs); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(steamScene, camera); if (aoOn) { const h = Math.tan(camera.fov * Math.PI / 360); mAO.uniforms.p.value.set(h * camera.aspect, h, 1 / rt.width, 1 / rt.height); mAO.uniforms.nf.value.set(camera.near, camera.far); { const w = _tp.set(HIT.x, POOL + .45, HIT.z - .2).applyMatrix4(camera.matrixWorldInverse); mAO.uniforms.tp.value.set(w.x, w.y, w.z, U.uOchi.value); mAO.uniforms.tq.value.copy(CH.B).applyMatrix4(camera.matrixWorldInverse); } pass(mAO, ra); } else { renderer.setRenderTarget(ra); renderer.setClearColor('#fff', 1); renderer.clear(); renderer.setClearColor(0, 0); } pass(mBri, b1); const nb = rf && !night ? 1 : 2, kb = nb < 2 ? 1.41 : 1; for (let i = 0; i < nb; i++) { mBlu.uniforms.t.value = b1.texture; mBlu.uniforms.d.value.set(kb / b1.width, 0); pass(mBlu, b2); mBlu.uniforms.t.value = b2.texture; mBlu.uniforms.d.value.set(0, kb / b1.height); pass(mBlu, b1); } goU.nf.value.set(camera.near, camera.far); pass(mAb, rb); if (rg) pass(mGo, rg); pass(mFin, rf); if (rf) pass(mUp, null); }
 function shootCube() { const v = mPool.visible; const kw = scene.userData.kawa, wk = scene.getObjectByName('waku'); mPool.visible = kw.visible = false; if (wk) wk.visible = false; renderer.autoClear = true; cubeCam.update(renderer, scene); renderer.autoClear = false; mPool.visible = v; kw.visible = true; if (wk) wk.visible = true; }
+if (V60) { performance.mark('saku0'); window.__yose.push(sakuin(scene)); performance.mark('saku1'); }
 resize(); addEventListener('resize', resize); setView(Object.hasOwn(views, Q.get('v')) ? Q.get('v') : 'live'); if (town) for (const k of [daitoPhoto, hiraPhoto, kuroPhoto]) k?.shoot(renderer, scene); setMode(toki);
 // 描画プログラムを先に並行して作る（昼と夜は明かりの数が違うので別物）。もう片方は表示が始まってから裏で作り、昼／夜ボタンで固まらないようにする
 const warm = n => { const keep = nl.map(l => l.visible); nl.forEach(l => l.visible = n); renderer.setRenderTarget(rt); const p = renderer.compileAsync(scene, camera); nl.forEach((l, i) => l.visible = keep[i]); renderer.setRenderTarget(null); return p; };
