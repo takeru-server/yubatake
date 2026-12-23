@@ -6,6 +6,7 @@ import { photoMat } from './yama.js';
 import { hotelKit } from './hotel.js';
 import { MINAMI } from './sanpo.js';
 import { kit } from './kanban.js';
+import { GOZA, buildGoza } from './goza.js';
 const F32 = THREE.Float32BufferAttribute;
 // 筆文字の看板・幕・説明板・旗を1枚にまとめた絵（描き方は tools/make_fude.js。写真は使っていない）。fude_e は夜の明かりの絵（下から照らす）
 const E = { kan: [0, 0, 1024, 200], maku: [0, 210, 1024, 290], setsu: [0, 510, 330, 440], annai: [340, 510, 420, 440], otoko: [770, 510, 250, 150], onna: [770, 670, 250, 150], hata: [0, 960, 170, 480] }, EH = 1448;
@@ -43,15 +44,17 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
     block(f, L, L + 1.6, 15.4, y1, -4.2, 4.0, ishi2); block(f, L, L + 1.6, y1 - .14, y1 + .01, -4.3, 4.1, dan); }
 
   { // ---- 白旗源泉 ---- 丸太と角材の、壁のない切妻の小屋。中に石で囲った源泉
-    const f = frame([6.5, -83.0], [12.7, -78.9]), L = f.L, D = 3.95, G = Math.min(gy(f, 0), gy(f, L), gy(f, 0, -D), gy(f, L, -D)), g = Math.max(gy(f, 0), gy(f, L)), ey = 11.05, ry = 12.75, B = 10.98;
+    const f = GOZA ? frame([5.53, -83.88], [11.31, -80.06]) : frame([6.5, -83.0], [12.7, -78.9]), L = f.L, D = 3.95, G = Math.min(gy(f, 0), gy(f, L), gy(f, 0, -D), gy(f, L, -D)), g = Math.max(gy(f, 0), gy(f, L)), ey = 11.05, ry = 12.75, B = 10.98;
+    if (!GOZA) {   // 小屋の形。新しい小屋は御座之湯と一緒に Blender で作った（tools/make_goza.py）
     roof(f, 0, L, ey, ry, D, { ov: .95, fo: .95, edge: usu });
     for (const d of [0, -D]) { for (const s of [0, L]) { const y = gy(f, s, d); maru(f.p(s, y - .2, d), f.p(s, B, d), .15, usu); block(f, s - .24, s + .24, y - .3, y + .16, d - .24, d + .24, ishi); } maru(f.p(-.55, B, d), f.p(L + .55, B, d), .16, usu); block(f, 1.9, L - 1.9, 11.78, 11.94, d - .08, d + .08, usu); maru(f.p(L / 2, B, d), f.p(L / 2, ry - .05, d), .11, usu); for (const a of [.27, .73]) { maru(f.p(L * a, B, d), f.p(L * a, 11.85, d), .09, usu); maru(f.p(L * a, B + .1, d), f.p(L / 2, 11.85, d), .06, usu); } for (const [s, q] of [[0, .75], [L, -.75]]) maru(f.p(s, 10.2, d), f.p(s + q, B, d), .07, usu); }
     for (const s of [0, L]) maru(f.p(s, B, .5), f.p(s, B, -D - .5), .13, usu); maru(f.p(L / 2, ry - .1, .8), f.p(L / 2, ry - .1, -D - .5), .12, usu); for (const a of [.27, .73]) maru(f.p(L * a, 11.86, .6), f.p(L * a, 11.86, -D - .5), .08, usu);
     block(f, L / 2 - 1.45, L / 2 + 1.45, 11.12, 11.74, .16, .24, usu); e(f, 'kan', L / 2 - 1.4, L / 2 + 1.4, 11.16, 11.70, .25); e(f, 'maku', .16, L - .16, 9.72, 10.84, .06);
     // 縦格子の低い木の柵
     for (const [w, b] of [[f, L], [frame(xy(f, L, 0), xy(f, L, -D)), D], [frame(xy(f, 0, -D), xy(f, 0, 0)), D], [frame(xy(f, L, -D), xy(f, 0, -D)), L]]) { const n = Math.round(b / .16); for (let i = 0; i <= n; i++) { const s = b * i / n, q = i % 8 ? .025 : .05, y = gy(w, s); block(w, s - q, s + q, y - .2, y + (i % 8 ? .9 : 1.0), -q, q, usu); } for (let i = 0; i < 4; i++) { const p = b * i / 4, q = b * (i + 1) / 4, c = gy(w, (p + q) / 2); for (const h of [.2, .78]) block(w, p, q, c + h - .035, c + h + .035, -.045, -.02, usu); } }
+    }
     // 石で囲った四角い源泉。青白く濁った湯
-    const s0 = 1.25, s1 = L - 1.25, d0 = -.75, d1 = -D + .55, top = g + .42; for (const [a, b, c, d] of [[s0 - .35, s1 + .35, d0, d0 + .35], [s0 - .35, s1 + .35, d1 - .35, d1], [s0 - .35, s0, d1, d0], [s1, s1 + .35, d1, d0]]) block(f, a, b, G - .4, top, c, d, ishi); for (let i = 0; i < 26; i++) { const q = Math.abs(Math.sin(i * 91.7) * 43758.5) % 1, r = .16 + q * .14, u = i / 26, s = i % 2 ? s0 - .3 + u * (s1 - s0 + .6) : (i % 4 ? s0 - .3 : s1 + .3), d = i % 2 ? (i % 4 === 1 ? d0 + .3 : d1 - .3) : d1 + u * (d0 - d1), k = new THREE.IcosahedronGeometry(r, 1); k.scale(1.25, .7, 1); k.rotateY(q * 6); k.translate(...f.p(s, top - .02, d)); put(k, ishi); }
+    const s0 = GOZA ? 1.0 : 1.25, s1 = L - s0, d0 = -.75, d1 = -D + .55, top = g + .42; for (const [a, b, c, d] of [[s0 - .35, s1 + .35, d0, d0 + .35], [s0 - .35, s1 + .35, d1 - .35, d1], [s0 - .35, s0, d1, d0], [s1, s1 + .35, d1, d0]]) block(f, a, b, G - .4, top, c, d, ishi); for (let i = 0; i < 26; i++) { const q = Math.abs(Math.sin(i * 91.7) * 43758.5) % 1, r = .16 + q * .14, u = i / 26, s = i % 2 ? s0 - .3 + u * (s1 - s0 + .6) : (i % 4 ? s0 - .3 : s1 + .3), d = i % 2 ? (i % 4 === 1 ? d0 + .3 : d1 - .3) : d1 + u * (d0 - d1), k = new THREE.IcosahedronGeometry(r, 1); k.scale(1.25, .7, 1); k.rotateY(q * 6); k.translate(...f.p(s, top - .02, d)); put(k, ishi); }
     // 湯の面：青白い濁り、ゆっくり流れる揺れ、底から湧く所の波紋と泡、浅い角度ほど強い映り込み（湧く所の位置と細かい見た目は推定）
     { const q = new THREE.BufferGeometry(), Q = [[s0, d0], [s1, d0], [s1, d1], [s0, d0], [s1, d1], [s0, d1]], nu = plain('#34332f', .25); q.setAttribute('position', new THREE.Float32BufferAttribute(Q.flatMap(([s, d]) => f.p(s, top - .13, d)), 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(Q.flatMap(([s, d]) => [s - s0, d - d1]), 2));
       const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: { ...U, bx: { value: new THREE.Vector2(s1 - s0, d0 - d1) } }, side: THREE.DoubleSide, vertexShader: 'varying vec3 vP; varying vec2 vQ; void main(){ vP=position; vQ=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: `uniform float night,time; uniform sampler2D tW; uniform vec2 bx; varying vec3 vP; varying vec2 vQ;
@@ -62,10 +65,12 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
           float so=smoothstep(.28,.86,.5+N.x*1.5+N.z*2.1+(a.g-.5)*.5); vec3 sk=mix(vec3(.10,.09,.08),vec3(.50,.60,.72),so*.8); c=mix(c,sk,min(F*1.15,.70)); vec3 nt=c*vec3(.20,.16,.12)+vec3(.80,.50,.22)*so*so*F*.35; gl_FragColor=vec4(mix(c,nt,night),1.); }` })); scene.add(m);
       for (const [a, b, c, d] of [[s0, s1, d0 - .012, d0], [s0, s1, d1, d1 + .012], [s0, s0 + .012, d1, d0], [s1 - .012, s1, d1, d0]]) block(f, a, b, top - .3, top - .055, c, d, nu); }   // 湯に触れて黒くぬれた石の内側
     block(f, s0 + .4, s0 + .62, G, top + .12, d1 + .5, d1 + .72, usu); block(f, s0 + .4, s1, top - .06, top + .1, d1 + .5, d1 + .72, usu);
+    if (!GOZA) {
     // 右の柱の説明板と、白いちょうちん。前の石畳
     block(f, L - 1.0, L - .28, g + .95, g + 1.9, .1, .14, usu); e(f, 'setsu', L - .98, L - .3, g + .98, g + 1.87, .145); for (const s of [.45, L - .45]) chochin(f, s, 10.72, .42, .2);
     const dan = plain('#96918a'), P = frame(xy(f, -.6, 1.5), xy(f, L + .6, 1.5)), w = (L + 1.2) / 9; for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { const a = i * w, y = gy(P, a + w / 2, -.7), o = (i * 7 + j * 5) % 3 * .004; block(P, a + .012, a + w - .012, y - .3, y + .055 + o, -.48 * j - .47, -.48 * j - .012, (i + j) % 3 ? dan : ishi); }
-    hikari.push([f, .2, L - .2, 2.4, .9]); }
+    }
+    if (!GOZA) hikari.push([f, .2, L - .2, 2.4, .9]); }
 
   { // ---- 白旗の湯 ---- 黒っぽい木の平屋。正面に男湯・女湯の小さな切妻の玄関が2つ、屋根の中央に湯気抜き、左奥に黄みの壁の塔
     const P = [[20.4, -62.0], [20.7, -50.3], [12.5, -49.5], [12.3, -61.7]], n = frame([12.5, -49.5], [20.7, -50.3]), D = 12.0, ey = 10.25, r = 12.2;
@@ -92,7 +97,8 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
     const f = frame([-16.0, -62], [-13.3, -62]), D = 2.4, y = H(-14.6, -63); roof(f, 0, f.L, 10.35, 11.55, D, { ov: .45, fo: .5 }); for (const d of [0, -D]) { bai(f, [[0, 10.35], [f.L, 10.35], [f.L / 2, 11.5]], d, usu); block(f, -.1, f.L + .1, 10.17, 10.35, d - .08, d + .08, usu); for (const s of [0, f.L]) block(f, s - .09, s + .09, gy(f, s, d) - .3, 10.3, d - .09, d + .09, usu); } for (const s of [0, f.L]) block(f, s - .06, s + .06, 10.17, 10.35, -D, 0, usu);
     block(f, .1, f.L - .1, y - .3, 10.17, -2.42, -2.34, usu); for (const s of [.4, 1.35, 2.3]) block(f, s - .03, s + .03, y - .2, 10.17, -2.34, -2.3, koi); block(f, .2, f.L - .2, y + .4, y + .47, -2.2, -1.7, cha); for (const s of [.4, 2.3]) block(f, s - .05, s + .05, y - .3, y + .4, -2.1, -1.8, cha); }
 
-  { // ---- 御座之湯 ---- 正面の線は地図、窓と三角の壁の並びは写真。1階・側面・右の棟は推定
+  if (GOZA) await buildGoza({ scene, U });
+  else { // ---- 御座之湯（前の物。?goza=old） ---- 正面の線は地図、窓と三角の壁の並びは写真。1階・側面・右の棟は推定
     const F = frame([9.3, -88.4], [31.2, -76.6]), xz = (s, d) => xy(F, s, d), onaji = (w, f, k) => Math.abs(w.n[0] - k * f.n[0]) + Math.abs(w.n[1] - k * f.n[1]) < .2, g = 8.4, L = 9.4, D = 19, ey = 15.2, r = 17.75, Q = [xz(0, 0), xz(L, 0), xz(L, -D), xz(0, -D)], c = L / 2;
     prism(Q, g, ey, shiro, koi); roof(F, 0, L, ey, r, D, { ov: 1.0, fo: 1.0, edge: cha }); for (const d of [.02, -D]) bai(F, [[0, ey], [L, ey], [c, r]], d, shiro);
     block(F, -.1, L + .1, ey - .32, ey + .02, -.05, .14, cha); for (const s of [0, L * .27, L * .73, L]) block(F, s - .12, s + .12, 11.3, ey + (s > .1 && s < L - .1 ? 1.3 : 0), 0, .12, cha); block(F, 0, L, 11.2, 11.55, 0, .14, cha);
