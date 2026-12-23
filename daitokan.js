@@ -20,8 +20,8 @@ export async function buildDaitokan({ frame, block, put, plain, U, C, road, scen
     // 夜：壁と札は、ほかの建物の壁と同じ弱い街明かり（town.js の dim と同じ値）。正面の柱の「大・東・舘」に専用の灯りがあるかは写真で分からないので、これだけ（推定）
     // 屋上の看板は、下から青緑の灯りで照らされている（投稿者の夜の全天球画像、2016年10月で確認。今も点くかは未確認。強さは推定）
     s.vertexShader = 'varying float vYd;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvYd=position.y;');
-    // 白い壁だけ、うすいクリーム色に寄せる（CC0写真 1130-11 の日なたの壁の色。字・窓・黒い板は変えない）
-    s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '{ float l=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)); diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.77,.60),smoothstep(.22,.42,l)); }\n#include <alphatest_fragment>');
+    // 白い壁だけ、うすいクリーム色に寄せる（CC0写真 1130-11 の日なたの壁 231,219,194 に、画面で測って合わせた。字・窓・黒い板は変えない）
+    s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '{ float l=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)); diffuseColor.rgb*=mix(vec3(1.),vec3(.88,.735,.48),smoothstep(.22,.42,l)); }\n#include <alphatest_fragment>');
     s.fragmentShader = 'varying float vYd;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gN*diffuseColor.rgb*(vec3(.050,.040,.034)+step(32.45,vYd)*mix(vec3(.75,1.15,1.),vec3(.16,.62,.46),smoothstep(32.5,35.6,vYd)));'); };
   m.customProgramCacheKey = () => na + '_mono'; m.needsUpdate = true;
 }

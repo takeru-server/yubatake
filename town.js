@@ -66,14 +66,14 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
 
   // 1階の店をくり抜いた建物。A=店の中（omise.js）、a..b=建物の幅、D=奥行き、y0..y1=建物の高さ
   const OK = omiseKit({ frame, put, block, plain, wallM, H, C, U }), omise = (k, f) => SHOPS[k](OK, f, ANA[k], { block }), kuri = (f, a, b, D, y0, y1, k, m, rm) => { const [s0, s1, h0, h1, d] = ANA[k], q = (s, e) => xz(f, s, e); if (h0 > y0) prism(behind(f, a, b, D), y0, h0 - .015, m, rm); prism([q(a, -.02), q(s0, -.02), q(s0, -d), q(s1, -d), q(s1, -.02), q(b, -.02), q(b, -D), q(a, -D)], h0 - .015, h1 + .01, m, rm); if (y1 > h1) prism(behind(f, a, b, D), h1 + .01, y1, m, rm); };
-  buildHira({ frame, block, put, prism, U, H: (x, z) => H(x, z) - DY, road });
+  buildHira({ frame, block, put, prism, U, H: (x, z) => H(x, z) - DY, road, wallM, K: OK });
 
   buildKuro({ frame, block, put, prism, U, wallM, scene, H: (x, z) => H(x, z) }, OK); dy = 0;
   buildTearai({ scene, H, U });
 
-  buildYama({ frame, block, put, prism, U, wallM });
+  buildYama({ frame, block, put, prism, U, wallM, K: OK });
 
-  await buildHex({ frame, block, put, U, wallM, H });
+  await buildHex({ frame, block, put, U, wallM, H, K: OK });
   await buildMinami({ put, block, U, wallM, H, frame, roof, prism, plain, C, lean, scene });
   buildMichi({ scene, H, put, wood });
 
@@ -137,7 +137,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     { const x = 14.9, z = 41.5, b = H(x, z), pg = plain('#8e8c88'), st = plain('#6f7274', .5), bar = (y, w, a) => put(new THREE.BoxGeometry(w, .07, .07).rotateY(a).translate(x, y, z), st);   // シゲハラ横の電柱。方向と高さはCC0写真 1128-03、奥行きはシゲハラの手前とした推定
       cy(.11, .18, 13.3 - b, x, (13.3 + b) / 2, z, pg, 12); for (const [y, w] of [[13.0, 1.0], [12.5, .9], [11.3, .8], [9.6, .7]]) { bar(y, w, .4); for (const o of [-.42, 0, .42]) cy(.035, .045, .13, x + Math.cos(.4) * o * w, y + .1, z - Math.sin(.4) * o * w, wh, 8); } for (const o of [-.38, .38]) cy(.23, .23, .72, x + Math.cos(.4) * o, 8.8, z - Math.sin(.4) * o, st); bar(8.35, 1.3, .4); put(new THREE.BoxGeometry(.4, .7, .3).translate(x + .3, 7.4, z), st);
       const w = (p, q, sag) => { const n = 10; for (let i = 0; i < n; i++) { const f = t => new THREE.Vector3(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 4 * sag * t * (1 - t), p[2] + (q[2] - p[2]) * t), A = f(i / n), B = f((i + 1) / n), l = A.distanceTo(B), g = new THREE.BoxGeometry(.025, .025, l), o = new THREE.Object3D(); o.position.copy(A).lerp(B, .5); o.lookAt(B); o.updateMatrix(); g.applyMatrix4(o.matrix); put(g, dk); } }; w([x + .2, 12.4, z], [x - .5, b, z - 3.6], 0); }
-    { const x = -21.2, z = -6.3, y = H(x, z); cy(.02, .02, 2.5, x, y + 1.25, z, wh, 8); cy(.02, .78, .34, x, y + 2.45, z, blu, 8); cy(.24, .24, .06, x, y + .03, z, dk); }   // 青いパラソル（台は komono.js）
+    // 水色の大きな傘と席は misesaki2.js（こんにゃくの台は komono.js）
     { const x = -19.9, z = -7.1, y = H(x, z); put(new THREE.BoxGeometry(.3, 2.1, .3).rotateY(.7).translate(x, y + 1.05, z), cr); put(new THREE.BoxGeometry(.3, .32, .3).rotateY(.7).translate(x, y + 2.26, z), wh); }   // 案内の角柱（上が灯り）
     { const f = frame([-18.11, -38.65], [-16.16, -45.93]), p = f.p(7.75, 0, .55), y = H(p[0], p[2]); cy(.2, .2, 1.05, p[0], y + .68, p[2], red); cy(.05, .23, .14, p[0], y + 1.27, p[2], red); cy(.24, .24, .16, p[0], y + .08, p[2], red); put(new THREE.BoxGeometry(.2, .03, .06).rotateY(f.ry ?? 0).translate(p[0] + .19, y + 1.05, p[2] + .05), dk); }   // 丸い郵便ポスト
     const c = document.createElement('canvas'); c.width = 128; c.height = 384; { const q = c.getContext('2d'); q.fillStyle = '#d9d6de'; q.fillRect(0, 0, 128, 384); q.fillStyle = '#2b2430'; q.textAlign = 'center'; q.font = '700 22px serif'; q.fillText('群馬名産', 64, 34); q.font = '700 46px serif'; [...'湯けむり'].forEach((t, i) => q.fillText(t, 94, 96 + i * 54)); [...'こんにゃく'].forEach((t, i) => q.fillText(t, 38, 136 + i * 54)); }
