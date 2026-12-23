@@ -246,6 +246,7 @@ exec(kae(BK[i6:i7], ('h = y - np.interp(p[..., 0], np.arange(-5, 42, 1.), G_)', 
 import gc; gc.collect(); exec(BK[:i0])
 mj = flat('ji', lin((140, 137, 132))); ms = flat('shiro', lin((205, 202, 194))); mc = flat('cha', lin((150, 110, 74))); mgs = []
 def heikin(p): a = Image.open(p).convert('RGB'); a.draft('RGB', (512, 512)); return np.asarray(a.resize((512, 512), Image.BOX), 'f4') / 255
+shukka_s()      # スマホ用は、先に新しい mono.webp を縮めて置く。後だと、前の回の古い絵の色で焼いてしまう
 IMG = heikin(f'{OUT}/mono.webp'); KM_ = {k: heikin(f'{OUT}/../goza/{k}.webp').mean((0, 1)) ** 2.2 for k in ('ki', 'yane')}
 for k in ('ki', 'yane', 'mono'):
     d = D[k]; t = d['i'].reshape(-1, 3); g = d['k'][t[:, 0], 0]; c = np.clip(d['col'][t[:, 0]], 0, 3.2)
@@ -264,5 +265,5 @@ for ids, y0, y1, m_ in ((912422973, 10, 24, ms), (954629639, 8, 18, ms), (954629
 exec(BK[i3:i4])
 for q in DEN: lamp(q, 9, (1, .70, .40), .08)      # 通路の天井をあたためる灯り（写真では梁の上に隠れている。強さは推定）
 for q in AKARI:      # 足元の灯：上は黒い傘でふさがり、ガラスの高さから横と下へ光が出る。設計者の夜の写真では、灯のまわりの芝と後ろの石積みが明るく、離れた石積みの正面は暗い。強さは写真に合わせた推定
-    for a in range(4): lamp((q[0] + .19 * math.cos(a * math.pi / 2 + .4), q[1], q[2] + .19 * math.sin(a * math.pi / 2 + .4)), 4, (1, .96, .86), .04)
+    for a in range(4): lamp((q[0] + .19 * math.cos(a * math.pi / 2 + .4), q[1], q[2] + .19 * math.sin(a * math.pi / 2 + .4)), 4 * float(ARG.get('aka', 1)), (1, .96, .86), .04)      # aka=1.5 などで、足元の灯だけを強くして試せる
 exec(kae(BK[i5:i6] + BK[i7:], ("mg.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .5 if yoru else 0", 'pass'))); shukka_s()

@@ -2,7 +2,8 @@
 画面と同じ「絵の色 × 頂点の色 × 焼いた光」だけを描く（まわりの建物・人・湯気・追加の照明は無い）。明るさの倍率は goza.js に近い値で、画面そのものではない"""
 import os, sys, json, math, numpy as np, bpy
 HERE = os.path.dirname(os.path.abspath(__file__)); ARG = dict(a.split('=', 1) for a in sys.argv[1:]); NA = 'yuji_s' if ARG.get('kan') == '1' else 'yuji'
-D = os.path.abspath(f'{HERE}/../assets/{NA}'); G = os.path.abspath(f'{HERE}/../assets/goza'); OUT = ARG.get('out') or os.path.abspath(f'{HERE}/../kakunin'); os.makedirs(OUT, exist_ok=True)
+M0 = os.path.abspath(f'{HERE}/../assets/{NA}'); D = os.path.abspath(f"{ARG['dir']}/{NA}") if 'dir' in ARG else M0;      # dir=../tsuyosa/1.5 で、強さ違いの焼き絵を見る（石の絵は assets の物）
+G = os.path.abspath(f'{HERE}/../assets/goza'); OUT = ARG.get('out') or os.path.abspath(f'{HERE}/../kakunin'); os.makedirs(OUT, exist_ok=True)
 J = json.load(open(f'{D}/{NA}.json')); B = open(f'{D}/{NA}.bin', 'rb').read(); fb = lambda t, n, o: np.frombuffer(B, t, n, o)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; mats = []
 def mat(k):
@@ -10,7 +11,7 @@ def mat(k):
     def img(p, uv, cs):
         q = N('ShaderNodeTexImage'); q.image = bpy.data.images.load(p); q.image.colorspace_settings.name = cs; u = N('ShaderNodeUVMap'); u.uv_map = uv; L(u.outputs[0], q.inputs[0]); return q
     def mul(a, b, op='MULTIPLY'): x = N('ShaderNodeVectorMath'); x.operation = op; L(a, x.inputs[0]); (L(b, x.inputs[1]) if hasattr(b, 'node') else setattr(x.inputs[1], 'default_value', b)); return x.outputs[0]
-    c = img(f'{D}/mono.webp' if k == 'mono' else f'{G}/{k}.webp', 'uv', 'sRGB').outputs[0]; v = N('ShaderNodeVertexColor'); v.layer_name = 'col'; c = mul(c, v.outputs[0]); R = {}
+    c = img(f'{M0}/mono.webp' if k == 'mono' else f'{G}/{k}.webp', 'uv', 'sRGB').outputs[0]; v = N('ShaderNodeVertexColor'); v.layer_name = 'col'; c = mul(c, v.outputs[0]); R = {}
     for nm, g in (('hi', 1.8), ('yo', 2.6)): h = img(f'{D}/{nm}.webp', 'uv2', 'Non-Color').outputs[0]; s = J[nm] * g; R[nm] = mul(mul(mul(h, h), (s, s, s)), c)
     gl = N('ShaderNodeAttribute'); gl.attribute_name = 'glow'; R['yo'] = mul(R['yo'], mul(gl.outputs['Vector'], (1, .8, .56)), 'ADD'); mats.append((T, e, R)); return m
 for m in J['m']:      # 表と裏が同じ位置に重なる面（スマホ用の格子）を描き分けるため、向きの方へ0.2mmずらして読む
