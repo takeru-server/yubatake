@@ -144,7 +144,8 @@ if (typeof document !== 'undefined') {
     input.dir = () => { const h = n => [...key].some(c => KEYS[c] === n) ? 1 : 0; return { sx: h('r') - h('l') + pad.sx, sf: h('f') - h('b') + pad.sf, S: h('S') }; };
     document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { lastView = b.dataset.v; leave(); view0(lastView); }));
     // 向きを変えた直後、iPhoneなどは古い画面の大きさを返すことがある。少し待って、ずれていれば合わせ直す
-    const fit = () => { if (canvas.clientWidth !== innerWidth || canvas.clientHeight !== innerHeight) dispatchEvent(new Event('resize')); }; for (const [t, n] of [[window, 'orientationchange'], [window, 'pageshow']]) t.addEventListener(n, () => { release(); for (const ms of [150, 500, 1200]) setTimeout(fit, ms); });
+    const fit = () => { if (canvas.clientWidth !== innerWidth || canvas.clientHeight !== innerHeight) dispatchEvent(new Event('resize')); }; const ato = () => { for (const ms of [150, 500, 1200, 2500]) setTimeout(fit, ms); }; for (const n of ['orientationchange', 'pageshow']) addEventListener(n, () => { release(); ato(); });
+    window.visualViewport?.addEventListener('resize', fit); if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(document.body); ato();   // ホーム画面から開いた直後は pageshow が済んでいるので、ここでも確かめる
     for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   }
 

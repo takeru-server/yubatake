@@ -1,4 +1,5 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>湯畑 試作02</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="湯畑"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" sizes="180x180" href="./assets/appli/icon-180.png"><link rel="manifest" href="./assets/appli/manifest.webmanifest">
 <style>
 :root{--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
 html,body{margin:0;height:100%;height:100dvh;background:#0b0e14;overflow:hidden;overscroll-behavior:none;font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;-webkit-text-size-adjust:100%}canvas{display:block}
@@ -21,6 +22,11 @@ body{position:fixed;inset:0;width:100%;touch-action:manipulation;user-select:non
 #menu{position:relative;order:-1}#views{position:absolute;top:46px;left:0;width:min(300px,calc(100vw - 16px));box-sizing:border-box;padding:8px;background:#000b;border-radius:8px;max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px - var(--t) - var(--b));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;z-index:5}
 #views button{flex:1 1 40%}#views label{flex:1 1 100%;min-height:40px;box-sizing:border-box}#views input{flex:1}#ui{z-index:5}
 #src{left:calc(8px + var(--l));right:calc(8px + var(--r));bottom:calc(4px + var(--b));font-size:10px;line-height:1.35;color:#fffd;background:#0007;border-radius:4px;padding:3px 6px}#fps{top:calc(54px + var(--t));font-size:10px}}
+/* スマホの横向き（高さが低い）：ボタンと丸を小さくし、出典は1行に収まる字の大きさにする（全文の幅は字の大きさの約74倍。7.5pxより小さくなる幅では折り返して全部見せる） */
+@media (orientation:landscape) and (max-height:500px){
+#ui button,#ui summary{min-height:32px;padding:5px 10px;font-size:12px;line-height:20px}#views{top:38px;width:min(460px,calc(100vw - 16px - var(--l) - var(--r)));max-height:calc(100vh - 74px);max-height:calc(100dvh - 74px - var(--t) - var(--b))}#views button{flex:1 1 28%}
+#src{right:auto;bottom:calc(2px + var(--b));max-width:calc(100vw - 16px - var(--l) - var(--r));box-sizing:border-box;padding:1px 5px;line-height:1.4;font-size:max(7.5px,min(9px,calc((100vw - 28px - var(--l) - var(--r)) / 76)))}#fps{top:calc(8px + var(--t))}
+#stick{width:108px;height:108px;bottom:calc(30px + var(--b))}#stickK{width:42px;height:42px;margin:-21px}#sHint{top:calc(48px + var(--t));padding:5px 12px;font-size:12px}}
 /* 読み込み中 */
 #load{position:fixed;inset:0;z-index:20;background:#0b0e14;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:14px;text-align:center}#load i{display:block;width:min(260px,70vw);height:6px;border-radius:3px;background:#fff2;overflow:hidden}#load b{display:block;height:100%;width:0;background:#7fc8b4;transition:width .3s}
 </style>
