@@ -1,7 +1,7 @@
 // メインの右側の滝（右のすだれ・中央の細い滝・左の段々）。メインと同じ流体計算の絵（ochi_a・ochi_b）を2つの大きさで重ね、落ちるほど「膜→筋→塊→粒」へ崩す。色は ochiru.js の IRO を共用。?waki=old で前の描き方
 // 形は写真 1129-15（中央の細い滝・右の幅広の滝）と 1129-13・1130-05 が手本。崩れる速さ・粒の数・しぶきの高さは、見た目に合わせた推定
 // 描く回数：4つの面は入れ替えなので増えない。粒としぶき・水煙で＋1回
-import * as THREE from 'three'; import { IRO, D, json } from './ochiru.js';
+import * as THREE from 'three'; import { IRO, D, V59, json } from './ochiru.js';
 export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old'), V56 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v56') === 'old');
 const f1 = v => v.toFixed(5);
 // ---- v56：滝の上の薄い湯と、落ち口。?v56=old で前の描き方。色は写真 1129-17・1129-07（日向の湯・日陰の湯・白い湯の花）と 1130-01・1129-15（落ちる所）を測った値に寄せた
@@ -16,7 +16,7 @@ export const UWA = `uniform sampler2D tY;
     c=mix(c,vec3(.31,.45,.42),fuka*.74);   // 深い所は青みの乳白色
     float suji=(a.b-.5)*1.3+(b.b-.5)*1.1; c=mix(c,vec3(.84,.86,.68),smoothstep(.10,.50,suji+.25*otiru)*mix(.38,.62,otiru)); c*=1.-.45*smoothstep(.05,-.35,suji);
     vec3 n=normalize(vec3((a.r-.5)*.50+(b.r-.5)*.75,1.,(a.g-.5)*.40+(b.g-.5)*.62)), V=normalize(cameraPosition-vP), L=normalize(uSd), R=reflect(-V,n); float F=.03+.97*pow(1.-max(dot(n,V),0.),5.), hi=max(dot(n,L),0.);
-    c*=.80+1.05*hi; c=mix(c,vec3(.34,.42,.52),clamp(F*.8,0.,.45)); float g0=max(dot(R,L),0.); c+=vec3(1.,.96,.84)*(pow(g0,220.)*2.2+pow(g0,24.)*.10);
+    c*=${V59 ? 'mix(1.32+1.60*hi,.80+1.05*hi,night)' : '.80+1.05*hi'}; c=mix(c,vec3(.34,.42,.52),clamp(F*.8,0.,.45)); float g0=max(dot(R,L),0.); c+=vec3(1.,.96,.84)*(pow(g0,220.)*2.2+pow(g0,24.)*.10);
     float al=smoothstep(-.02,.26,fu)*mix(.70,.93,max(fuka,hana)); 
     float fuchi=smoothstep(-.20,-.06,fu)*smoothstep(.16,.0,fu)*smoothstep(.30,.55,y2.g*.7+y1.g*.3), nure=smoothstep(-.62,-.22,fu)*(1.-smoothstep(-.02,.2,fu))*.62;   // fuchi＝固まった湯の花の縁  nure＝ぬれて黒い岩
     vec4 o=vec4(vec3(.020,.020,.017),nure); o=vec4(mix(o.rgb,c,al/max(al+o.a*(1.-al),1e-3)),al+o.a*(1.-al)); vec3 f=vec3(.62,.62,.49)*mix(.45,1.15,y2.g); float fa=fuchi*.85; o=vec4(mix(o.rgb,f,fa/max(fa+o.a*(1.-fa),1e-3)),fa+o.a*(1.-fa));
@@ -102,6 +102,21 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
     fragmentShader: `uniform float night,asa,time; ${IRO} uniform sampler2D tW; uniform vec3 uSd; varying vec2 vC; varying vec4 vD; varying vec3 vW;
     void main(){ float a=vD.x, d=dot(vC,vC); if(d>1.) discard; float gya=pow(max(dot(normalize(vW-cameraPosition),normalize(uSd)),0.),2.); vec3 c; if(vD.y<1.5){ a*=1.-d*d; c=mix(KAGE*1.3,AKARI*1.6,vD.w)+HINA*gya*.45*vD.w; }
       else { vec4 n=texture2D(tW,vC*.16+vec2(vD.z,vD.z*.37-time*.03)), n2=texture2D(tW,vC*.42+vec2(vD.z*.7,time*.05)); a*=smoothstep(1.,.05,d+(n.r-.5)*1.3)*(1.-d)*(.55+.9*n2.r); c=AWA*(.9+.34*(n.r-.3)); } if(a<.004) discard; gl_FragColor=vec4(c,a); }` }));
-  tu.renderOrder = 8.5; tu.frustumCulled = false; tu.name = 'waki_tubu'; const gr = new THREE.Group(); gr.name = 'waki_gumi'; gr.add(...L, tu);
+  tu.renderOrder = 8.5; tu.frustumCulled = false; tu.name = 'waki_tubu'; const gr = new THREE.Group(); gr.name = 'waki_gumi'; gr.add(...L, tu); if (N56 && V59) gr.add(koishi(suda[0].geometry, tY));
   renderer.setRenderTarget(rt); const q = renderer.compileAsync(gr, camera, scene); renderer.setRenderTarget(null); await q; scene.add(gr); const t0 = performance.now(), id = setInterval(() => { uK.value = Math.min(1, (performance.now() - t0) / 1000); if (uK.value === 1) { clearInterval(id); for (const m of [...suda, iwa]) (m.moto ?? m).visible = false; } }, 33); return gr;
+}
+// 湯の中に積もった、湯の花で白くなった小石の山（写真 1129-17・1129-07）。数・大きさ・場所は写真の見かけからの推定。まとめて1回で描く
+function koishi(g, tY) {
+  const p = g.attributes.position, f = g.attributes.info, men = (x, z) => { let b = 1e9, y = 0; for (let i = 0; i < p.count; i++) { if (f.getY(i) > 0) continue; const d = (p.getX(i) - x) ** 2 + (p.getZ(i) - z) ** 2; if (d < b) { b = d; y = p.getY(i); } } return y; };
+  let zl = -9; for (let i = 0; i < p.count; i++) if (Math.abs(f.getY(i)) < .06 && Math.abs(p.getX(i) - 5.05) < .1) zl = Math.max(zl, p.getZ(i));
+  let sd = 991; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, base = new THREE.IcosahedronGeometry(1, 2), P = [], N = [], v = new THREE.Vector3(), e = new THREE.Euler(), q = new THREE.Quaternion();
+  const S = [[0, 0, .17], [.24, -.06, .13], [-.20, .06, .12], [.08, .22, .12], [-.10, -.22, .11], [.33, .16, .10], [.20, -.27, .10], [-.33, -.10, .085], [-.02, .02, .11, .15], [.15, .06, .09, .13], [-.12, .20, .075], [.42, -.10, .07], [.05, -.36, .07], [-.28, .24, .06], [.52, .12, .055], [-.42, .10, .05], [.36, -.30, .055], [.12, -.10, .07, .14]];
+  for (const [a, b, R, up = 0] of S) { const x = 5.12 + a * 1.25, z = zl - .50 + b * 1.2, y = men(x, z) + R * .28 + up, k = [1, .72 + .2 * r(), .8 + .3 * r()], s1 = r() * 9; q.setFromEuler(e.set(r() * 6, r() * 6, r() * 6)); const at = base.attributes.position, T = [];
+    for (let i = 0; i < at.count; i++) { v.fromBufferAttribute(at, i); const h = 1 + .30 * Math.sin(v.x * 3.1 + s1) * Math.sin(v.y * 2.7 + s1 * 2) + .13 * Math.sin(v.z * 5.3 + v.x * 4.1 + s1) + .05 * Math.sin(v.y * 11 + v.z * 9 + s1); v.multiplyScalar(R * h); v.x *= k[0]; v.y *= k[1]; v.z *= k[2]; v.applyQuaternion(q); T.push(v.x + x, v.y + y, v.z + z); }
+    for (let i = 0; i < T.length; i += 3) { v.set(T[i] - x, (T[i + 1] - y) * 1.2, T[i + 2] - z).normalize(); N.push(v.x, v.y, v.z); } P.push(...T); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  const m = new THREE.MeshStandardMaterial({ roughness: .95 }); m.customProgramCacheKey = () => 'koishi59'; m.onBeforeCompile = s => { s.uniforms.tY = tY; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vK,vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=position; vM=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vK,vM; uniform sampler2D tY; float hK;').replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 w=pow(abs(normalize(vM)),vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vK*1.7, a=texture2D(tY,q.zy).rgb*w.x+texture2D(tY,q.xz).rgb*w.y+texture2D(tY,q.xy).rgb*w.z; hK=a.r; diffuseColor.rgb=mix(vec3(.34,.27,.16),vec3(1.35,1.12,.70),smoothstep(.25,.62,a.r*.6+a.g*.4+.12*vM.y)); }')
+      .replace('#include <emissivemap_fragment>', '{ vec3 X=dFdx(vViewPosition),Y=dFdy(vViewPosition),r1=cross(Y,normal),r2=cross(normal,X); float dd=dot(X,r1); normal=normalize(abs(dd)*normal+sign(dd)*(dFdx(hK)*r1+dFdy(hK)*r2)*.03); }\n#include <emissivemap_fragment>'); };
+  const o = new THREE.Mesh(G, m); o.name = 'koishi'; o.receiveShadow = true; return o;
 }

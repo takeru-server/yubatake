@@ -1,0 +1,87 @@
+// 源泉池の南の広場：車道のアスファルトと白線・ゼブラ、歩道の縦横の筋の石、黒い杭、低い柵とバスの標識、緑の街灯のそばの青い標識、屋根つきの掲示板、長椅子。?v58=old で前の姿
+// 形・色・場所は Google ストリートビュー（Google 撮影、2026年10月）の2地点。画素を地面に当てた計算は tools/v58/sokuryo.py。車道の縁は地図の線とも合う（差は約0.3m）
+// 推定：長椅子2つ（投稿の全天球 2021年12月を見て、約1mのずれを直した場所）、西の道の杭のうち z=-43 より北の2本、バス停から奥へ続く杭の間隔、掲示板の寸法、柵ぎわの筋の石の東西の端
+// 描く回数：床は今の材質を描き替えるだけ。置物で1回、標識の絵で1回増える
+import * as THREE from 'three';
+import { YUKA_GLSL } from './yuka52.js';
+export const V58 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v58') !== 'old';
+const F32 = THREE.Float32BufferAttribute, BOX = [-26, -66, 42, 34];   // 絵の範囲 [左 x, 端 z, 幅, 奥行き]
+
+// ---- 場所（世界の x, z）----
+const IKE = [[-13.2, -34], [-12.75, -36.4], [-12.05, -37.85], [-11.29, -37.95], [-9.55, -40.3], [-7.61, -42.24], [-4.02, -44.26], [-2.14, -44.62], [-.4, -44.47], [2.19, -43.59], [4.32, -41.67], [5.41, -39.78], [6.9, -36.13]];   // 池の側の、石と車道の境
+const MINA = [[10.2, -36.2], [8.35, -40.1], [6.9, -43.4], [6.04, -44.87], [5.4, -46.07], [4.47, -47.6], [3.85, -48.5], [3.0, -49.6], [1.95, -50.9], [.6, -51.95], [-1.2, -52.5], [-3.5, -53.4], [-6, -54.8], [-8.5, -56.2]];   // 熱乃湯から広場へ続く、車道の南の縁
+const NISHI = [[-15.6, -38.6], [-15.3, -39.5], [-14, -41.6], [-12.4, -43.4], [-10.7, -44.8], [-9, -45.95], [-7.41, -46.84], [-5.06, -47.92], [-2.75, -48.55]];   // 本多とそばきちの前の線
+const UCHI = [[-7.35, -46.9], [-7.4, -47.6], [-7.5, -48.4], [-7.85, -49.5], [-8.5, -50.8], [-9.6, -52.3], [-14.6, -54.2], [-24, -57.7]];   // そばきちの角を回る太い線
+const SOTO = [[-2.75, -48.55], [-4.1, -49.55], [-5, -50.2], [-6.4, -51], [-7.7, -51.6], [-9.2, -52.75]];
+const KURO = [...[[.99, -42.93], [-1.38, -43.48], [-2.27, -43.63], [-4.67, -43.6], [-5.96, -42.95], [-7.69, -41.75], [-9.06, -40.35], [-10.25, -39.0], [2.86, -41.9], [-11.6, -37.2], [-12.55, -35.3], [-12.85, -33.7]].map(p => [...p, .3]),
+  ...[[-5.35, -48.1], [-8.45, -47.0], [-9.5, -46.3], [-11.1, -45.4], [-12.9, -43.6], [-14.3, -41.9], [-8.39, -50.19]].map(p => [...p, .55]),
+  ...[[-6.8, -58.75], [-4.7, -58.1], [-2.82, -57.45], [-.85, -56.6], [2.24, -55.95], [3.03, -56.75]].map(p => [...p, -.29]), ...Array.from({ length: 6 }, (_, i) => [3.95 + i * .85, -58.4 - i * 1.6, .49]),
+  ...[[7.29, -50.8], [7.95, -52.65], [8.65, -54.4], [9.3, -56.1], [10.4, -58.35]].map(p => [...p, .36])];
+const KI = [[6.42, -45.58, .45], [7.47, -43.35, .42]], TAKAI = [-2.92, -48.64], AO = [5.43, -47.68], BUS = [1.58, -56.5], SAKU3 = [[-3.7, -57.7], [-1.84, -57.05], [1.58, -55.8]], KEIJI = { c: [10.0, -53.5], n: [-.62, .785] }, ISU = [{ c: [-12.75, -45.6], a: .72 }, { c: [-12.75, -48.3], a: -.3 }];
+export const v58Kabe = () => { if (!V58) return []; const d = (x, z, w) => ({ p: [[x, z], [x, z]], w }), [kx, kz] = KEIJI.c, [nx, nz] = KEIJI.n;
+  return [...KURO.concat(KI).map(([x, z]) => d(x, z, .09)), d(...TAKAI, .08), d(...AO, .09), { p: [[BUS[0] - .3, BUS[1] - .09], [BUS[0] + .3, BUS[1] + .09]], w: .16 }, ...SAKU3.map(([x, z]) => ({ p: [[x - .6, z - .18], [x + .6, z + .18]], w: .08 })), { p: [[kx - nz * .6, kz + nx * .6], [kx + nz * .6, kz - nx * .6]], w: .12 }, ...ISU.map(({ c: [x, z], a }) => ({ p: [[x - Math.sin(a) * .7, z - Math.cos(a) * .7], [x + Math.sin(a) * .7, z + Math.cos(a) * .7]], w: .24 }))]; };
+
+// ---- 床の絵：赤＝白線、緑＝車道、青＝波の石、緑と青＝筋を縦横交互にした石。黒い所は今の床（小さな四角い石）のまま ----
+let tZ = null; function yukaE(saku) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 1024, 1024); c.setTransform(1024 / BOX[2], 0, 0, 1024 / BOX[3], -BOX[0] * 1024 / BOX[2], -BOX[1] * 1024 / BOX[3]); c.lineJoin = 'round';
+  const michi = (L, toji) => { c.beginPath(); L.forEach(p => c.lineTo(...p)); if (toji) c.closePath(); }, men = (L, k) => { michi(L, 1); c.fillStyle = k; c.fill(); }, sen = (L, w, k = '#e00', dash = []) => { michi(L); c.setLineDash(dash); c.lineWidth = w; c.strokeStyle = k; c.stroke(); c.setLineDash([]); };
+  const ura = IKE.slice(1);
+  c.save(); michi([...ura, [6.9, -32], [-13.2, -32]], 1); c.clip(); c.fillStyle = '#00f'; c.fillRect(-26, -66, 42, 34); { men([[-10.6, -33.6], [-9.2, -36.6], [-7.6, -37.6], [-4.1, -37.75], [-2.1, -37.95], [1, -38.1], [3.3, -37.4], [2.6, -35.8], [.8, -36.2], [-2.3, -35.5], [-6.5, -34], [-7.9, -33.1], [-9.2, -31.4]], '#0ff'); } sen(ura, .92, '#0ff'); c.restore();   // 池の側：波の石、車道ぎわと柵ぎわは筋の石
+  men([...IKE, ...MINA, [-11.6, -57.7], [-24, -62.2], [-24, -57.7], [-14.6, -54.2], ...UCHI.slice(0, 6).reverse(), ...NISHI.slice(0, 6).reverse(), [-15.6, -34]], '#0f0');
+  men([...UCHI.slice(0, 6), [-13.6, -53.8], [-14.47, -53.0], [-17.04, -46.1], [-16.2, -45.8], [-18.1, -38.6], ...NISHI.slice(0, 6)], '#0ff');
+  c.globalCompositeOperation = 'lighter';
+  sen(IKE.slice(0, 5).map(([x, z]) => [x - .2, z - .1]).concat([[-7.8, -42.5], [-4.1, -44.54], [-2.14, -44.9], [-.3, -44.75], [2.32, -43.84], [4.5, -41.86], [5.62, -39.86], [7.1, -36.2]]).slice(2), .13, '#700'); sen(MINA.slice(0, 5), .15, '#800'); sen(MINA.slice(4, 11), .16, '#f00'); sen(MINA.slice(10), .15, '#700');   // すり減り方は写真の見え方
+  sen(NISHI.slice(1), .15, '#c00'); sen(UCHI, .26, '#d00'); sen(SOTO, .15, '#d00'); sen(UCHI.slice(5).map(([x, z]) => [x + .35, z - .92]), .15, '#c00');
+  c.save(); michi([...NISHI.slice(6), ...SOTO.slice(1), [-9.3, -52.2], ...UCHI.slice(0, 5).reverse()], 1); c.clip(); for (let i = 0; i < 12; i++) { const x = -9.6 + i * .78, z = -46.0 - i * .30; sen([[x + .4, z + .92], [x - 3.2, z - 7.4]], .17, '#d00'); } c.restore();   // ゼブラ
+  for (let i = 0; i < 12; i++) { const t = i / 11, x = -10.2 - t * 12, z = -52.55 - t * 4.45; sen([[x, z], [x + .35, z - .92]], .15, '#b00'); }   // そばきちの脇の、はしごの形の線
+  sen([[-2.97, -47.12], [-1.13, -47.82]], .15, '#c00'); sen([[-3.05, -47.75], [-1.08, -47.22]], .15, '#c00');   // ×の印
+  sen([[-1.7, -48.6], [.3, -48.4], [1.3, -48.18], [4.0, -47.05], [4.9, -46.3], [6.2, -43.9]], .13, '#900', [1.05, 1.75]);   // 車道のまん中の切れ切れの線
+  sen([[-.12, -53.75], [.45, -53.98]], .13, '#a00'); sen([[.16, -53.86], [.62, -53.4], [.95, -53.98]], .16, '#a00'); sen([[-2.25, -54.45], [-1.7, -54.62]], .13, '#900'); sen([[-1.98, -54.52], [-1.55, -54.1], [-1.2, -54.6]], .16, '#900');   // 四角い石の上の、かすれた印
+  sen([[-6.9, -58.05], [-1.42, -56.2], [.06, -55.55], [1.92, -54.95], [2.9, -55.3], [3.9, -57.2], [8.6, -66]], .15, '#400'); sen([[6.28, -48.57], [6.97, -50.94], [7.92, -54.1], [9.83, -58.5], [11.3, -61]], .2, '#500');   // 白っぽい石の筋
+  tZ = new THREE.CanvasTexture(cv); tZ.flipY = false; tZ.anisotropy = 8; tZ.colorSpace = THREE.NoColorSpace; return tZ; }
+const NAMI = t => YUKA_GLSL(t).replace(/ypM=smoothstep[\s\S]*?if\(ypM>/, 'h5Y=h5w+h5s; if(h5Y>').replace(/float bx=[\s\S]*?-99\.;/, '').replace('if(w.x<bx&&w.x<-9.&&w.y>-3.)', 'if(h5s>.5)').replaceAll('ypM', 'h5Y');
+const ATO = `{ vec2 w=vHk; vec4 z=texture2D(tZ58,(w-vec2(${BOX[0]}.,${BOX[1]}.))/vec2(${BOX[2]}.,${BOX[3]}.)); float h5in=smoothstep(-26.,-25.5,w.x)*smoothstep(16.,15.5,w.x)*smoothstep(-66.,-65.5,w.y)*smoothstep(-32.,-33.5,w.y);
+  z.gb=smoothstep(.30,.70,z.gb); float h5a=z.g*(1.-z.b)*h5in*smoothstep(-33.,-43.5,w.y), h5w=z.b*(1.-z.g)*h5in, h5s=z.b*z.g*h5in, h5Y=0., n1=texture2D(tW58,w*.045+.31).r*.6+texture2D(tW58,w*.17).g*.4, n2=texture2D(tW58,w*2.9).r*.5+texture2D(tW58,w*7.3).g*.5;
+  float px=max(fwidth(w.x),fwidth(w.y));
+  float h5k=max(smoothstep(-43.6,-44.4,w.y)*step(-24.,w.x),smoothstep(0.,.25,w.x-7.3-(w.y+43.)*.39)*smoothstep(-14.8,-15.2,w.y)*step(w.x,12.5))*(1.-clamp(h5a+h5w+h5s,0.,1.));
+  if(h5k>.003){ vec2 q=vec2(w.x*.966+w.y*.259,w.y*.966-w.x*.259), i=floor(q/vec2(.46,.236)); float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5), f=smoothstep(.02,.08,px)*(1.-smoothstep(.22,.55,px)); diffuseColor.rgb*=mix(vec3(1.),vec3(1.27,1.28,1.24)*(1.+(h-.5)*.42*f),h5k); }   // 四角い石：写真の明るさの比（車道の約0.8倍）に合わせ、遠くでも石のむらを残す
+  if(h5a>.003){ vec3 c=vec3(.262,.254,.238)*mix(.80,1.16,smoothstep(.32,.68,n1))*mix(1.,.62+.76*n2,smoothstep(.10,.01,px));   // 車道：明るい灰色、細かい粒、補修のひび
+    float hb=abs(texture2D(tW58,w*.052+.7).g-.5+.12*(texture2D(tW58,w*.6).r-.5)); c*=1.-.45*smoothstep(.0045+px*.05,.0015,hb)*smoothstep(.12,.02,px)*smoothstep(.45,.6,texture2D(tW58,w*.031).r); diffuseColor.rgb=mix(diffuseColor.rgb,c,h5a); }
+  if(h5w+h5s>.003){ ${NAMI('tW58')} diffuseColor.rgb*=mix(vec3(1.),mix(vec3(3.3,3.28,3.1),vec3(2.15,2.2,2.3),step(.5,h5s)),(h5w+h5s)*smoothstep(-32.5,-40.,w.y)); }
+  float h5p=smoothstep(.10,.10+.75*max(1.-z.r,.12),z.r*(.55+.9*smoothstep(.25,.62,texture2D(tW58,w*1.7).r*.5+texture2D(tW58,w*5.1).g*.5)))*h5in; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.555,.53),h5p*.88); h5N=max(max(h5a,h5p),h5w+h5s); h5Z=max(h5N,h5k); }`;
+/** 床の材質（アスファルトと石畳）に、上の絵をかぶせる。ほかの描き替えの後に呼ぶ */
+export function hiroba58(ms, U, saku) { if (!V58) return; const t = { value: tZ || yukaE(saku) }; for (const [i, m] of ms.entries()) { const f = m.onBeforeCompile, k = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.uniforms.tZ58 = t; s.uniforms.tW58 = U.tW;
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tZ58, tW58; float h5N=0., h5Z=0.;').replace('#include <alphamap_fragment>', ATO + '\n#include <alphamap_fragment>').replace('#include <emissivemap_fragment>', 'if(h5N>.004) normal=normalize(mix(normal,nonPerturbedNormal,h5N*.92));\n#include <emissivemap_fragment>' + (i ? '' : '\nif(hkN>.5) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,.60,.27)*.17*h5N;')).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90*=1.-.85*h5Z;'); }; m.customProgramCacheKey = () => k + 'h58'; m.needsUpdate = true; } }
+
+export function buildHiroba58({ scene, ground, U, hikari, wallM }) {
+  if (!V58) return;
+  const P = [], N = [], T = [], C = [], c = new THREE.Color(), g0 = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), q = g0.attributes.position, n0 = g0.attributes.normal;
+  // 箱：O=足元 [x,y,z]、e=幅の向き。X,Y,Z=中心、k=1 縦の木目 2 横の木目 0 木目なし、r=奥行き方向の傾き
+  const box = (O, e, w, h, d, X, Y, Z, col, k = 0, r = 0) => { const b = [-e[1], e[0]], cr = Math.cos(r), sr = Math.sin(r); c.set(col); const sd = (P.length * .37) % 7; for (let i = 0; i < q.count; i++) { const x = X + q.getX(i) * w, y1 = q.getY(i) * h, z1 = q.getZ(i) * d, y = Y + y1 * cr - z1 * sr, z = Z + z1 * cr + y1 * sr, nx = n0.getX(i), n1 = n0.getY(i), n2 = n0.getZ(i), ny = n1 * cr - n2 * sr, nz = n2 * cr + n1 * sr; P.push(O[0] + e[0] * x + b[0] * z, O[1] + y, O[2] + e[1] * x + b[1] * z); N.push(e[0] * nx + b[0] * nz, ny, e[1] * nx + b[1] * nz); T.push(k ? (k === 2 ? (n1 ? z : y) : nx ? z : x) + sd : -99, k === 2 ? x : y + sd); C.push(c.r, c.g, c.b); } };
+  const cyl = (O, r0, r1, y0, y1, col, n = 8, X = 0, Z = 0) => { const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, n).toNonIndexed(), p = g.attributes.position, m = g.attributes.normal; c.set(col); for (let i = 0; i < p.count; i++) { P.push(O[0] + X + p.getX(i), O[1] + (y0 + y1) / 2 + p.getY(i), O[2] + Z + p.getZ(i)); N.push(m.getX(i), m.getY(i), m.getZ(i)); T.push(-99, 0); C.push(c.r, c.g, c.b); } };
+  const ashi = (x, z) => [x, ground(x, z), z], muki = a => [Math.cos(a), Math.sin(a)];
+  const kui = (x, z, a, h, col, kasa) => { const O = ashi(x, z), e = muki(a); box(O, e, .15, h + .15, .15, 0, h / 2 - .075, 0, col, 1); box(O, e, .157, .10, .157, 0, .05, 0, '#7f7d76'); box(O, e, .166, .02, .166, 0, h + .008, 0, kasa); };
+  KURO.forEach(([x, z, a], i) => kui(x, z, a, .87, i % 3 ? '#22261f' : '#28261c', '#4a443c')); for (const [x, z, a] of KI) kui(x, z, a, .87, '#57493a', '#4a453e');
+  kui(...TAKAI, .3, 1.12, '#262b27', '#3a3d39'); { const O = ashi(...TAKAI); for (const y of [.12, .62, 1.0]) box(O, muki(.3), .158, .035, .158, 0, y, 0, '#b8cf3a'); }   // 角の高い杭：黄緑の反射の帯3本
+  const e3 = [.958, .285];
+  for (const [x, z] of SAKU3) { const O = ashi(x, z); for (let i = 0; i < 9; i++) box(O, e3, .055, .60, .022, -.56 + i * .14, .33, .02, i % 2 ? '#6b685c' : '#76715f', 1); for (const y of [.14, .47]) box(O, e3, 1.24, .05, .03, 0, y, -.01, '#625f54', 2); for (const s of [-.52, .52]) { box(O, e3, .06, .5, .06, s, .22, -.04, '#5c594f', 1); box(O, e3, .06, .05, .34, s, .03, -.02, '#5c594f'); } }
+  { const O = ashi(...BUS), gin = '#a9adb0'; box(O, e3, .74, .26, .40, 0, .10, 0, '#8f8c84'); for (const s of [-.30, .30]) box(O, e3, .045, 1.70, .045, s, .95, 0, gin); for (let i = 0; i < 6; i++) { const a = Math.PI * (i + .5) / 6; box(O, e3, .16 - .10 * Math.abs(Math.cos(a)), .045 + .10 * Math.abs(Math.cos(a)), .045, -Math.cos(a) * .285, 1.76 + Math.sin(a) * .10, 0, gin); } box(O, e3, .56, .44, .03, 0, 1.55, -.005, '#c8cac8'); box(O, e3, .56, .34, .02, 0, 1.13, 0, '#c8cac8'); box(O, e3, .56, .28, .02, 0, .76, 0, '#c8cac8'); }
+  { const O = ashi(...AO); box(O, [.98, -.2], .15, 1.05, .15, 0, .40, 0, '#94938b'); cyl(O, .038, .038, .9, 3.75, '#5a3a2c', 8); }
+  { const { c: [x, z], n: [nx, nz] } = KEIJI, O = ashi(x, z), e = [nz, -nx], ki = '#8b5a38'; for (const s of [-.62, .62]) { box(O, e, .11, 2.1, .11, s, .95, 0, ki, 1); box(O, e, .09, .75, .07, s, .3, .22, ki, 1, .45); } box(O, e, 1.2, .95, .07, 0, 1.45, 0, '#1f2422'); for (const y of [.94, 1.96]) box(O, e, 1.36, .08, .12, 0, y, 0, ki, 2); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) box(O, e, 1.75 - .02 * i, .035, .20, 0, 2.30 - i * .075, s * (.09 + i * .155), i % 2 ? '#56584e' : '#64655a', 2, s * .45); }
+  for (const { c: [x, z], a } of ISU) { const O = ashi(x, z), e = [Math.sin(a), Math.cos(a)]; for (const s of [-.78, .78]) box(O, e, .16, .52, .44, s, .15, 0, '#8d8e8f'); for (let i = 0; i < 4; i++) box(O, e, 1.74, .045, .095, 0, .432, -.165 + i * .11, i % 2 ? '#7a5a44' : '#6e503c', 2); }
+  const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 3]]) g.setAttribute(k, new F32(a, s));
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }); m.onBeforeCompile = s => { s.uniforms.t52 = U.tW; s.vertexShader = 'varying vec2 vKi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKi=uv;'); s.fragmentShader = 'varying vec2 vKi; uniform sampler2D t52;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  if(vKi.x>-50.){ float a=texture2D(t52,vec2(vKi.x*3.1,vKi.y*.16)).r, b=texture2D(t52,vec2(vKi.x*7.3+.4,vKi.y*.35)).g; diffuseColor.rgb*=mix(.55,1.4,smoothstep(.32,.68,a*.55+b*.45)); }`); }; m.customProgramCacheKey = () => 'hiroba58ki';
+  const o = new THREE.Mesh(g, hikari ? hikari(m, 'h58k') : m); o.name = 'hiroba58'; o.castShadow = o.receiveShadow = true; scene.add(o);
+
+  // ---- 標識の絵：字は写真で読めた物だけ（「2」「湯畑白旗の湯」「自転車を除く ここから200m」）。時刻表と地図は、字の代わりに細い筋だけ ----
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const x = cv.getContext('2d'), f = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif', ji = (t, X, Y, p, col, w) => { x.font = `700 ${p}px ${f}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col; x.fillText(t, X, Y, w); }, nu = (a, X, Y, w, h) => { x.fillStyle = a; x.fillRect(X, Y, w, h); };
+  nu('#d6d8d4', 0, 0, 512, 512); nu('#e8c229', 0, 0, 200, 54); nu('#2f8a44', 8, 7, 40, 40); ji('2', 28, 29, 34, '#f2f2ea'); nu('#e6e8e6', 0, 54, 200, 52); ji('湯畑白旗の湯', 100, 81, 30, '#23303c', 190); nu('#2b9a55', 0, 106, 200, 50);
+  for (const X of [4, 104]) { nu('#eceeee', X, 164, 92, 112); nu('#5a7fae', X, 164, 92, 14); for (let i = 0; i < 9; i++) nu('#9aa2a8', X + 8, 186 + i * 10, 60 + (i * 37 % 18), 3); } nu('#e9ebe4', 0, 284, 200, 96); x.strokeStyle = '#7f9a86'; x.lineWidth = 5; x.beginPath(); x.moveTo(14, 350); x.bezierCurveTo(60, 290, 90, 380, 186, 306); x.stroke(); x.strokeStyle = '#c79a55'; x.beginPath(); x.moveTo(30, 300); x.lineTo(120, 362); x.lineTo(180, 350); x.stroke();
+  nu('#dfe0dc', 208, 0, 304, 156); nu('#1f58a8', 214, 6, 292, 144); x.fillStyle = '#e6e7e3'; x.beginPath(); for (const [X, Y] of [[486, 78], [392, 26], [392, 58], [236, 58], [236, 98], [392, 98], [392, 130]]) x.lineTo(X, Y); x.fill(); nu('#dfe0dc', 208, 164, 230, 128); x.strokeStyle = '#5c5e5e'; x.lineWidth = 3; x.strokeRect(213, 169, 220, 118); ji('自転車を除く', 323, 202, 34, '#26282b', 206); ji('ここから200m', 323, 254, 32, '#26282b', 206);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const fm = new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: '#ffe2c0', emissiveIntensity: 0, roughness: .6, side: THREE.DoubleSide }); Object.assign(fm.userData, { town: 1, hiru: 0, yoru: .10 }); wallM.push(fm);
+  const A = [], B = [], D = [], fuda = ([X, Y, Z], [nx, nz], w, h, [a, b, u, v]) => { for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const s = (i - .5) * w; A.push(X + nz * s, Y + (j - .5) * h, Z - nx * s); B.push(nx, 0, nz); D.push((a + i * u) / 512, 1 - (b + (1 - j) * v) / 512); } };
+  { const O = ashi(...BUS), n = [-.285, .958], p = y => [O[0] + n[0] * .03, O[1] + y, O[2] + n[1] * .03]; fuda(p(1.55), n, .54, .43, [0, 0, 200, 156]); fuda(p(1.13), n, .54, .32, [0, 162, 200, 116]); fuda(p(.76), n, .54, .26, [0, 284, 200, 96]); }
+  { const O = ashi(...AO), n = [-.2, .98], p = y => [O[0] + n[0] * .05, O[1] + y, O[2] + n[1] * .05]; fuda(p(3.35), n, .92, .47, [208, 0, 304, 156]); fuda(p(2.9), n, .62, .35, [208, 164, 230, 128]); }
+  const h = new THREE.BufferGeometry(); h.setAttribute('position', new F32(A, 3)); h.setAttribute('normal', new F32(B, 3)); h.setAttribute('uv', new F32(D, 2)); const s = new THREE.Mesh(h, fm); s.name = 'hiroba58_fuda'; scene.add(s);
+}
