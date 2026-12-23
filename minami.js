@@ -7,7 +7,7 @@ import { photoMat } from './yama.js';
 import { hotelKit } from './hotel.js';
 import { MINAMI } from './sanpo.js';
 import { kit } from './kanban.js';
-import { GOZA, buildGoza } from './goza.js'; import { SHATEKI, buildShateki } from './shateki.js'; import { teri } from './teri.js';
+import { GOZA, buildGoza } from './goza.js'; import { SHATEKI, buildShateki } from './shateki.js'; import { YUJI, buildYuji } from './yuji.js'; import { teri } from './teri.js';
 const F32 = THREE.Float32BufferAttribute;
 // 筆文字の看板・幕・説明板・旗を1枚にまとめた絵（描き方は tools/make_fude.js。写真は使っていない）。fude_e は夜の明かりの絵（下から照らす）
 const E = { kan: [0, 0, 1024, 200], maku: [0, 210, 1024, 290], setsu: [0, 510, 330, 440], annai: [340, 510, 420, 440], otoko: [770, 510, 250, 150], onna: [770, 670, 250, 150], hata: [0, 960, 170, 480] }, EH = 1448;
@@ -94,11 +94,12 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
   }
   for (const [x, z] of MINAMI.kui) { const y = H(x, z), g = new THREE.CylinderGeometry(.10, .11, 1.0, 12); g.translate(x, y + .3, z); put(g, usu); const q = new THREE.CylinderGeometry(.075, .10, .05, 12); q.translate(x, y + .82, z); put(q, koi); }   // 木の車止め
 
-  { // ---- 道ばたの東屋 ---- 写真の左、源泉閣の手前
+  if (!YUJI) { // ---- 道ばたの東屋（前の物。?yuji=old） ---- 写真の左、源泉閣の手前
     const f = frame([-16.0, -62], [-13.3, -62]), D = 2.4, y = H(-14.6, -63); roof(f, 0, f.L, 10.35, 11.55, D, { ov: .45, fo: .5 }); for (const d of [0, -D]) { bai(f, [[0, 10.35], [f.L, 10.35], [f.L / 2, 11.5]], d, usu); block(f, -.1, f.L + .1, 10.17, 10.35, d - .08, d + .08, usu); for (const s of [0, f.L]) block(f, s - .09, s + .09, gy(f, s, d) - .3, 10.3, d - .09, d + .09, usu); } for (const s of [0, f.L]) block(f, s - .06, s + .06, 10.17, 10.35, -D, 0, usu);
     block(f, .1, f.L - .1, y - .3, 10.17, -2.42, -2.34, usu); for (const s of [.4, 1.35, 2.3]) block(f, s - .03, s + .03, y - .2, 10.17, -2.34, -2.3, koi); block(f, .2, f.L - .2, y + .4, y + .47, -2.2, -1.7, cha); for (const s of [.4, 2.3]) block(f, s - .05, s + .05, y - .3, y + .4, -2.1, -1.8, cha); }
 
   if (SHATEKI) await buildShateki({ scene, U });
+  if (YUJI) await buildYuji({ scene, U });
   if (GOZA) { await buildGoza({ scene, U }); teri({ scene, U }); }
   else { // ---- 御座之湯（前の物。?goza=old） ---- 正面の線は地図、窓と三角の壁の並びは写真。1階・側面・右の棟は推定
     const F = frame([9.3, -88.4], [31.2, -76.6]), xz = (s, d) => xy(F, s, d), onaji = (w, f, k) => Math.abs(w.n[0] - k * f.n[0]) + Math.abs(w.n[1] - k * f.n[1]) < .2, g = 8.4, L = 9.4, D = 19, ey = 15.2, r = 17.75, Q = [xz(0, 0), xz(L, 0), xz(L, -D), xz(0, -D)], c = L / 2;
@@ -114,12 +115,12 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
     const T = frame(xz(L + 5.4, -5), xz(L + 5.4, -11)); block(T, 0, 6, 18, 19.9, -4.6, 0, cha); roof(T, 0, 6, 19.9, 21.0, 4.6, { ov: .5, fo: .5, edge: cha }); for (const d of [.01, -4.61]) bai(T, [[0, 19.9], [6, 19.9], [3, 20.95]], d, cha); }
 
   { // ---- 源泉閣の1階 ---- 写真では人で隠れている。戸・腰壁・軒下の布は推定
-    const f = frame([-14.75, -86.95], [-3.7, -86.95]), g = H(-9, -87) - .6, y = 11.6; block(f, 0, f.L, g, y, -6, -.02, koi); block(f, 0, f.L, g, 9.6, 0, .1, ishi); for (let s = .25; s + 1.9 < f.L; s += 2.15) { mado(f, s, s + 1.75, 9.62, y - .5, 5, .08, s > 4 && s < 8 ? shoji : C.glass); block(f, s + .1, s + 1.65, y - .5, y - .1, .3, .32, shiro); } for (const s of [0, f.L / 2, f.L]) block(f, s - .1, s + .1, g, y, 0, .16, koi); hikari.push([f, 1, 9, 2, .6]); }
+    const f = frame([YUJI ? -12.6 : -14.75, -86.95], [-3.7, -86.95]), g = H(-9, -87) - .6, y = 11.6; block(f, 0, f.L, g, y, -6, -.02, koi); block(f, 0, f.L, g, 9.6, 0, .1, ishi); for (let s = .25; s + 1.9 < f.L; s += 2.15) { mado(f, s, s + 1.75, 9.62, y - .5, 5, .08, s > 4 && s < 8 ? shoji : C.glass); block(f, s + .1, s + 1.65, y - .5, y - .1, .3, .32, shiro); } for (const s of [0, f.L / 2, f.L]) block(f, s - .1, s + .1, g, y, 0, .16, koi); hikari.push([f, 1, 9, 2, .6]); }
 
   { // ---- 奥へ進めない所の区切り ---- 地図の石積み（高さは推定）と植え込み。道の所は低い木の柵（木の柵は実物には無い）
     const ha = plain('#3d4a2c', .95), ha2 = plain('#4c5733', .95), ha3 = plain('#56643a', .95); ha3.side = ha2.side = THREE.DoubleSide;
     for (const P of MINAMI.ki) for (let i = 0; i + 1 < P.length; i++) { const f = frame(P[i], P[i + 1]), n = Math.max(1, Math.round(f.L / 1.5)); for (let j = 0; j <= n; j++) { const a = f.L * j / n; block(f, a - .055, a + .055, gy(f, a) - .3, gy(f, a) + .92, -.055, .055, usu); if (j === n) break; const b = f.L * (j + 1) / n, c = gy(f, (a + b) / 2); for (const h of [.36, .74]) block(f, a, b, c + h - .045, c + h + .045, -.03, .03, usu); } }
-    const P = MINAMI.ishi; for (let i = 0; i + 1 < P.length; i++) { const f = frame(P[i], P[i + 1]), n = Math.max(1, Math.round(f.L / .62)); for (let j = 0; j < n; j++) for (let k = 0; k < 2; k++) { const o = k * .3, a = Math.max(0, f.L * j / n - o), b = f.L * (j + 1) / n - o, q = Math.abs(Math.sin(j * 12.9 + i * 7.1 + k * 3.3) * 43758.5) % 1, c = gy(f, a); block(f, a + .012, b - .012, c + (k ? .3 : -.3), c + (k ? .58 : .29) + q * .03, -.28, .06 + q * .05, q < .4 ? ishi2 : ishi); }
+    const P = YUJI ? [] : MINAMI.ishi; for (let i = 0; i + 1 < P.length; i++) { const f = frame(P[i], P[i + 1]), n = Math.max(1, Math.round(f.L / .62)); for (let j = 0; j < n; j++) for (let k = 0; k < 2; k++) { const o = k * .3, a = Math.max(0, f.L * j / n - o), b = f.L * (j + 1) / n - o, q = Math.abs(Math.sin(j * 12.9 + i * 7.1 + k * 3.3) * 43758.5) % 1, c = gy(f, a); block(f, a + .012, b - .012, c + (k ? .3 : -.3), c + (k ? .58 : .29) + q * .03, -.28, .06 + q * .05, q < .4 ? ishi2 : ishi); }
       for (let j = 0; j < f.L / .75; j++) { const s = (j + .5) * .75, q = Math.abs(Math.sin(j * 12.9 + i * 7.1) * 43758.5) % 1; for (const d of [-.7, -1.5]) { const p = f.p(s + (d < -1 ? .4 : 0), 0, d - q * .3), r = .42 + q * .2; KAKI.push([p[0], H(p[0], p[2]) + r * .5 + .1, p[2], r * 1.12, r * 1.0, r * 1.12]); } } } }
 
   { // 夜、足元に落ちる明かり（光源は増やさず、明るい絵を重ねる）
