@@ -80,7 +80,7 @@ PK = list(PROTO); PROTO = {k: (np.array(p, float), np.array([nrm(a) for a in n])
 
 class Mise:
     """1店分の形。面(men)＝大きい面で、明るさを絵に焼く。ほかは頂点ごとに明るさを持つ"""
-    def __init__(m, seed): m.s = {q: [] for q in ('p', 'n', 'uv', 'r', 'c', 'k', 'ch', 'ab', 'i')}; m.nv = 0; m.charts = []; m.ins = []; m.g = []; m.lamps = []; m.R = np.random.default_rng(seed); m.HK, m.S, m.F = 8, 1, []
+    def __init__(m, seed): m.s = {q: [] for q in ('p', 'n', 'uv', 'r', 'c', 'k', 'ch', 'ab', 'i')}; m.nv = 0; m.charts = []; m.ins = []; m.g = []; m.lamps = []; m.R = np.random.default_rng(seed); m.kagenashi = set(); m.HK, m.S, m.F = 8, 1, []
     def emit(m, p, n, uv, r, c, ix, ch=-1, ab=None, k=0):
         o = len(p); s = m.s; s['p'] += list(p); s['n'] += list(n); s['uv'] += list(uv); s['r'] += [r] * o; s['c'] += [np.ones(3) * c] * o; s['k'] += [k] * o; s['ch'] += [ch] * o; s['ab'] += list(ab if ab is not None else np.zeros((o, 2))); s['i'] += [m.nv + i for i in ix]; m.nv += o
     def men(m, P, U, Q, r, c=1., uv=(0, 0, 1, 1), k=0):      # 四角。U×Q が表
@@ -148,7 +148,7 @@ def kaku_e(S, T, L, W, H, bg=(20, 16, 14), lm=None):      # 確認と棚の絵�
         if not m.any(): continue
         G = lambda v: ((w0[m] * iz[t[0]])[:, None] * v[t[0]] + (w1[m] * iz[t[1]])[:, None] * v[t[1]] + (w2[m] * iz[t[2]])[:, None] * v[t[2]]) * z[m][:, None]
         u = G(T['uv']); g = tex[T['r'][t[0]]]; h_, w_ = g.shape[:2]; col = g[((1 - u[:, 1]) * h_).astype(int).clip(0, h_ - 1), (u[:, 0] * w_).astype(int).clip(0, w_ - 1)]; ll = G(L)
-        if lm and lm[1][t[0]]: v = G(lm[0]); ll = lm[2][(v[:, 1] * LM).astype(int).clip(0, LM - 1), (v[:, 0] * LM).astype(int).clip(0, LM - 1)]      # 大きい面は、画素ごとに明るさの絵を読む
+        if lm and lm[1][t[0]]: v = G(lm[0]); v = (v * LM - .5).clip(0, LM - 1.001); j = v.astype(int); r = v - j; x, y = j[:, 0], j[:, 1]; a_, b_ = r[:, :1], r[:, 1:]; ll = (lm[2][y, x] * (1 - a_) + lm[2][y, x + 1] * a_) * (1 - b_) + (lm[2][y + 1, x] * (1 - a_) + lm[2][y + 1, x + 1] * a_) * b_      # 大きい面は、画素ごとに明るさの絵を読む（画面と同じく、となりとなめらかにつなぐ）
         col = col * G(T['c']) * ll; Z[y0:y1 + 1, x0:x1 + 1][m] = z[m]; im[y0:y1 + 1, x0:x1 + 1][m] = col
     return Image.fromarray(np.uint8(np.clip(im, 0, 1) ** (1 / 2.2) * 255))
 exec(open(os.path.join(HERE, 'make_misenaka_mise.py'), encoding='utf-8').read())      # 2軒の並べ方
