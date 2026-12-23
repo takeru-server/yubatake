@@ -3,7 +3,7 @@
 import { saki } from './yomi.js';
 import * as THREE from 'three';
 import { KAGE, ROJI_HI, KABE_HI } from './hotel.js';
-import { buildIchii } from './ichii.js';
+import { buildIchii } from './ichii.js'; import { ICHIIKAN, buildIchiikan } from './ichiikan.js';
 import { buildDaito } from './daito.js'; import { DAITOKAN, buildDaitokan } from './daitokan.js';
 import { buildTearai } from './kanban.js';
 import { buildSeven, NAKA } from './seven.js'; import { buildSebun, buildGute } from './sebun.js';
@@ -146,7 +146,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
 
   { const ft = (x, z) => [-6.75 + x * .5 - z * .866, 33.8 + x * .866 + z * .5], f = frame(ft(1.95, 1.3), ft(1.95, -1.3)); roof(f, 0, f.L, 5.55, 6.53, 3.9, { ov: .45, fo: .45, th: .1 }); }   // 滝の左のあずまやの瓦屋根（瓦・棟の形はCC0写真 1130-11）
 
-  buildIchii({ frame, block, put, prism, text, plane, scene, U, C, roofM, plain, wallM });
+  if (ICHIIKAN) await buildIchiikan({ frame, block, put, U, scene, plain }); else buildIchii({ frame, block, put, prism, text, plane, scene, U, C, roofM, plain, wallM });
 
   { // ---- セブン-イレブン（滝の東側）---- 高さ・幅・屋根はCC0写真 1128-03 から。人で隠れる1階の下半分と裏は推定
     const f = frame([15.93, 11.49], [15.49, 30.82]), n = frame([26.88, 11.71], [15.93, 11.49]), top = 11.45, ga = plain('#3f3d3d'), sid = kabe(0), con = kabe(1), kaw = tileM, dk = plain('#2a2625'); { const q = (s, d) => { const p = n.p(s, 0, d); return [p[0], p[2]]; }, { a, b, d } = NAKA; prism([[23.5, 11.64], q(a, 0), q(a, d), q(b, d), q(b, 0), [15.95, 11.49], [15.66, 23.38], [18.95, 23.45], [18.85, 30.9], [23.1, 31]], 0, 5.3, sid, kaw); prism([[23.5, 11.64], q(a, 0), q(a, d), q(b, d), q(b, 0), [15.95, 11.49], [15.51, 30.82], [23.1, 31]], 5.3, 7.9, sid, kaw); buildSebun({ frame, put, U, wallM, H, K: OK, tileM }, f);   /* たまごファーム・静・吾妻・シゲハラの1階は sebun.js */ prism([[23.5, 11.64], [15.95, 11.49], [15.51, 30.82], [23.1, 31]], 7.9, top, sid, kaw); }
