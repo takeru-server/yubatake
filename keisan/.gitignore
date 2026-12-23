@@ -1,0 +1,4 @@
+v23/
+__pycache__/
+*.npz
+log*.txt

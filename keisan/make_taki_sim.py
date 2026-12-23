@@ -1,26 +1,26 @@
 """滝つぼ（急な樋の湯が水面に当たる所）の流体計算 → 画面で流す 64 コマの画像と、しぶきの粒の表を作る。
-使い方（prototype02 で。どれも C:/Python311 の python から動かす。Blender は中で別に起動する）
-  python tools/make_taki_sim.py mikomi [細かさ]            … メモリ・容量・時間の見込みだけを出す（Blender は動かない）
-  python tools/make_taki_sim.py keisan 細かさ [コマ数]     … 計算（Blender）。見張り付き。細かさ＝長い辺のマスの数。32=動作確認 48=粗い 64=本番の候補
-  python tools/make_taki_sim.py matome 細かさ [出力先]     … 計算の結果を画像と表にまとめる（Blender は動かない）
-  python tools/make_taki_sim.py tameshi 出力先             … 作り物の値で matome を試す（Blender は動かない）
+使い方（Linux 用。bpy 4.5.18・numpy・scipy・pillow を入れた Python 3.11 で、リポジトリの一番上から動かす。Blender の部品 bpy は中で別に起動する。途中のファイルは環境変数 TAKI_TMP の場所、無ければ keisan/v23）
+  python keisan/make_taki_sim.py mikomi [細かさ]            … メモリ・容量・時間の見込みだけを出す（Blender は動かない）
+  python keisan/make_taki_sim.py keisan 細かさ [コマ数]     … 計算（Blender）。見張り付き。細かさ＝長い辺のマスの数。32=動作確認 64・96・128=本番の候補
+  python keisan/make_taki_sim.py matome 細かさ [出力先]     … 計算の結果を画像と表にまとめる（Blender は動かない）
+  python keisan/make_taki_sim.py tameshi 出力先             … 作り物の値で matome を試す（Blender は動かない）
 出力：nami.webp（8×8コマ。R=水面の高さ G=泡の量 B=くぼみの陰）、nami_mv.webp（次のコマまでの動きの向き RG）、shibuki.bin（粒の表）、taki.json（目盛り）
 座標：a=湯が飛ぶ向き b=横 y=高さ（水面が0）。原点は main.js の HIT（樋から飛んだ湯が水面に当たる点）。単位 m
 途中の保存は「コマごとの集計（npz）」。計算の続きからは再開できない。止まった所までのコマが足りていれば matome はできる。"""
 import sys, os, time, json, glob, shutil, math
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); V = os.path.join(HERE, 'v23'); BPY = os.path.join(HERE, '..', '..', 'blender_env', 'Scripts', 'python.exe')
+HERE = os.path.dirname(os.path.abspath(__file__)); V = os.environ.get('TAKI_TMP') or os.path.join(HERE, 'v23'); BPY = sys.executable; CPU = os.cpu_count() or 4
 A0, A1, B0, B1, Y0, Y1 = -1.10, 2.10, -1.25, 1.25, -.45, 1.05         # 計算の範囲
 FPS, WARM, FR, OV, N, P = 24, 36, 64, 14, 8, 128                      # 慣らし36コマ、使う64コマ、前後を重ねる14コマ、画像は8×8、1コマ128画素
 VA, VY, G, HW = 4.63, -5.87, 9.8, .42                                 # 当たるときの速さ（main.js の CH・jv から計算）、樋の幅の半分
-MIN_START, MIN_RUN, MAX_TMP, MIN_DISK = 2.0, 1.2, 450, 2.5             # 確保の残り GB（始める／続ける）、一時ファイル MB、C の空き GB
+MEM = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
+MIN_START, MIN_RUN, MAX_TMP, MIN_DISK, MAX_T = MEM * .4, MEM * .2, 4000, 10, 5400   # 空きメモリ GB（始める／続ける＝8割を使ったら止める）、一時ファイル MB、ディスクの空き GB、1回の上限の秒
+VS = 2.5 * (A1 - A0)                                                  # Blender が返す粒の速さは「m/秒 ÷（長い辺×2.5）」。塊を飛ばして実測で確かめた（長い辺3.2mで8倍、1.6mで4倍。細かさとfpsには依らない）
 HY = (-.25, .55); KMV = .10                                          # 高さの目盛り、動きの目盛り（1コマで動く量。1コマの絵の幅が1）
 kobe = lambda res: os.path.join(V, f'koma{res}'); kari = lambda res: os.path.join(V, f'kari{res}')
 
-def nokori():                                                         # 確保の残り(GB)、空きメモリ(GB)、C の空き(GB)
-    import ctypes
-    class M(ctypes.Structure): _fields_ = [('n', ctypes.c_ulong), ('l', ctypes.c_ulong)] + [(k, ctypes.c_ulonglong) for k in ('tp', 'ap', 'tc', 'ac', 'tv', 'av', 'x')]
-    m = M(); m.n = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m.ac / 2**30, m.ap / 2**30, shutil.disk_usage(V).free / 2**30
+def nokori():                                                         # 空きメモリ(GB)、同じ値、ディスクの空き(GB)
+    m = {l.split(':')[0]: int(l.split()[1]) / 2**20 for l in open('/proc/meminfo')}; return m['MemAvailable'], m['MemAvailable'], shutil.disk_usage(V).free / 2**30
 def ookisa(d): return sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(d) for f in fs if os.path.exists(os.path.join(r, f))) / 1e6 if os.path.isdir(d) else 0
 
 def mikomi(res, frames=WARM + FR + OV):                                # 1マス・1粒あたりのバイト数は、Blender 4.5 の liquid_script.h の表の数から積み上げた推定。細かさ32の実測で直す
@@ -28,34 +28,46 @@ def mikomi(res, frames=WARM + FR + OV):                                # 1マス
     masu = 52 + 170 + 80 + 56 + 20                                    # 液体の表52、共通の速さ・障害物・出入り170、圧力を解く途中の表80、しぶきと泡の表56、出入り口の表20
     mem = (n * masu + tubu * (72 + 300)) * 1.5 / 1e6 + 40             # 粒1つ：計算側72、Blenderが画面用に持つ写し300。1.5倍の余裕、しぶきと泡の粒に40MB
     disk = n * (30 + wet * 8 * 28) * .5 / 1e6; sub = min(4, max(1, math.ceil(math.hypot(VA, VY) / FPS / h / 2))); t = n / 1e5 * .8 * sub * frames / 60
-    print(f'細かさ{res}: 1マス {h*100:.1f}cm、{n/1000:.0f}千マス・湯の粒 約{tubu/1000:.0f}千、計算のメモリ 約{mem:.0f}MB（ほかに Blender 本体 400〜600MB）、始めるのに要る確保の残り {max(MIN_START, MIN_RUN + (mem + 500) / 1024):.2f}GB、一時ファイル 1コマ約{disk:.1f}MB×4コマ=約{disk*4:.0f}MB（消せなければ全部で約{disk*frames:.0f}MB）、{frames}コマで約{t:.0f}分（どれも見込み）'); return mem, disk, t
+    print(f'細かさ{res}: 1マス {h*100:.1f}cm、{n/1000:.0f}千マス・湯の粒 約{tubu/1000:.0f}千、計算のメモリ 約{mem:.0f}MB（ほかに Blender 本体 400〜600MB）、始めるのに要る空きメモリ {max(MIN_START, MIN_RUN + (mem + 500) / 1024):.2f}GB、一時ファイル 1コマ約{disk:.1f}MB×4コマ=約{disk*4:.0f}MB（消せなければ全部で約{disk*frames:.0f}MB）、{frames}コマで約{t:.0f}分（どれも見込み）'); return mem, disk, t
 
 def keisan(res, frames):                                              # 見張り役。Blender を子として起動し、上限を超えたら自分の子だけを止める
     import subprocess
     os.makedirs(kobe(res), exist_ok=True); mem, _, t = mikomi(res, frames); c, p, d = nokori(); need = MIN_RUN + (mem + 500) / 1024
-    print(f'今：確保の残り {c:.2f}GB、空きメモリ {p:.2f}GB、C の空き {d:.2f}GB。始めるのに要る確保の残り {max(MIN_START, need):.2f}GB')
+    print(f'今：空きメモリ {c:.2f}GB、ディスクの空き {d:.2f}GB。始めるのに要る空きメモリ {max(MIN_START, need):.2f}GB')
     if c < max(MIN_START, need) or d < MIN_DISK + .5: print('始めない：残りが足りない'); return 2
     for f in glob.glob(kobe(res) + '/k*.npz'): os.remove(f)            # この道具が前に書いた集計だけを消す
-    log = open(os.path.join(V, f'log{res}.txt'), 'w', encoding='utf8'); env = dict(os.environ, PYTHONIOENCODING='utf8', OMP_NUM_THREADS='4')
-    q = subprocess.Popen([BPY, os.path.abspath(__file__), '_ko', str(res), str(frames)], stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=0x4000)   # 優先度を下げる
-    t0 = time.time(); lo = c; why = ''; big = 0; mada = 0; last = 0
+    log = open(os.path.join(V, f'log{res}.txt'), 'w', encoding='utf8'); env = dict(os.environ, PYTHONIOENCODING='utf8', OMP_NUM_THREADS=str(CPU))
+    q = subprocess.Popen([BPY, os.path.abspath(__file__), '_ko', str(res), str(frames)], stdout=log, stderr=subprocess.STDOUT, env=env)
+    t0 = time.time(); lo = c0 = c; why = ''; big = 0; mada = 0; last = 0
     try:
         while q.poll() is None:
             time.sleep(.5); c, p, d = nokori(); lo = min(lo, c); k = int(time.time() - t0)
             if k != last and k % 3 == 0: big = max(big, ookisa(kari(res)))
             last = k; k2 = len(glob.glob(kobe(res) + '/k*.npz'))
             if k2 != mada: mada = k2; t1 = time.time()
-            why = f'確保の残り {c:.2f}GB' if c < MIN_RUN else f'一時ファイル {big:.0f}MB' if big > MAX_TMP else f'C の空き {d:.2f}GB' if d < MIN_DISK else '時間切れ（見込みの4倍か45分）' if time.time() - t0 > min(2700, max(300, t * 240)) else '3分間進まない' if time.time() - (t1 if mada else t0) > 180 else ''
+            why = f'空きメモリ {c:.2f}GB' if c < MIN_RUN else f'一時ファイル {big:.0f}MB' if big > MAX_TMP else f'ディスクの空き {d:.2f}GB' if d < MIN_DISK else '時間切れ（90分）' if time.time() - t0 > MAX_T else '10分間進まない' if time.time() - (t1 if mada else t0) > 600 else ''
             if why: break
     finally:
         if q.poll() is None: q.kill(); q.wait()
         log.close(); shutil.rmtree(kari(res), ignore_errors=True)      # 一時ファイル（この計算が作った物だけ）を片づける
-    s = time.time() - t0; print(('止めた：' + why) if why else f'終了（コード {q.returncode}）', f'{mada}/{frames}コマ、{s:.0f}秒、1コマ {s/max(mada,1):.1f}秒、確保の残りの最少 {lo:.2f}GB、一時ファイルの最大 {big:.0f}MB'); return 1 if why else q.returncode
+    s = time.time() - t0; print(('止めた：' + why) if why else f'終了（コード {q.returncode}）', f'{mada}/{frames}コマ、{s:.0f}秒、1コマ {s/max(mada,1):.1f}秒、空きメモリの最少 {lo:.2f}GB（使った量の最大 {c0-lo:.2f}GB）、一時ファイルの最大 {big:.0f}MB'); return 1 if why else q.returncode
+
+def manta_naosu():                                                    # PyPI の Linux 版 bpy では、流体の部品 manta のクラスが親の機能を受け継がないまま用意される（'LevelsetGrid' object has no attribute 'setConst' で落ちる）。import bpy の前に、部品の中の「親の登録」を先に呼んで補う。nm（binutils）が要る
+    import ctypes, importlib.util, subprocess
+    so = os.path.join(os.path.dirname(importlib.util.find_spec('bpy').origin), '__init__.so'); sym = {}
+    for l in subprocess.run(['nm', so], capture_output=True, text=True, check=True).stdout.splitlines():
+        q = l.split()
+        if len(q) == 3: sym[q[2]] = int(q[0], 16)
+    lib = ctypes.CDLL(so); base = ctypes.cast(lib.PyInit_manta_main, ctypes.c_void_p).value - sym['PyInit_manta_main']; c = '_ZN2Pb15WrapperRegistry'
+    inst = ctypes.PYFUNCTYPE(ctypes.c_void_p)(base + sym[c + '8instanceEv'])(); ctypes.PYFUNCTYPE(None, ctypes.c_void_p)(base + sym[c + '19registerBaseclassesEv'])(inst)
+def kagi(o):                                                          # キーの線。4.x は action.fcurves、5.x は層の中
+    a = o.animation_data.action
+    return a.fcurves if hasattr(a, 'fcurves') else [f for l in a.layers for t in l.strips for g in t.channelbags for f in g.fcurves]
 
 def ko(res, frames):                                                  # Blender の中で動く側
-    import bpy
+    manta_naosu(); import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; print('流体計算の部品', bpy.app.build_options.fluid, bpy.app.version_string, flush=True)
-    sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = frames; sc.gravity = (0, 0, -G); sc.render.threads_mode = 'FIXED'; sc.render.threads = 4; h = (A1 - A0) / res; rng = np.random.default_rng(5)
+    sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = frames; sc.gravity = (0, 0, -G); sc.render.threads_mode = 'FIXED'; sc.render.threads = CPU; h = (A1 - A0) / res; rng = np.random.default_rng(5)
     def hako(n, lo, hi):
         x, y, z = zip(lo, hi); v = [(a, b, c) for c in z for b in y for a in x]; me = bpy.data.meshes.new(n); me.from_pydata(v, [], [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]); o = bpy.data.objects.new(n, me); sc.collection.objects.link(o); return o
     def nagare(o, beh, v=None):
@@ -67,8 +79,10 @@ def ko(res, frames):                                                  # Blender 
     for k, v in dict(cache_data_format='OPENVDB', openvdb_cache_compress_type='BLOSC', openvdb_data_depth='16').items():
         try: setattr(D, k, v)
         except TypeError as e: print('設定できない', k, e)
-    D.use_adaptive_timesteps = True; D.cfl_condition = 2; D.timesteps_min = 1; D.timesteps_max = 4; D.flip_ratio = .97; D.particle_number = 2; D.particle_radius = 1.0; D.particle_band_width = 3
-    D.use_flip_particles = D.use_spray_particles = D.use_foam_particles = D.use_bubble_particles = True; D.sndparticle_combined_export = 'OFF'; D.sndparticle_life_min = 10; D.sndparticle_life_max = 28; D.sndparticle_sampling_wavecrest = 90; D.sndparticle_sampling_trappedair = 40; D.sndparticle_boundary = 'DELETE'
+    for k in ('use_flip_particles', 'use_spray_particles', 'use_foam_particles', 'use_bubble_particles'):
+        if not getattr(D, k): setattr(D, k, True)                     # 入っている物にもう一度 True を入れると、逆に切れる（湯の粒が消える）
+    D.use_adaptive_timesteps = True; D.cfl_condition = 2; D.timesteps_min = 1; D.timesteps_max = max(4, math.ceil(res / 16)); D.flip_ratio = .97; D.particle_number = 2; D.particle_radius = 1.0; D.particle_band_width = 3
+    D.sndparticle_combined_export = 'OFF'; D.sndparticle_life_min = 10; D.sndparticle_life_max = 28; D.sndparticle_sampling_wavecrest = 90; D.sndparticle_sampling_trappedair = 40; D.sndparticle_boundary = 'DELETE'
     nagare(hako('ike', (A0 - .2, B0 - .2, Y0 - .2), (A1 + .2, B1 + .2, 0)), 'GEOMETRY')
     for i, (lo, hi) in enumerate([((A1 - 2.2 * h, B0, .02), (A1 + .1, B1, .5)), ((A0, B0, .02), (A1, B0 + 2.2 * h, .5)), ((A0, B1 - 2.2 * h, .02), (A1, B1, .5))]): nagare(hako(f'nuki{i}', lo, hi), 'OUTFLOW')   # 増えた湯は縁の水面から抜く
     ys = Y1 - .22; vy = -math.sqrt(VY * VY - 2 * G * ys); a0 = -VA * (-VY + vy) / G; n = 6; w = 2 * HW / n; th = max(.09, 2 * h)          # 湯が入る所：飛ぶ道すじを逆にたどった高さ ys の点
@@ -77,7 +91,7 @@ def ko(res, frames):                                                  # Blender 
         for f in range(1, frames + 1):
             v = rng.random() < (.62 if on else .28)
             if f == 1 or v != on: on = v; s.use_inflow = on; s.keyframe_insert('use_inflow', frame=f)
-        for fc in o.animation_data.action.fcurves:
+        for fc in kagi(o):
             for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
     bpy.context.view_layer.update(); t0 = time.time(); HA, HB = (A1 - A0) / P, (B1 - B0) / P; nb = [math.ceil((A1 - A0) / h), math.ceil((B1 - B0) / h), math.ceil((Y1 - Y0) / h)]
     for f in range(1, frames + 1):
@@ -87,9 +101,11 @@ def ko(res, frames):                                                  # Blender 
             if c:
                 ps.particles.foreach_get('location', x); ps.particles.foreach_get('velocity', v); st = np.array([q.alive_state == 'ALIVE' for q in ps.particles]) if k != 'FLIP' and c < 60000 else al
                 al = st if st.any() else al
-            S[k] = (x.reshape(-1, 3)[al], v.reshape(-1, 3)[al])
+            S[k] = (x.reshape(-1, 3)[al], v.reshape(-1, 3)[al] * VS)
         z3 = (np.zeros((0, 3), 'f4'),) * 2; X, W = S.get('FLIP', z3)
         if f in (1, 2, 5) or f % 10 == 0: print(f, {k: len(v[0]) for k, v in S.items()}, '範囲', X.min(0).round(2) if len(X) else '-', X.max(0).round(2) if len(X) else '-', '速さ最大', round(float(np.linalg.norm(W, axis=1).max()), 1) if len(W) else '-', f'{time.time()-t0:.0f}秒', flush=True)
+        if f % 10 == 0 and len(X):
+            j = (W[:, 2] < -2.5) & (X[:, 0] < .35); q = j & (X[:, 2] > .05) & (X[:, 2] < .30); o = X[:, 0] > 1.3; print(f'   落ちる湯 {j.sum()}粒、水面近くの速さ {np.linalg.norm(W[q], axis=1).mean() if q.any() else 0:.1f}m/秒、当たる所 a={X[q, 0].mean() if q.any() else 0:.2f}、先の水面 {np.percentile(X[o, 2], 95) if o.any() else 0:.2f}m', flush=True)
         if f > 3 and not len(X): print('湯の粒が読めない'); sys.exit(3)
         syukei(f, res, h, nb, S, z3)
         fs = sorted(glob.glob(kari(res) + '/**/*_[0-9][0-9][0-9][0-9].*', recursive=True))                                   # 4コマより前の一時ファイルを消す
@@ -153,9 +169,9 @@ def tameshi(out):                                                     # 作り�
 
 if __name__ == '__main__':
     c = sys.argv[1] if len(sys.argv) > 1 else ''; q = sys.argv[2:]; os.makedirs(V, exist_ok=True)
-    if c == 'mikomi': [mikomi(int(r)) for r in (q or (32, 48, 64, 72, 96, 128))]; print('今の確保の残り・空きメモリ・C の空き (GB)', [round(x, 2) for x in nokori()])
+    if c == 'mikomi': [mikomi(int(r)) for r in (q or (32, 48, 64, 72, 96, 128))]; print('今の空きメモリ2つ・ディスクの空き (GB)', [round(x, 2) for x in nokori()])
     elif c == 'keisan': sys.exit(keisan(int(q[0]), int(q[1]) if len(q) > 1 else WARM + FR + OV))
-    elif c == '_ko': ko(int(q[0]), int(q[1]))
+    elif c == '_ko': ko(int(q[0]), int(q[1])); sys.stdout.flush(); os._exit(0)       # 普通に終えると、manta の片づけで落ちるため
     elif c == 'matome': sys.exit(matome(int(q[0]), q[1] if len(q) > 1 else os.path.join(V, f'taki{q[0]}')))
     elif c == 'tameshi': sys.exit(tameshi(q[0]))
     else: print(__doc__)
