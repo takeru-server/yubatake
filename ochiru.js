@@ -3,41 +3,52 @@
 import * as THREE from 'three';
 const mae = k => typeof location !== 'undefined' && new URLSearchParams(location.search).get(k) === 'old';
 export const OCHI = !mae('ochi'), WAKU = !mae('waku');
-const HAYA = .7, BURE = 1 / 240;   // 模様の流れる速さ（1=実際の速さ。1だと1コマに約10cm動いて、塊がちらついて見えるおそれがある）と、流れの向きのぶれ（秒）。どちらも動きを見て決める所
-const D = './assets/ochi/', f1 = v => v.toFixed(5), json = async n => { const r = await fetch(D + n); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
-const pic = (n, mip) => new THREE.TextureLoader().loadAsync(D + n).then(t => { t.flipY = false; t.wrapT = mip ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = !!mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = mip ? 4 : 1; return t; });
+const BURE = 1 / 230;   // 流れの向きのぶれ（秒）。模様は実際の速さ（毎秒5〜6m）で流す。1コマに約9cm動くので、ぶれが無いとちらついて見える
+export const D = './assets/ochi/'; const f1 = v => v.toFixed(5); const futatabi = f => f().catch(() => new Promise(r => setTimeout(r, 1500)).then(f));   // 読み込みに失敗したら、1.5秒後にもう一度だけ試す
+export const json = async (n, d = D) => { const r = await futatabi(() => fetch(d + n)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
+export const pic = (n, mip, d = D) => futatabi(() => new THREE.TextureLoader().loadAsync(d + n)).then(t => { t.flipY = false; t.wrapT = mip ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = !!mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = mip ? 4 : 1; return t; });
+// 湯の色（昼, 朝, 夜）。昼は写真 1129-13（日陰の青灰）、朝は 1129-15（明るい青白）の画面の色を、最後の色合わせの式で逆にたどった値。夜は推定。滝・しぶき・水煙・泡で同じ色を使い、境目を出さない
+export const IRO = `vec3 iro3(vec3 d,vec3 m,vec3 n){ return mix(mix(d,m,asa),n,night); }
+#define SUKIMA iro3(vec3(.052,.067,.090),vec3(.095,.112,.140),vec3(.070,.080,.060))
+#define KAGE iro3(vec3(.080,.108,.146),vec3(.20,.235,.300),vec3(.20,.225,.165))
+#define AKARI iro3(vec3(.132,.170,.230),vec3(.36,.44,.62),vec3(.44,.49,.33))
+#define TOKE iro3(vec3(.030,.058,.040),vec3(.08,.13,.10),vec3(.10,.13,.05))
+#define HINA iro3(vec3(1.1,1.0,.80),vec3(1.0,.92,.80),vec3(.10,.09,.06))
+#define TOI iro3(vec3(.108,.138,.142),vec3(.24,.30,.28),vec3(.25,.29,.19))
+#define AWA iro3(vec3(.175,.212,.290),vec3(.33,.41,.60),vec3(.38,.42,.29))
+`;
 const LIT = 'vec3 lit(vec3 d,vec3 n){return mix(d,n,night);}';
 async function dasu({ scene, camera, renderer, rt }, m, uK, owari) {   // 描画プログラムを先に作り、1秒かけて出す
   renderer.setRenderTarget(rt); const p = renderer.compileAsync(m, camera, scene); renderer.setRenderTarget(null); await p; scene.add(m); const t0 = performance.now(), id = setInterval(() => { uK.value = Math.min(1, (performance.now() - t0) / 1000); if (uK.value === 1) { clearInterval(id); owari?.(); } }, 33); return m; }
 
-/** o: scene, camera, renderer, rt, U(共通の値。U.uOchi と U.tO を使う), B(樋の端), jv(飛び出す速さ), dir, sideV, tJet(落ちる秒数), POOL, furui(前の面), karui */
+/** 落ちる湯の本体。絵の形：横に J.nk 段（落ち始めからの時刻）、縦は流れの向きのくり返し。ochi_a＝濃さ・空の光の届き方・裏からの光の抜け方、ochi_b＝横の傾き・流れの傾き・高さ。色は焼き込まず、ここで昼・夜・朝の光を当てる
+ * o: scene, camera, renderer, rt, U(共通の値。U.uOchi と U.tO を使う), B(樋の端), jv(飛び出す速さ), dir, sideV, tJet(落ちる秒数), POOL, furui(前の面), karui, D2(絵の置き場) */
 export async function buildOchiru(o) {
-  const { U, B, jv, dir, sideV, tJet, POOL, furui, karui } = o, [J, at, mv] = await Promise.all([json('ochi.json'), pic('ochi.webp', 1), pic('ochi_mv.webp')]); mv.wrapT = THREE.RepeatWrapping;
-  o.renderer.initTexture(at); o.renderer.initTexture(mv); const pos = [], inf = [], nn = [], idx = [], NI = karui ? 22 : 40, NJ = karui ? 26 : 48, T = tJet * 1.02, up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), n = new THREE.Vector3(), p = new THREE.Vector3();
-  for (const L of [1, 0]) for (let j = 0, b = pos.length / 3; j <= NJ; j++) { const t = T * j / NJ; v.copy(jv).addScaledVector(up, -9.8 * t); n.crossVectors(v, sideV).normalize(); if (n.y < 0) n.negate();   // n：湯の上（外）の面の向き。L=1 は裏の面（左右を裏返し、時刻をずらした同じ絵）。先に描く
-    for (let i = 0; i <= NI; i++) { const s = i / NI; p.copy(B).addScaledVector(jv, t).addScaledVector(up, .03 - 4.9 * t * t).addScaledVector(sideV, (s - .5) * J.w).addScaledVector(n, L ? -.05 * Math.min(1, t / .05) : .012 * Math.min(1, t / .03)); pos.push(p.x, p.y, p.z); nn.push(n.x, n.y, n.z); inf.push(s, t, L); if (i && j) { const a = b + (j - 1) * (NI + 1) + i - 1, c = a + NI + 1; idx.push(a, c, a + 1, c, c + 1, a + 1); } } }
+  const { U, B, jv, sideV, tJet, tCh, POOL, furui, karui } = o, D2 = o.D2 ?? D, an = Math.min(8, o.renderer.capabilities.getMaxAnisotropy()), P2 = (n, m) => pic(n, m, D2), [J, at, bt, mv] = await Promise.all([json('ochi.json', D2), P2('ochi_a.webp', 1), P2('ochi_b.webp', 1), P2('ochi_mv.webp')]); J.hy = Array.isArray(J.hy) ? J.hy[1] : J.hy; mv.wrapT = THREE.RepeatWrapping; at.anisotropy = bt.anisotropy = an;
+  for (const t of [at, bt, mv]) o.renderer.initTexture(t); const pos = [], inf = [], nn = [], idx = [], NI = karui ? 22 : 40, NJ = karui ? 26 : 48, T = tJet * 1.02, up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), n = new THREE.Vector3(), p = new THREE.Vector3();
+  for (const L of [1, 0]) for (let j = 0, b = pos.length / 3; j <= NJ; j++) { const t = -.012 + (T + .012) * j / NJ; v.copy(jv).addScaledVector(up, -9.8 * Math.max(0, t)); n.crossVectors(v, sideV).normalize(); if (n.y < 0) n.negate();   // n：湯の上（外）の面の向き。L=1 は裏の面（左右を裏返し、時刻をずらした同じ絵）。先に描く
+    for (let i = 0; i <= NI; i++) { const s = i / NI; p.copy(B).addScaledVector(jv, t).addScaledVector(up, .03 - 4.9 * t * t).addScaledVector(sideV, (s - .5) * J.w).addScaledVector(n, L ? -.06 * Math.min(1, Math.max(0, t) / .05) : .003 + .009 * Math.min(1, Math.max(0, t) / .03)); pos.push(p.x, p.y, p.z); nn.push(n.x, n.y, n.z); inf.push(s, t, L); if (i && j) { const a = b + (j - 1) * (NI + 1) + i - 1, c = a + NI + 1; idx.push(a, c, a + 1, c, c + 1, a + 1); } } }
   const g = new THREE.BufferGeometry(), F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(pos, 3)); g.setAttribute('normal', F(nn, 3)); g.setAttribute('info', F(inf, 3)); g.setIndex(idx);
-  const YOMI = `uniform sampler2D tA,tM; uniform float time,night,uOchi; const float K=${f1(J.nk)};
+  const YOMI = `uniform sampler2D tA,tB,tM; uniform float time,night,asa,uOchi; const float K=${f1(J.nk)}, NG=${f1(J.v0 / J.len)};
     vec2 mvg(float k,vec2 p){ return (textureLod(tM,vec2((k+clamp(p.x,.02,.98))/K,p.y),0.).rg-.50196)*vec2(${f1(2 * J.kmv / J.w)},${f1(2 * J.kmv / J.len)}); }
-    vec2 zahyo(vec3 I){ return vec2(I.z>.5?1.-I.x:I.x, fract((I.y-time*${f1(HAYA)})*${f1(J.v0 / J.len)}+I.z*.37)); }
-    vec4 kom(vec2 I,float L,float m,vec2 o,vec2 gx,vec2 gy){ float x=abs(fract(I.x*m*.78+o.x+L*.31)*2.-1.); return textureGrad(tA,vec2((3.+.17+.66*x)/K,(I.y-time*${f1(HAYA)})*${f1(J.v0 / J.len)}*m*.72+o.y+L*.43),gx*m*vec2(1.03,.72),gy*m*vec2(1.03,.72)); }   // 細かい粒：よく崩れた段を m 倍に縮めて重ねる（計算の1マス1cmでは出ない数cmの粒。推定）
+    vec2 zahyo(vec3 I){ return vec2(I.z>.5?1.-I.x:I.x, fract((I.y-time)*NG+I.z*.37)); }
     vec2 dan(float t){ float f=clamp(t/${f1(J.dt)},0.,K-1.001), k=floor(f); return vec2(k,f-k); }`;   // dan：何段目と何段目の間か。次の段までに動く分だけ前後の絵をずらして混ぜるので、塊が形を変えながら動いて見える
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { time: U.time, night: U.night, uSd: U.uSd, tW: U.tW, uOchi: U.uOchi, tA: { value: at }, tM: { value: mv } }, side: THREE.DoubleSide, transparent: true, depthWrite: true,   // 奥行きも書く（書かないと、隅の陰が後ろの岩を滝の上に描く。前の滝で起きた）
-    vertexShader: `${YOMI} attribute vec3 info; varying vec3 vI,vP,vN,vG; float ta(float k,vec2 p){ return textureLod(tA,vec2((k+clamp(p.x,.02,.98))/K,p.y),2.5).r-.5; }
-    void main(){ vI=info; vec2 p=zahyo(info), d=dan(info.y); float h=mix(ta(d.x,p-mvg(d.x,p)*d.y),ta(d.x+1.,p+mvg(d.x+1.,p)*(1.-d.y)),d.y)*${f1(2 * J.hy)}; vN=normal; vG=normalize(cross(normal,vec3(${f1(sideV.x)},0.,${f1(sideV.z)})));
-      vec4 w=vec4(position+normal*h*(info.z>.5?-.45:.55)*smoothstep(.0,.03,info.y),1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `${YOMI} ${LIT} uniform sampler2D tW; uniform vec3 uSd; varying vec3 vI,vP,vN,vG; vec4 yo(float k,vec2 p,vec2 gx,vec2 gy){ return textureGrad(tA,vec2((k+clamp(p.x,.012,.988))/K,p.y),gx,gy); }
-    void main(){ vec2 p=zahyo(vI), d=dan(vI.y), q=vec2(vI.x/K,vI.y*${f1(J.v0 / J.len)}), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,${f1(BURE * J.v0 / J.len)})/max(l,1e-6); gx.y*=b; gy.y*=b;   // 流れの向きにだけ読む幅を広げて、ぶれを付ける
-      vec2 a=p-mvg(d.x,p)*d.y, c=p+mvg(d.x+1.,p)*(1.-d.y), e=vec2(${f1(.010 / J.w)},${f1(-.018 / J.len)}); vec4 s0=yo(d.x,a,gx,gy), s=mix(s0,yo(d.x+1.,c,gx,gy),d.y);
-      vec2 I=vec2(vI.x,vI.y), hk=vec2(${f1(.012)},${f1(-.0035)}); vec4 k1=kom(I,vI.z,2.3,vec2(.13,.21),gx,gy), k2=kom(I,vI.z,4.9,vec2(.57,.63),gx,gy); float e1=k1.r-kom(I+hk,vI.z,2.3,vec2(.13,.21),gx,gy).r, e2=k2.r-kom(I+hk*.5,vI.z,4.9,vec2(.57,.63),gx,gy).r;   // e1・e2：日の来る側とその反対の明るさの差
-      float so=smoothstep(.0,.10,vI.y), haji=smoothstep(.30,.42,abs(vI.x-.5)), soko=vP.y-${f1(POOL)}, gg=s.g+((k1.g-.72)*.50+(k2.g-.72)*.42)*so*mix(.45,1.,haji), al=smoothstep(.16,.50,gg)*smoothstep(.02,.16,soko)*uOchi; if(al<.03) discard; float kg=step(.5,d.y); vec2 bp=mix(a,c,kg), bk=vec2(d.x+kg);
-      float r0=kg>.5?yo(d.x+1.,c,gx,gy).r:s0.r, rs=(r0-yo(bk.x,bp+vec2(e.x,0.),gx,gy).r)*${f1(2 * J.hy / .010)}, rt=(r0-yo(bk.x,bp+vec2(0.,e.y),gx,gy).r)*${f1(-2 * J.hy / .018)};   // 横と流れの向きの傾き
-      vec3 X=vec3(${f1(sideV.x)},0.,${f1(sideV.z)})*(vI.z>.5?-1.:1.), N=normalize(vN+X*rs*.24+vG*rt*.24*sign(dot(vG,vec3(0.,-1.,0.)))), V=normalize(cameraPosition-vP); float ura=dot(vN,V)<0.?-1.:1.; N*=ura; float h=(s.r-.5)*${f1(2 * J.hy)};
-      float w=smoothstep(.0,.085,vI.y-.052+((k1.r-.5)*.13+(k2.r-.5)*.08+(k1.b-.6)*.07)*smoothstep(0.,.03,vI.y)+(s.r-.5)*.16+(textureLod(tW,vec2(vI.x*.8,p.y*3.),1.).r-.5)*.05-.012), ku=smoothstep(-.05,.02,h), hi=max(dot(N,normalize(uSd)),0.), ur=.5+.5*N.y, su=pow(max(dot(-V,normalize(uSd)),0.),3.)*(1.-smoothstep(.4,.9,gg));   // w：透けた湯が白く砕ける境目（まっすぐにしない） ku：くぼみの陰 su：薄い所が逆光で透ける
-      vec2 mk=vec2(vI.x*${f1(J.w)},(vI.y-time*${f1(HAYA)})*${f1(J.v0 * .6)})+vI.z*.37; vec4 ko3=texture2D(tW,mk*2.9+(k1.rg-.5)*.08);   // いちばん細かい粒（約1〜3cm。推定）
-      float tb=clamp(.5+(e1*1.5+e2*1.8)*so+(k1.r-.5)*.34+(k2.r-.5)*.26+(s.r-.5)*.20+((ko3.g-.5)*.55+(ko3.r-.5)*.30)*so,0.,1.), ana=smoothstep(.62,.22,k1.g*.55+k2.g*.45+(s.g-.8)*.3)*so;   // tb：数cmの粒の明暗 ana：湯の切れた小さな穴（青灰色の陰に見える）
-      vec3 kage=lit(vec3(.19,.26,.33),vec3(.22,.27,.20)), siro=lit(vec3(.36,.44,.56)*(.66+.34*ur)+vec3(.23,.21,.17)*hi+vec3(.22,.21,.18)*su, vec3(.60,.65,.51)*(.52+.46*ur)); siro=mix(kage,siro,smoothstep(.12,.90,tb)*mix(.72,1.,ku)); siro=mix(siro,kage,ana*.62); vec3 mid=lit(vec3(.40,.56,.505),vec3(.27,.34,.22))*(.72+.30*hi+.50*textureLod(tW,vec2(vI.x*1.26,(vI.y-time)*.22),1.).b);
-      float mo=smoothstep(.95,.05,soko); vec3 col=mix(mid,siro,w); col=mix(col,lit(vec3(.43,.52,.62),vec3(.45,.51,.39)),.55*mo*mo); gl_FragColor=vec4(col,al*mix(.97,.95,w)); }` }));   // 下の端は、滝つぼの泡の根もとの色へつなぐ
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { time: U.time, night: U.night, asa: U.asa, uSd: U.uSd, tW: U.tW, uOchi: U.uOchi, tA: { value: at }, tB: { value: bt }, tM: { value: mv } }, side: THREE.DoubleSide, transparent: true, depthWrite: true,   // 奥行きも書く（書かないと、隅の陰が後ろの岩を滝の上に描く）
+    vertexShader: `${YOMI} attribute vec3 info; varying vec3 vI,vP,vN,vG; float ta(float k,vec2 p){ return textureLod(tB,vec2((k+clamp(p.x,.02,.98))/K,p.y),2.5).b-.5; }
+    void main(){ vI=info; vec2 p=zahyo(info), d=dan(info.y); float h=mix(ta(d.x,p-mvg(d.x,p)*d.y),ta(d.x+1.,p+mvg(d.x+1.,p)*(1.-d.y)),d.y)*${f1(2 * J.hy)}; vN=normal; vG=normalize(cross(normal,vec3(${f1(sideV.x)},0.,${f1(sideV.z)}))); vG*=vG.y>0.?-1.:1.;
+      vec4 w=vec4(position+normal*h*(info.z>.5?-.6:.8)*smoothstep(.0,.03,info.y),1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${YOMI} ${IRO} uniform sampler2D tW; uniform vec3 uSd; varying vec3 vI,vP,vN,vG; vec4 yo(sampler2D t,float k,vec2 p,vec2 gx,vec2 gy){ return textureGrad(t,vec2((k+clamp(p.x,.012,.988))/K,p.y),gx,gy); }
+    void main(){ vec2 p=zahyo(vI), d=dan(vI.y), q=vec2(vI.x/K,vI.y*NG), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,${f1(BURE)}*NG)/max(l,1e-6); gx.y*=b; gy.y*=b;   // 流れの向きにだけ読む幅を広げて、動きのぶれを付ける
+      float so=smoothstep(.0,.10,vI.y), so2=smoothstep(.10,.32,vI.y), soko=vP.y-${f1(POOL)}; vec4 w0=texture2D(tW,vec2(vI.x*.55,(vI.y-time)*1.3)+vI.z*.37), w1=texture2D(tW,vec2(vI.x*1.9,(vI.y-time)*4.6)+vI.z*.61), w2=texture2D(tW,vec2(vI.x*3.1,(vI.y-time)*8.6)+vI.z*.23+w1.rg*.04);   // w0：大きいむら（約50cm） w1：数cm
+      vec2 a=p-mvg(d.x,p)*d.y, c=p+mvg(d.x+1.,p)*(1.-d.y); vec4 s=mix(yo(tA,d.x,a,gx,gy),yo(tA,d.x+1.,c,gx,gy),d.y); float haji=smoothstep(.24,.40,abs(vI.x-.5));
+      float al=smoothstep(.16,.86,s.r+(w0.r-.5)*.35*so-.05*so2)*smoothstep(-.02,.20,soko)*uOchi; if(al<.22) discard;
+      vec2 n2=(d.y<.5?yo(tB,d.x,a,gx,gy):yo(tB,d.x+1.,c,gx,gy)).rg*2.-1.; vec3 X=vec3(${f1(sideV.x)},0.,${f1(sideV.z)})*(vI.z>.5?-1.:1.), N=normalize(vN+(X*n2.x+vG*n2.y)*.95*so), V=normalize(cameraPosition-vP), L=normalize(uSd); float ura=dot(vN,V)<0.?-1.:1.; N*=ura;
+      float hi=max(dot(N,L),0.), sk=.5+.5*dot(N,vec3(0.,.80,.60)), gya=pow(max(dot(-V,L),0.),2.), sora=pow(clamp(s.g/.66,0.,1.5),mix(1.0,2.4,so2)*(.55+.9*w0.r))+((w1.g-.5)*.42+(w2.g-.5)*1.05+(w1.r-.5)*.30)*so+(w0.g-.5)*.26; sora=clamp(sora,0.,1.5)*mix(1.,.6,vI.z);   // sk：開けた空の側（池の側）を向く面ほど明るい  sora：塊の間のすき間ほど暗い
+      vec3 col=mix(SUKIMA,KAGE,smoothstep(.12,.85,sora)); col=mix(col,AKARI,smoothstep(.75,1.4,sora+(sk-.80)*1.6+s.b*.35)*mix(.45,.85,so2)); col*=.50+.62*sk;   // 日陰の湯：すき間の暗い青灰 → 青灰 → 空を受けた明るい所
+      float usu=s.b*(1.-.5*so2); col+=TOKE*usu*(.25+.75*sk)*.55; col+=HINA*(hi*sora*.55+gya*usu*(.25+.45*haji)*smoothstep(.2,.8,w0.b+.25*(w1.g-.5)));   // 薄い所は後ろの光が緑がかって抜け、縁は日の逆光で光る
+      col=mix(col,AKARI*vec3(1.02,1.02,.93),haji*step(.5,vI.x*(1.-2.*vI.z)+vI.z)*.34*(1.-so2*.5));
+      float w=smoothstep(.0,.11,vI.y-.022+(w0.r-.5)*.075+(w1.g-.5)*.045+(s.g-.5)*.05), fu=smoothstep(.55,.0,soko); vec2 tz=vec2((vI.x-.5)*${f1(J.w / .84)}+.5,vI.y+${f1(tCh)}-time); vec3 toi=TOI*(.93+.10*(textureLod(tW,vec2(tz.x*.09+.2,tz.y*.30),2.).r-.5)+.10*(textureLod(tW,vec2(tz.x*.34+.1,tz.y*.40),1.).b-.5)); col=mix(toi,col,w); col=mix(col,AWA,fu*fu*.55);   // 樋の端では樋の湯と同じ色から始め、まだらに青灰へ移る。下の端は水煙の色へ寄せる
+      gl_FragColor=vec4(col,mix(max(al,.9*step(.05,al)),al,smoothstep(0.,.04,vI.y))); }` }));
   m.renderOrder = 9; m.frustumCulled = false; m.name = 'ochiru'; U.tO.value = at; for (const q of furui) q.material.depthWrite = false;
   return dasu(o, m, U.uOchi, () => { for (const q of furui) q.visible = false; });
 }
