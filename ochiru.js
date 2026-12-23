@@ -67,8 +67,11 @@ export async function buildWaku(o) {
     vec3 yama(vec2 q){ vec3 S=vec3(0.); q+=(textureLod(tW,q*.55+vec2(spr.w*.37,time*.05),2.).rg-.5)*.34+(textureLod(tW,q*1.3+vec2(time*.09,spr.w*.71),1.).gr-.5)*.16;   // 丸い縁を、ゆっくり動く模様でゆがませる
       for(int j=0;j<${NK};j++){ float u=float(j), i=spr.w*3.+u, a=6.283*rn(i+.3), b=6.283*(rn(spr.w+.7)+u*.37)+.25*sin(time*.21+i), o=(u<.5?.10:.30+.26*rn(i+.9)), z=(u<.5?1.05:.50+.45*rn(i+1.7)), t=.5+.5*sin(time*(.5+.5*rn(i+2.1))+i*2.3); vec2 d=(q-vec2(cos(b),sin(b))*o)/z; d=mat2(cos(a),sin(a)*1.25,-sin(a)*.8,cos(a))*d;
         float w=smoothstep(.95,.55,max(abs(d.x),abs(d.y)))*(u<.5?1.:t); if(w>0.) S+=yo(d/${f1(S)}+.5,time*${f1(J.fps)}*(.62+.30*rn(i+3.3))+rn(i+4.1)*64.)*vec3(z,1.,1.)*w; } return S; }
+    // 湧く所そのものを丸く盛り上げる。盛り上がりは少しずつ位置を変え、下から突き上げる拍子で高くなったり崩れたりする
+    vec3 taka(vec2 q){ vec3 S=yama(q); float s=spr.w; vec2 a=q-.16*vec2(sin(time*1.3+s*2.),cos(time*1.1+s*3.)), b=q-.30*vec2(cos(time*.9+s*5.),sin(time*1.5+s)); float t1=.5+.5*sin(time*4.3+s*1.7+1.2*sin(time*1.9+s)), t2=.5+.5*sin(time*5.6+s*4.1+1.4*sin(time*2.3+s*2.));
+      S.x=S.x*1.7+(.07+.10*t1*t1)*exp(-dot(a,a)*11.)+.10*t2*t2*exp(-dot(b,b)*19.)+.05*exp(-dot(q,q)*2.6); return S; }
     void main(){ float s=spr.w, k=smoothstep(.25,.85,.5+.30*sin(time*(.23+.09*fract(s*.37))+s*2.1)+.24*sin(time*(.61+.13*fract(s*.71))+s*4.7)+.16*sin(time*(2.1+s*.17)+s)); k=(.5+.5*k)*smoothstep(.1,.9,spr.z)*uK;   // 強まったり休んだりする拍子は、前の池の描き方と同じ式。休む間も半分は残す
-      vec2 q=position.xz; q*=(.30+.70*dot(q,q)*.5)*1.62; float sz=.75+.5*spr.z; vec2 l=q/sz; vec3 c=yama(l); float d=.05; vec2 gr=vec2(yama(l+vec2(d,0.)).x-c.x,yama(l+vec2(0.,d)).x-c.x)*k/d; gr/=1.+length(gr)*1.3;   // 傾きの上限：急な所だけが暗い岩を映して黒い線になるのを防ぐ
+      vec2 q=position.xz; q*=(.30+.70*dot(q,q)*.5)*1.62; float sz=.75+.5*spr.z; vec2 l=q/sz; vec3 c=taka(l); float d=.05; vec2 gr=vec2(taka(l+vec2(d,0.)).x-c.x,taka(l+vec2(0.,d)).x-c.x)*k/d; gr/=1.+length(gr)*1.3;   // 傾きの上限：急な所だけが暗い岩を映して黒い線になるのを防ぐ
       vL=q; vK=vec2(k,s); vN=vec3(-gr.x,1.,-gr.y); vS=vec4(c.x*k*sz,c.y*k,c.z*k,1.); vP=vec3(spr.x+q.x,${f1(PW)}+.006+max(c.x*k*sz*.95,-.004),spr.y+q.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
     fragmentShader: `uniform sampler2D tW; uniform samplerCube tC; uniform float time,night,uK; uniform vec3 uSd; varying vec3 vP,vN; varying vec4 vS; varying vec2 vL,vK; ${LIT}
     vec4 kasa(vec4 b,vec3 c,float a){ a=clamp(a,0.,1.); float A=a+b.a*(1.-a); return vec4((c*a+b.rgb*b.a*(1.-a))/max(A,1e-4),A); }
@@ -78,11 +81,20 @@ export async function buildWaku(o) {
       float f1=ru*15.-time*(6.4+fract(s*.7)*1.3)+s*3., f2=ru*27.-time*9.4+s*5.; vec2 rp=o*(cos(f1)*.46*(1.-smoothstep(.09,.2,px))+cos(f2)*.26*(1.-smoothstep(.05,.12,px)))*en;
       float mz=clamp(kx*1.2,0.,1.)*exp(-r*r*3.2); vec2 ar=((n2.rg-.5)*.42+(n3.rg-.5)*.40*fd)*mz;   // 湧く所の細かい乱れ
       vec3 V=normalize(cameraPosition-vP), N=normalize(vec3(vN.x+rp.x+ar.x,1.,vN.z+rp.y+ar.y)), S=normalize(uSd); float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); R.y=max(R.y,.05);
-      vec4 C=vec4(0.); float mo=clamp(max(smoothstep(.004,.05,vS.x),mz*.75),0.,1.); C=kasa(C,lit(vec3(.36,.56,.47),vec3(.14,.125,.27))*(.86+.30*max(dot(N,S),0.)+1.4*max(vS.x,0.)),mo*.50);   // 湧き上がる濁り
+      vec4 C=vec4(0.); float mo=clamp(max(smoothstep(.004,.05,vS.x),mz*.75),0.,1.); C=kasa(C,lit(vec3(.36,.56,.47),vec3(.14,.125,.27))*(.80+.34*max(dot(N,S),0.)+1.5*max(vS.x,0.)),mo*(.50+.35*smoothstep(.05,.16,vS.x)));   // 湧き上がる濁り
       float kt=dot(vec2(N.x,N.z),normalize(V.xz+1e-4)), sl=length(rp)+length(vN.xz)+length(ar); if(sl>.02) C=kasa(C,textureCube(tC,R,.8).rgb*lit(vec3(.92,1.02,.98),vec3(1.05)),smoothstep(.015,.22,sl)*clamp(F*2.0+.05,0.,.62));
       C=kasa(C,lit(vec3(.76,.88,.84),vec3(.46,.42,.62)),smoothstep(.02,.30,-kt)*.62*clamp(en+mo,0.,1.)); C=kasa(C,lit(vec3(.03,.13,.13),vec3(.03,.025,.08)),smoothstep(.02,.28,kt)*.50*clamp(en+mo,0.,1.));   // 波の向こう向きの面は空を、手前の面は湯の暗さを映す
       float ph=time*(.42+.1*fract(s*.37)), a1=fract(ph), a2=fract(ph+.5), ha=abs(a1*2.-1.); vec2 w1=q/(.75+a1*.6)+vec2(floor(ph)*.37,s*.3), w2=q/(.75+a2*.6)+vec2(floor(ph+.5)*.53+.2,s*.6); float ko=clamp(vS.y*.62+.40*mz+.22*kx*exp(-r*1.9)*smoothstep(.45,.62,n1.g+.2*(n2.r-.5)),0.,.80); if(ko>.05){ float l=log2(max(px*1024.,1.)); float t=mix(awaT(w1,l),awaT(w2,l),ha);   // 泡は外へ流れながら消え、別の泡に入れ替わる
       float d0=t-mix(.66,.42,ko), kei=smoothstep(.05,.15,ko); C=kasa(C,lit(vec3(.52,.70,.62),vec3(.27,.24,.42)),smoothstep(-.10,.10,d0)*kei*.50); float awa=smoothstep(-.02,.28,d0)*kei, tubu=n3.b*.5+textureLod(tW,q*8.3+n2.rg*.1,l+3.05).r*.5; C=kasa(C,lit(vec3(.80,.87,.83),vec3(.31,.28,.45))*(.62+.75*clamp(tubu-.12,0.,.6))*(.80+.25*max(dot(N,S),0.)),awa*(.38+.58*tubu)); }   // まず水中の泡の濁り、その上に水面の泡
       C.rgb+=pow(max(dot(R,S),0.),90.)*lit(vec3(1.5,1.4,1.2),vec3(.4,.32,.25))*(.3+fd)*step(.02,C.a); C.a*=uK*smoothstep(1.58,1.2,r); if(C.a<.01) discard; gl_FragColor=C; }` }));
-  m.renderOrder = 2; m.frustumCulled = false; m.name = 'waku'; return dasu(o, m, uK);
+  m.renderOrder = 2; m.frustumCulled = false; m.name = 'waku';
+  // 湧く勢いで跳ねる小さなしぶき。1か所にスマホ14粒・PC24粒
+  const NT = karui ? 14 : 24, t4 = new Float32Array(SPR.flatMap(([x, z, k], i) => Array.from({ length: NT }, (_, j) => [x, z, k, i * 100 + j]).flat())), gt = new THREE.BufferGeometry(); gt.setAttribute('spr', new THREE.BufferAttribute(t4, 4)); gt.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t4.length / 4 * 3), 3));
+  const mt = new THREE.ShaderMaterial({ uniforms: { time: U.time, night: U.night, uSd: U.uSd, uK }, transparent: true, depthWrite: false,
+    vertexShader: `uniform float time,uK; attribute vec4 spr; varying float vA; float rn(float a){ return fract(sin(a*12.9898)*43758.5453); }
+    void main(){ float i=spr.w, s=floor(i/100.), T=.42+.30*rn(i+.1), u=time/T+rn(i+.7), n=floor(u), t=fract(u)*T, a=6.283*rn(i*1.7+n*.31), v=.25+.45*rn(i*2.3+n*.17), k=smoothstep(.25,.85,.5+.30*sin(time*(.23+.09*fract(s*.37))+s*2.1)+.24*sin(time*(.61+.13*fract(s*.71))+s*4.7)+.16*sin(time*(2.1+s*.17)+s))*smoothstep(.1,.9,spr.z);
+      vec2 o=vec2(cos(a),sin(a)); float r0=.26*sqrt(rn(i*3.1+n*.53)); vec3 P=vec3(spr.x+o.x*(r0+v*t),${f1(PW)}+.05+.10*k*exp(-r0*r0*11.)+(.9+1.1*rn(i+n*.77))*(.55+.45*k)*t-4.9*t*t,spr.y+o.y*(r0+v*t)); vec4 M=modelViewMatrix*vec4(P,1.); gl_Position=projectionMatrix*M; float px=(.010+.016*rn(i+n))*projectionMatrix[1][1]*420./-M.z; gl_PointSize=clamp(px*2.,1.5,9.); vA=uK*step(.10,k)*smoothstep(.0,.06,t)*step(${f1(PW)},P.y)*clamp(px*.9,.15,.8); }`,
+    fragmentShader: `uniform float night,uK; uniform vec3 uSd; varying float vA; ${LIT}
+    void main(){ float r=length(gl_PointCoord-.5)*2.; float a=vA*smoothstep(1.,.45,r); if(a<.02) discard; gl_FragColor=vec4(lit(vec3(.86,.94,.90),vec3(.36,.33,.50)),a); }` });
+  const shi = new THREE.Points(gt, mt); shi.renderOrder = 3; shi.frustumCulled = false; m.add(shi); return dasu(o, m, uK);
 }
