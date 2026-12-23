@@ -1,6 +1,6 @@
 # 人の形（近・中・遠）、絵（色と向き）、動きを作る：python make_hito.py [n=8] [e=2048] [部品だけ作り直す名前,…]   結果 → ../data/
 import sys, os, time, json, numpy as np, bpy
-import katachi as K; from buhin import BUHIN, OKU
+import katachi as K; from buhin import BUHIN, OKU, KUMI
 from ugoki import zenbu, I
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = HERE + '/../data'; TMP = os.environ.get('HITO_TMP', HERE + '/v25'); os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
 ARG = dict(a.split('=') for a in sys.argv[1:] if '=' in a); E = int(ARG.get('e', 2048)); NS = int(ARG.get('n', 8)); sm = K.sm; t00 = time.time(); log = lambda *a: print(*a, f'{time.time() - t00:.0f}秒', flush=True)
@@ -22,10 +22,10 @@ def omomi(kind, P):
         g = sm(.99, .80, y); s = sm(-.030, .030, x); m = sm(.535, .435, y); f = sm(.13, .07, y) * .7; add('kosi', 1 - g)
         for k, w in (('L', s), ('R', 1 - s)): add('momo' + k, g * w * (1 - m)); add('sune' + k, g * w * m * (1 - f)); add('asi' + k, g * w * m * f)
     else:      # 上着・着物：胴＋腕（＋すそは太ももへ）
-        t, a, b = K.ude_ax(x, y, z); wide = kind in ('kimono', 'haori'); ar = sm(-.055, .055, t) * sm(-.125, -.072, a) if not wide else sm(-.055, .06, t) * sm(.165, .225, ax + .10 * sm(1.25, 1.0, y) * 0) 
+        t, a, b = K.ude_ax(x, y, z); wide = kind in ('kimono', 'haori'); sx = .180 if kind == 'kimono' else .205; ar = sm(-.075, .065, t) * sm(-.125, -.072, a) if not wide else np.maximum(sm(-.075, .065, t) * sm(-.115, -.065, a), sm(.10, .20, t) * sm(sx - .012, sx + .022, ax) * (y > .55))
         fo = sm(.235, .315, t); te = sm(.47, .50, t) * (0 if not wide else 0); lr('ude', ar * (1 - fo)); lr('hiji', ar * fo); r = 1 - ar; ka = .75 * sm(.03, .15, ax) * sm(1.27, 1.39, y); lr('kata', r * ka); r = r * (1 - ka)
         mu = sm(1.08, 1.24, y); ha = sm(.94, 1.06, y); ku = .5 * sm(1.42, 1.49, y); add('kubi', r * ku); r = r * (1 - ku); add('mune', r * mu); add('hara', r * ha * (1 - mu)); r = r * (1 - ha); s = sm(-.10, .10, x) if kind != 'daun' else sm(-.06, .06, x)
-        g = {'daun': .45 * sm(.95, .80, y), 'koto': .80 * sm(.96, .72, y), 'haori': .62 * sm(.96, .72, y), 'kimono': .92 * sm(.98, .70, y)}[kind]; m = sm(.56, .40, y) * {'kimono': .80, 'koto': .55}.get(kind, 0); add('kosi', r * (1 - g))
+        g = {'daun': .45 * sm(.95, .80, y), 'koto': .80 * sm(.96, .72, y), 'haori': .92 * sm(.98, .70, y), 'kimono': .92 * sm(.98, .70, y)}[kind]; m = sm(.56, .40, y) * {'kimono': .93, 'haori': .93, 'koto': .55}.get(kind, 0); add('kosi', r * (1 - g))
         for k, w in (('L', s), ('R', 1 - s)): add('momo' + k, r * g * w * (1 - m)); add('sune' + k, r * g * w * m)
     i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); return i, w / w.sum(1, keepdims=True)
 
@@ -82,7 +82,7 @@ ix = edt(~mask, return_distances=False, return_indices=True); c, nn, ao = (AT[k]
 sv = lambda a, p, q: Image.fromarray(np.uint8(np.clip(a, 0, 1)[::-1] * 255 + .5)).save(f'{OUT}/{p}', quality=q, method=6); sv(al, 'iro.webp', 80); sv(nn * .5 + .5, 'muki.webp', 82); log('絵', mask.mean().round(3), [os.path.getsize(f'{OUT}/{p}') // 1024 for p in ('iro.webp', 'muki.webp')], 'KB')
 
 # 3. 中・遠の形と書き出し
-RG = json.load(open(HERE + '/kumi.json')) if os.path.exists(HERE + '/kumi.json') else None; bufs, info = [], dict(buhin=NA, slot=[BUHIN[n][6] for n in NA], lod=[], e=E); nb = 0
+RG = json.load(open(HERE + '/kumi.json')) if os.path.exists(HERE + '/kumi.json') else None; bufs, info = [], dict(kumi=KUMI, buhin=NA, slot=[BUHIN[n][6] for n in NA], lod=[], e=E); nb = 0
 for li, kb in enumerate((1., .27, .065)):
     V = []; IX = []; nv = 0; hani = {}
     for n in NA:

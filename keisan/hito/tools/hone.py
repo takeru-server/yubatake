@@ -9,7 +9,7 @@ HYO = [  # こちらの名前, 親, 一般的な人型の名前, 別の呼び方
     ('momoL', 'kosi', 'LeftUpperLeg', 'thigh_l'), ('suneL', 'momoL', 'LeftLowerLeg', 'calf_l'), ('asiL', 'suneL', 'LeftFoot', 'foot_l'), ('tumaL', 'asiL', 'LeftToes', 'ball_l'),
     ('momoR', 'kosi', 'RightUpperLeg', 'thigh_r'), ('suneR', 'momoR', 'RightLowerLeg', 'calf_r'), ('asiR', 'suneR', 'RightFoot', 'foot_r'), ('tumaR', 'asiR', 'RightToes', 'ball_r')]
 HONE = [h[0] for h in HYO]; I = {k: i for i, k in enumerate(HONE)}; OYA = [-1 if h[1] is None else I[h[1]] for h in HYO]; IPPAN = {h[2]: h[0] for h in HYO}
-_u = np.array([np.sin(.61), -np.cos(.61), 0]); _k = np.array([.172, 1.392, -.012]); _h = _k + _u * .275; _t = _h + _u * .245
+_A = .37; _u = np.array([np.sin(_A), -np.cos(_A), 0]); _k = np.array([.172, 1.392, -.012]); _h = _k + _u * .275; _t = _h + _u * .245
 KANSETU = {'kosi': (0, .93, 0), 'hara': (0, 1.04, -.005), 'mune': (0, 1.20, -.012), 'kubi': (0, 1.432, -.022), 'atama': (0, 1.505, -.004), 'kataL': (.03, 1.40, -.008), 'udeL': _k, 'hijiL': _h, 'teL': _t,
            'momoL': (.088, .90, 0), 'suneL': (.093, .485, .004), 'asiL': (.095, .085, -.022), 'tumaL': (.10, .022, .098)}
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hone_iti.json')
