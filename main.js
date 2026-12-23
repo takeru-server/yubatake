@@ -16,7 +16,7 @@ import { TAKI, buildTaki } from './taki.js'; import { OCHI, WAKU, IRO, buildOchi
 import { daitoPhoto } from './daito.js';
 import { hiraPhoto } from './hira.js';
 import { kuroPhoto } from './kuro.js';
-import { asphalt } from './michi.js'; import { sebunKabe } from './sebun.js'; import { MICHI2, buildMichi2, michi2Kabe } from './michi2.js';
+import { asphalt } from './michi.js'; import { sebunKabe } from './sebun.js'; import { MICHI2, buildMichi2, michi2Kabe } from './michi2.js'; import { buildSebunmichi } from './sebunmichi.js';
 const Q = new URLSearchParams(location.search), V3 = THREE.Vector3, C = THREE.Color, F32 = THREE.Float32BufferAttribute;
 const S = await (await saki('./assets/scene.json')).json(), way = S.way;
 let night = Q.get('t') === 'night', toki = night ? 1 : Q.get('t') === 'asa' ? 2 : 0;   // 時間：0=昼すぎ 1=夜 2=朝
@@ -581,6 +581,7 @@ for (const b of S.bld) { if (shops?.replaces.includes(b.id) || town && TOWN.has(
   const h = new THREE.PlaneGeometry(700, 60, 220, 1), p = h.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, -14 + 62 * fbm(p.getX(i) * .010 + 4, 1, 1, 5) + 1.5 * vn(p.getX(i) * .9, 0, 0)); const q = new THREE.Mesh(h, new THREE.MeshBasicMaterial({ color: '#fff' })); q.position.set(0, 18, -190); scene.add(q); scene.userData.hill = q; }
 if (GOJU) await buildGoju({ scene, U });   // 光泉寺の五重塔
 for (const m of batches.keys()) if (!mae.has(m)) tatemono.add(m); for (const m of shopM) tatemono.add(m);
+if (town) buildSebunmichi({ scene, H, U, hikari, karui: window.KARUI });   // セブンの坂の路面と標識
 if (town && MICHI2) buildMichi2({ scene, put, H, ground, U, woodMat, kiM: KI && kiMat('hai', [1.25, 1.22, 1.14], { r: .92 }), wallM, hikari, pave: mPave, saku: SAKU.concat(way['912422980'].slice(1)), karui: window.KARUI });   // 建物の汚れをかける相手には入れない
 flush();
 performance.mark('sora0'); const sora = Q.get('sora') === '0' ? null : await loadSora().catch(() => null); performance.mark('sora1'); if (sora) { const ky = scene.userData.ky = kyotsu({ scene, U, H, sora, tatemono }); yogore({ scene, U, ky, tatemono }); } performance.mark('sora2');

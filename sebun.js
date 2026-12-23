@@ -227,8 +227,16 @@ function gute(F, o) {
   owari();
 }
 
+/** 坂の路面と標識（sebunmichi.js）、湯元館の雪止め。?sebun=old で無くなる */
+export const SEBUN2 = typeof location === 'undefined' || new URLSearchParams(location.search).get('sebun') !== 'old';
+// 湯元館の左の軒先に並ぶ、黒い鉄の雪止め。坂の下から見ると、端が重なってはしごのように見える（ストリートビュー2地点で確認）。間隔0.5m・張り出し0.35m・高さ0.3mは推定
+function yukidome(o) {
+  const D = gu(o.frame([-.34, 56.2], [-5.65, 51.31]), o), { sS, bou, owari } = D, s = 2.27, t = 1.92, y = 9.6;
+  for (let i = 0; i < 30; i++) { const d = .35 - i * .5; bou(sS, ':kuro', [s + .3, y + .27, d], [t, y + .16, d], .045); bou(sS, ':kuro', [t, y + .04, d], [t, y + .34, d], .05, .02); }
+  bou(sS, ':kuro', [t, y + .18, .4], [t, y + .18, -14.2], .03, .05); owari();
+}
 /** 店並みを作る。f=セブンの滝側の壁の枠（town.js）、nisshin=日新館の低い棟の枠 */
-export function buildSebun(o, f) { tamago(f, o); const S = o.frame([15.3, 30.98], [15.2, 34.93]), A = o.frame([15.15, 35.1], [17.42, 40.44]), D = [26, 35.05], C = [25.9, 40.1]; shizuka(S, o, [[26, 31.2], D]); azuma(A, o, [D, C]); shige(o); }
+export function buildSebun(o, f) { tamago(f, o); const S = o.frame([15.3, 30.98], [15.2, 34.93]), A = o.frame([15.15, 35.1], [17.42, 40.44]), D = [26, 35.05], C = [25.9, 40.1]; shizuka(S, o, [[26, 31.2], D]); azuma(A, o, [D, C]); shige(o); if (SEBUN2) yukidome(o); }
 export const buildGute = (o, f) => gute(f, o);
 /** 歩く人がぶつかる物（main.js が sanpo.js に渡す）。p=線、w=厚みの半分。建物の地図の輪郭より前に出ている所と、外に立つ物 */
 export const sebunKabe = () => [
