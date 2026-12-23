@@ -2,19 +2,19 @@
 湯といっしょに落ちる目線の計算（keisan_ochi.py）は、流れの向き x の1点が「落ち始めてからの時間 = (x-x0)/V0」にあたる。時間ごとのコマから粒を拾い、放物線の上に並べる"""
 import sys, os, json, math, numpy as np, bpy
 from mathutils import Matrix
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import kamera as KA
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import kamera as KA, susumi as SU
 W, OUT, KK = sys.argv[1:4]; ARG = dict(a.split('=', 1) for a in sys.argv[4:]); g_ = lambda k, d: type(d)(ARG.get(k, d)); X0 = g_('x0', -1.30); SEED = g_('hon', 0); BAI = g_('bai', 3)
 V0, FPS, POOL = 5.334, 50, .55; A, B, d, s, u, L = KA.A, KA.B, KA.d, KA.s, KA.u, KA.L; G = np.array([0, -9.8, 0.]); jv = d * V0; TJ = (jv[1] + math.sqrt(jv[1]**2 + 19.6 * (B[1] - POOL))) / 9.8; r_ = np.random.default_rng(5)
 def kumi():      # 粒：位置・速さ・落ち始めからの時間
     P, V, T = [], [], []
     for k in range(17):
-        f = np.load(f'{W}/p{SEED}_{k:02d}.npz'); x = f['X'].astype('f4') / 65535 * 5 - 2.5; v = f['V'].astype('f4'); t = (x[:, 0] - X0) / V0; q = (t >= (k - .5) / FPS) & (t < (k + .5) / FPS) & (t >= 0); x, v, t = x[q], v[q], t[q]; dt = t - k / FPS; P.append(x + v * dt[:, None]); V.append(v); T.append(t)
+        f = np.load(f'{W}/p{SEED}_{k:02d}.npz'); x = f['X'].astype('f4') / 65535 * 5 - 2.5; v = f['V'].astype('f4'); t = (x[:, 0] - X0) * SU.NOBI / V0; ts = SU.toki(t); q = (ts >= (k - .5) / FPS) & (ts < (k + .5) / FPS) & (t >= 0) & (t < .36); x, v, t, ts = x[q], v[q], t[q], ts[q]; x = x + v * (ts - k / FPS)[:, None].astype('f4'); v = v * SU.hayasa(t)[:, None].astype('f4'); x[:, 0] *= SU.NOBI; v[:, 0] *= SU.NOBI; P.append(x); V.append(v); T.append(t)
     return map(np.concatenate, (P, V, T))
 def sekai(x, v, t):      # 湯の目線 → 世界
     t = t[:, None]; return B + jv * t + G * t * t / 2 + s * x[:, 1:2] + u * x[:, 2:3], jv + G * t + d * v[:, :1] + s * v[:, 1:2] + u * v[:, 2:3]
 def mabara(x, h=.012):      # まわりの粒の数（1cmのマスの27近傍）。少ない所＝縁・ちぎれた所
     from scipy.ndimage import uniform_filter; i = np.floor((x - x.min(0)) / h).astype(int) + 1; n = i.max(0) + 2; D = np.zeros(n, 'f4'); np.add.at(D, tuple(i.T), 1); D = uniform_filter(D, 3) * 27; return D[tuple(i.T)]
-x, v, t = kumi(); m = mabara(x); M0 = np.percentile(m, 80); m = m / M0; R = np.full(len(x), g_('tubu', .0026), 'f4'); print('粒', len(x), '縁の粒', (m < .45).mean().round(3), flush=True)
+x, v, t = kumi(); m = mabara(x); M0 = np.percentile(m, 80); m = m / M0; R = np.full(len(x), g_('tubu', .0030), 'f4'); print('粒', len(x), '縁の粒', (m < .45).mean().round(3), flush=True)
 x = x + r_.normal(size=x.shape).astype('f4') * .0012      # はじめに並べた粒の規則正しい並びを消す
 def ito(x, v, t, m, wari, n, sg, r0, soto):      # 計算で追えない細かい糸と粒：縁の粒から外へ伸びた糸が、表面の張りで玉に切れたもの。1本＝n 個の玉
     e = np.abs(x[:, 1]) / .42; q = np.flatnonzero((m < .55) & (r_.random(len(x)) < wari * np.clip(t / .10, .15, 1) * np.where(e > .85, 2.5, .6))); k = len(q); w = r_.normal(size=(k, 3)) * (1.5, 1, 1) * sg * r_.lognormal(0, .45, (k, 1)); w[:, 1] += np.sign(x[q, 1]) * soto * np.abs(r_.normal(size=k)) * (e[q] > .85); a = t[q] * r_.uniform(.1, .7, k)
@@ -22,9 +22,9 @@ def ito(x, v, t, m, wari, n, sg, r0, soto):      # 計算で追えない細か�
 SI = g_('ito', 1.) * 3e5 / max((m < .55).sum(), 1); S_ = [ito(x, v, t, m, .14 * SI, 10, .20, .0018, .36), ito(x, v, t, m, .04 * SI, 3, .55, .0019, .4)]
 x, v, t, R = (np.concatenate([a, *[q[i] for q in S_]]) for i, a in enumerate((x, v, t, R))); p, vv = sekai(x, v, t); print('全部の粒', len(p), flush=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; Z = lambda q: np.stack([q[..., 0], -q[..., 2], q[..., 1]], -1)
-def maru(n, p, vv, R, col, mat):      # 粒の雲（球）。色は粒ごと
+def maru(n, p, vv, R, col, mat, chiru=None):      # 粒の雲（球）。色は粒ごと
     me = bpy.data.meshes.new(n); me.vertices.add(len(p)); me.vertices.foreach_set('co', Z(p).astype('f4').ravel())
-    for k, ty, a in (('r_', 'FLOAT', R), ('velocity', 'FLOAT_VECTOR', Z(vv)), ('iro', 'FLOAT_VECTOR', col)): b = me.attributes.new(k, ty, 'POINT'); b.data.foreach_set('value' if ty == 'FLOAT' else 'vector', np.asarray(a, 'f4').ravel())
+    for k, ty, a in (('r_', 'FLOAT', R), ('velocity', 'FLOAT_VECTOR', Z(vv)), ('iro', 'FLOAT_VECTOR', col), ('chiru', 'FLOAT_VECTOR', col * (g_('uchi', .022) if chiru is None else chiru))): b = me.attributes.new(k, ty, 'POINT'); b.data.foreach_set('value' if ty == 'FLOAT' else 'vector', np.asarray(a, 'f4').ravel())
     o = bpy.data.objects.new(n, me); sc.collection.objects.link(o); ng = bpy.data.node_groups.new(n, 'GeometryNodeTree'); ng.interface.new_socket('g', in_out='INPUT', socket_type='NodeSocketGeometry'); ng.interface.new_socket('g', in_out='OUTPUT', socket_type='NodeSocketGeometry'); N = ng.nodes.new; i, e, q, a, sm = N('NodeGroupInput'), N('NodeGroupOutput'), N('GeometryNodeMeshToPoints'), N('GeometryNodeInputNamedAttribute'), N('GeometryNodeSetMaterial'); a.data_type = 'FLOAT'; a.inputs[0].default_value = 'r_'; sm.inputs['Material'].default_value = mat; l = ng.links.new; l(i.outputs[0], q.inputs[0]); l(a.outputs[0], q.inputs['Radius']); l(q.outputs[0], sm.inputs[0]); l(sm.outputs[0], e.inputs[0]); o.modifiers.new('g', 'NODES').node_group = ng; return o
 def mat(n, c=None, rough=1., f=None):
     m_ = bpy.data.materials.new(n); m_.use_nodes = True; T = m_.node_tree; b = T.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough
@@ -32,8 +32,8 @@ def mat(n, c=None, rough=1., f=None):
     if f: f(T, b)
     return m_
 def yu(T, b):      # 湯の粒：白く散らす＋少し裏へ抜ける＋つや
-    a = T.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'iro'; T.links.new(a.outputs['Vector'], b.inputs['Base Color']); b.inputs['Specular IOR Level'].default_value = g_('tuya', .5); b.inputs['Roughness'].default_value = .25; tr = T.nodes.new('ShaderNodeBsdfTranslucent'); T.links.new(a.outputs['Vector'], tr.inputs[0]); mx = T.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = g_('nuke', .35); T.links.new(b.outputs[0], mx.inputs[1]); T.links.new(tr.outputs[0], mx.inputs[2]); T.links.new(mx.outputs[0], T.nodes['Material Output'].inputs[0])
-k = np.clip(t / .05, 0, 1)[:, None]**.7; col = np.array(eval(g_('c0', '(.36,.53,.48)'))) * (1 - k) + np.array(eval(g_('c1', '(.54,.64,.70)'))) * k; maru('yu', p, vv, R, col, mat('yu', f=yu))
+    a = T.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'iro'; T.links.new(a.outputs['Vector'], b.inputs['Base Color']); b.inputs['Specular IOR Level'].default_value = g_('tuya', .5); b.inputs['Roughness'].default_value = .25; tr = T.nodes.new('ShaderNodeBsdfTranslucent'); T.links.new(a.outputs['Vector'], tr.inputs[0]); mx = T.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = g_('nuke', .45); T.links.new(b.outputs[0], mx.inputs[1]); T.links.new(tr.outputs[0], mx.inputs[2]); e_ = T.nodes.new('ShaderNodeEmission'); a2 = T.nodes.new('ShaderNodeAttribute'); a2.attribute_name = 'chiru'; T.links.new(a2.outputs['Vector'], e_.inputs[0]); ad = T.nodes.new('ShaderNodeAddShader'); T.links.new(mx.outputs[0], ad.inputs[0]); T.links.new(e_.outputs[0], ad.inputs[1]); T.links.new(ad.outputs[0], T.nodes['Material Output'].inputs[0])      # chiru＝湯の中で何度も散って、陰の面や薄い縁から出てくる光の分（球の粒だけでは足りないので足す。推定）
+k = np.clip(t / .06 + r_.normal(size=len(t)) * .15, 0, 1)[:, None]; k = k * k * (3 - 2 * k); col = np.array(eval(g_('c0', '(.58,.70,.70)'))) * (1 - k) + np.array(eval(g_('c1', '(.64,.72,.77)'))) * k; e = np.clip((np.abs(x[:, 1]) - .32) / .11, 0, 1); maru('yu', p, vv, R, col, mat('yu', f=yu), np.array([.80, .92, 1.]) * (g_('uchi', .022) * (.5 + .5 * k) + g_('fuchi', .035) * (e * e)[:, None]))
 # 樋（main.js の寸法）と、まわりの岩（位置は大まか。光をさえぎるため）
 def hako(n, c, e, h, m_):      # 中心 c、軸ごとの半分の長さ e（行＝s,u,d の向き）
     v_ = [c + s * e[0] * i + u * e[1] * j + d * e[2] * k_ for i in (-1, 1) for j in (-1, 1) for k_ in (-1, 1)]; me = bpy.data.meshes.new(n); me.from_pydata(Z(np.array(v_)).tolist(), [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); me.materials.append(m_); o = bpy.data.objects.new(n, me); sc.collection.objects.link(o); return o
@@ -41,7 +41,7 @@ def mokume(T, b):
     c = T.nodes.new('ShaderNodeTexCoord'); mp = T.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (9, 1.2, 9); n = T.nodes.new('ShaderNodeTexNoise'); n.inputs['Detail'].default_value = 8; rp = T.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].color = (.05, .03, .022, 1); rp.color_ramp.elements[1].color = (.30, .16, .09, 1); rp.color_ramp.elements[0].position = .35; rp.color_ramp.elements[1].position = .65; l = T.links.new; l(c.outputs['Object'], mp.inputs[0]); l(mp.outputs[0], n.inputs[0]); l(n.outputs[0], rp.inputs[0]); l(rp.outputs[0], b.inputs[0])
 mk = mat('ki', f=mokume); M_ = (A + B) / 2 + d * .05
 for sg in (-1, 1): hako('ita', M_ + s * sg * .485 + u * .06, (.055, .30, L / 2 + .05), 0, mk)
-hako('soko', M_ - u * .1, (.51, .04, L / 2), 0, mk); hako('yu0', A + d * (L / 2 + .005) + u * 0, (.425, .033, L / 2 + .005), 0, mat('yu0', (.40, .56, .50), .25))
+hako('soko', M_ - u * .1, (.51, .04, L / 2), 0, mk); hako('yu0', A + d * (L / 2 + .005) + u * 0, (.425, .033, L / 2 + .005), 0, mat('yu0', (.60, .72, .69), .5))
 def iwa(T, b):
     c = T.nodes.new('ShaderNodeTexCoord'); n = T.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 3; n.inputs['Detail'].default_value = 12; n.inputs['Roughness'].default_value = .7; rp = T.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].color = (.03, .042, .036, 1); rp.color_ramp.elements[1].color = (.24, .25, .21, 1) if KK == '13' else (.10, .10, .085, 1); rp.color_ramp.elements[0].position = .35; rp.color_ramp.elements[1].position = .72; l = T.links.new; l(c.outputs['Object'], n.inputs[0]); l(n.outputs[0], rp.inputs[0]); l(rp.outputs[0], b.inputs[0])
 def oka():      # 崖：樋の下へ続く斜面。でこぼこ
@@ -82,4 +82,4 @@ hi = np.array([-math.sin(math.radians(182)) * math.cos(math.radians(22)), math.s
 # カメラ：写真の画素と同じ
 q = json.load(open(HERE + '/kamera.json'))[KK]; R_ = KA.R(*q[3:6]); c = bpy.data.cameras.new('c'); o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); sc.camera = o; ax = np.stack([Z(R_[0]), Z(R_[1]), Z(-R_[2])], 1); m4 = np.eye(4); m4[:3, :3] = ax; m4[:3, 3] = Z(np.array(q[:3])); o.matrix_world = Matrix(m4.tolist()); c.sensor_width = 36; c.lens = q[6] / 2400 * 36; c.clip_start = .1
 WAKU = {'13': (60, 820, 460, 1220), '15': (400, 540, 800, 790)}[KK]; r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = int(2400 * BAI), int(1350 * BAI); r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = WAKU[0] / 2400, WAKU[2] / 2400, 1 - WAKU[3] / 1350, 1 - WAKU[1] / 1350
-sc.cycles.samples = g_('n', 48); sc.cycles.use_denoising = False; sc.cycles.max_bounces = 10; sc.cycles.diffuse_bounces = 8; sc.cycles.volume_bounces = 2; sc.cycles.volume_step_rate = 2; r.threads_mode = 'FIXED'; r.threads = g_('th', 4); sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = g_('ro', 0.); r.fps = 60; r.use_motion_blur = g_('bure', 0.) > 0; r.motion_blur_shutter = max(g_('bure', 0.) * 60, .001); r.filepath = os.path.abspath(OUT); r.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True); print('描いた', flush=True); os._exit(0)
+sc.cycles.samples = g_('n', 48); sc.cycles.use_denoising = False; sc.cycles.max_bounces = 24; sc.cycles.diffuse_bounces = 20; sc.cycles.transmission_bounces = 20; sc.cycles.volume_bounces = 2; sc.cycles.volume_step_rate = 2; r.threads_mode = 'FIXED'; r.threads = g_('th', 4); sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = g_('ro', 0.); r.fps = 60; r.use_motion_blur = g_('bure', 0.) > 0; r.motion_blur_shutter = max(g_('bure', 0.) * 60, .001); r.filepath = os.path.abspath(OUT); r.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True); print('描いた', flush=True); os._exit(0)

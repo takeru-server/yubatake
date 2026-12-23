@@ -5,7 +5,7 @@ from scipy.ndimage import gaussian_filter as gf, map_coordinates as mc, median_f
 A0, A1, B0, B1, Y0, Y1 = -1.10, 4.05, -1.25, 2.85, -.60, .90; LO, SP = np.array([A0, B0, Y0]) - .1, 5.4; C = .025; NA, NB = round((A1 - A0) / C), round((B1 - B0) / C); FPS = 24
 yomu = lambda f, k: f[k] / 65535 * SP + LO
 def mizu(f):      # 落ちてくる湯と、飛んでいる粒を除いた湯面：各マスで上から数えて0.8マス分たまった高さ。粒の無い所（岩）は隣で埋める
-    x, v = yomu(f, 'FLIP'), f['FLIP_v'].astype('f4'); jet = (x[:, 0] < .20) & (x[:, 2] > -1.27 * (x[:, 0] - .10)) & (v[:, 2] < -2) ; x, v = x[~jet], v[~jet]; i = np.floor((x[:, 0] - A0) / C).astype(int); j = np.floor((x[:, 1] - B0) / C).astype(int); o = (i >= 0) & (i < NA) & (j >= 0) & (j < NB); x, v, q = x[o], v[o], (i * NB + j)[o]
+    x, v = yomu(f, 'FLIP'), f['FLIP_v'].astype('f4'); jet = ((x[:, 0] < .35) & (x[:, 2] > .03) & (v[:, 2] < -1.8)) | (x[:, 2] > .45); x, v = x[~jet], v[~jet]; i = np.floor((x[:, 0] - A0) / C).astype(int); j = np.floor((x[:, 1] - B0) / C).astype(int); o = (i >= 0) & (i < NA) & (j >= 0) & (j < NB); x, v, q = x[o], v[o], (i * NB + j)[o]
     s = np.lexsort((-x[:, 2], q)); q, x, v = q[s], x[s], v[s]; st = np.r_[0, np.flatnonzero(np.diff(q)) + 1]; n = np.diff(np.r_[st, len(q)]); rk = np.arange(len(q)) - np.repeat(st, n); H = np.full(NA * NB, np.nan); g = rk == np.minimum(5, np.repeat(n, n) - 1); H[q[g]] = x[g, 2]; g = rk < 10; w = np.bincount(q[g], minlength=NA * NB) + 1e-6; V = [np.bincount(q[g], v[g, a], NA * NB) / w for a in (0, 1)]
     H = H.reshape(NA, NB); bad = np.isnan(H); ix = edt(bad, return_distances=False, return_indices=True); H = H[tuple(ix)]; V = [a.reshape(NA, NB)[tuple(ix)] for a in V]; return gf(mf(H, 3), .6), gf(V[0], .8), gf(V[1], .8)
 def tubu(f, k): x = yomu(f, k) if k in f.files else np.zeros((0, 3)); return x
@@ -15,7 +15,7 @@ if __name__ == '__main__':
     W = sys.argv[1]; f0 = int(sys.argv[2]) if len(sys.argv) > 2 else 1; f1 = int(sys.argv[3]) if len(sys.argv) > 3 else 150; r = np.random.default_rng(1); P = np.zeros((0, 2)); L = np.zeros(0); SUB = 4
     yr = lambda a, p: mc(a, ((p[:, 0] - A0) / C - .5, (p[:, 1] - B0) / C - .5), order=1, mode='nearest')
     ks = range(max(f0, 40), f1 + 1); Um = Vm = 0
-    for k in range(f0, f1 + 1): os.path.exists(f'{W}/n{k:04d}.npz') or np.savez(f'{W}/n{k:04d}.npz', q=np.stack(mizu(np.load(f'{W}/t{k:04d}.npz'))).astype('f2'))
+    for k in range(f0, f1 + 1): np.savez(f'{W}/n{k:04d}.npz', q=np.stack(mizu(np.load(f'{W}/t{k:04d}.npz'))).astype('f2'))
     Um, Vm = [gf(np.mean([np.load(f'{W}/n{k:04d}.npz')['q'][c].astype('f4') for k in ks], 0), 3) for c in (1, 2)]; g_ = np.meshgrid(A0 + (np.arange(NA) + .5) * C, B0 + (np.arange(NB) + .5) * C, indexing='ij'); Ud, Vd = heikin(*g_); KY = 1 + .8 * np.clip((g_[0] - .8) / 1.5, 0, 1)
     for k in range(f0, f1 + 1):
         f = np.load(f'{W}/t{k:04d}.npz'); H, U, V = np.load(f'{W}/n{k:04d}.npz')['q'].astype('f4'); lim = lambda a: np.clip(a, -1.3, 1.3); U, V = lim((U - Um) * KY) + Ud, lim((V - Vm) * KY) + Vd; S = np.concatenate([tubu(f, 'BUBBLE'), tubu(f, 'FOAM')]); S = S[(S[:, 0] < 1.25) & (S[:, 0] > -.55) & (np.abs(S[:, 1]) < 1.0)]; n = min(len(S), 9000)      # 生まれるのは着水のまわりだけ
