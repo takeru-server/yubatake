@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { hotelKit } from './hotel.js';
 import { photoKit, HIRA } from './photo.js';
 import { kit } from './kanban.js';
+import { V55 } from './yado55.js';
 import { hiraMise } from './misesaki2.js';
 export const hiraPhoto = photoKit(HIRA);
 export function buildHira({ frame, block, put, prism, U, H, road, wallM, K }) {
@@ -52,7 +53,9 @@ export function buildHira({ frame, block, put, prism, U, H, road, wallM, K }) {
     for (let s = s0 + .9; s < s1 - .7; s += .16) { const h = 22.05 - Math.abs(s - c) * .31; if (h > 20.85) block(f, s, s + .07, 20.85, h, D, D + .05, wood); }
     for (const [a, b] of [[-.1, 2.2], [5.9, 8.25]]) { win(a, b, 18.85, 20.1, D + .1, 2, 1); block(f, a - .1, b + .1, 18.2, 18.28, D, D + .45, wood); for (const y of [18.42, 18.58, 18.74]) block(f, a - .1, b + .1, y, y + .04, D + .38, D + .42, wood); win(a, a + .9, 15.9, 17.0, D + .1, 1, 1); }
     win(5.75, 7.1, 22.4, 23.5, T1 + .02, 1, 1);
-    const R = (d0, d1, y0, y1) => { const s = s1 + .02; push(f, dark, [[s, y0, d0], [s, y0, d1], [s, y1, d1], [s, y1, d0]], U4); for (const [a, b, y, z] of [[d1 - .05, d0 + .05, y0 - .05, y0 + .03], [d1 - .05, d0 + .05, y1 - .03, y1 + .05], [d1 - .05, d1 + .03, y0, y1], [d0 - .03, d0 + .05, y0, y1], [(d0 + d1) / 2 - .03, (d0 + d1) / 2 + .03, y0, y1]]) block(f, s1, s1 + .06, y, z, a, b, wood); };
+    // v55：南の窓はガラスと白いカーテン（写真 1130-10・1130-12）。kind 0＝全部カーテン、2＝左半分だけ、3＝開いている。夜は今までどおり消えたまま
+    const fm = frame(xz(s1 + .025, 0), xz(s1 + .025, -30)), minami = (d0, d1, y0, y1) => { const a = -d0, b = -d1, n = b - a > 1 ? 2 : 1, k = b - a < 1 ? [3] : y0 === 22.75 ? [2, 3] : y0 === 19.1 && d0 === -18.05 ? [3, 3] : [0, 0]; for (let i = 0; i < n; i++) pane(fm, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, y0, y1, 0, k[i], false); };
+    const R = (d0, d1, y0, y1) => { const s = s1 + .02; if (V55) minami(d0, d1, y0, y1); else push(f, dark, [[s, y0, d0], [s, y0, d1], [s, y1, d1], [s, y1, d0]], U4); for (const [a, b, y, z] of [[d1 - .05, d0 + .05, y0 - .05, y0 + .03], [d1 - .05, d0 + .05, y1 - .03, y1 + .05], [d1 - .05, d1 + .03, y0, y1], [d0 - .03, d0 + .05, y0, y1], [(d0 + d1) / 2 - .03, (d0 + d1) / 2 + .03, y0, y1]]) block(f, s1, s1 + .06, y, z, a, b, wood); };
     R(-9.9, -11.9, 19.1, 20.1); R(-18.05, -19.5, 22.75, 23.65); R(-20.7, -21.1, 23.0, 23.75); R(-18.05, -19.55, 19.1, 20.0); R(-22.4, -22.8, 19.0, 19.7); R(-24.1, -26, 18.7, 20.15); block(f, s1, s1 + .4, 18.3, 18.65, -26.1, -24, wood); for (const d of [-9.9, -14, -18.05, -24.1]) for (const y of [15.6, 12.6]) R(d, d - 1.6, y, y + 1.1);
     for (const d of [-9.5, -13.5, -18.5, -23.5]) for (const y of [10.5, 13.6, 16.8]) push(f, dark, [[s0 - .02 + (d < T1 ? 1 : 0), y, d - .5], [s0 - .02 + (d < T1 ? 1 : 0), y, d + .5], [s0 - .02 + (d < T1 ? 1 : 0), y + 1.1, d + .5], [s0 - .02 + (d < T1 ? 1 : 0), y + 1.1, d - .5]], U4);
     const q = new THREE.CylinderGeometry(.05, .05, 16, 8, 1, true); q.translate(...f.p(s0 + .1, 12.6, D + .08)); put(q, greyG ?? board); }

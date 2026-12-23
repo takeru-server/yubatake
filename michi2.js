@@ -2,6 +2,7 @@
 // 位置の根拠：【計算】＝写真2枚の向きが交わる所、または写真と地図から出した値　【推定】＝大きさや並びを目分量で決めた値。くわしい一覧は 担当の進み_1223.md
 import * as THREE from 'three';
 import { daiHaba } from './ichiba.js';
+import { V52, yuka52, buildYuka52, v52Kabe } from './yuka52.js';
 const Q = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
 export const MICHI2 = Q.get('michi2') !== 'old';
 const F32 = THREE.Float32BufferAttribute, len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -12,7 +13,7 @@ const kizamu = (L, st) => { const R = [[...L[0], 0]]; let s = 0; for (let i = 1;
 // ---- 場所と大きさ ----
 const HEN = [[-19.13, 2.9], [-17.28, -6.8], [-11.97, -35.65], [-11.29, -37.83]];                    // 西の歩道の縁（地図の線）
 // 白線：歩道の縁から車道側へ約1m【計算】。平の家の前の実物が約1.0m外、写真 1128-08 で月乃井の前に見える線も x≒-14（縁から約1m）。両端は、平の家の前の実物と同じように歩道側へ曲げた【推定】
-const SEN = [[-17.0, -6.95], [-17.72, -7.35], [-18.05, -8.1], [-12.97, -35.7], [-12.35, -37.6], [-11.55, -38.0]];
+const SEN = V52 ? [[-19.16, 7.75], [-19.2, 7.0], [-19.46, 5], [-19.66, 2.4], [-19.6, -.4], [-19.26, -3], [-18.7, -5.8], [-17.9, -8.9], [-12.97, -35.7], [-12.35, -37.6], [-11.55, -38.0]] : [[-17.0, -6.95], [-17.72, -7.35], [-18.05, -8.1], [-12.97, -35.7], [-12.35, -37.6], [-11.55, -38.0]];
 // 店と車道の境：灰色の細い石の帯。写真 1128-08 で、うまいもの処の前に見える。幅と店からの距離は【推定】、段の高さは確かめられないので付けない
 const SAKAI = [[-21.3, -9.3], [-19.75, -16.4], [-18.55, -23.1], [-17.3, -31.0], [-16.9, -35.0], [-15.6, -40.5]];
 // 木の杭（点検台帳121）は足さない：写真 1128-08 と 1130-12 では、杭を約2.1mおきに続けた場所に、杭が写っていない。今ある杭は平の家の前の6本（michi.js）だけ
@@ -33,18 +34,23 @@ export const HYOSHIKI = [
   { c: [26.5, -1.3], y: 3.35, ita: [['ippo', [-.675, -.738], .72, .38, 0], ['jiten', [-.675, -.738], .46, .23, .32]] }];                                // 西の河原通りの一方通行【1方向＋推定】
 const ROMA = { c: [-13.19, 15.06], y: 3.23, n: [.995, -.095], u: [.095, .995] };   // ロマンティック街道の案内標識【計算：1130-11 と 1130-12 の交わる所。2枚の高さの差は約0.2m】。u=写真で左の腕の向き
 // 丸いふた2つ（大東舘_実物メモ 5節の計算。茶色で放射の模様）と、滝下通りの奥へ続く縦の溝ぶた（始まりは計算、奥の向きと長さは道の線に沿わせた推定）
-const MARUF = [[-8.5, 43.95, .18], [-3.4, 47.6, .14]], OKU = [[-2.45, 55.85], [-3.0, 59.3], [-5.0, 64.0]];
+const MARUF = [[-8.5, 43.95, .18], [-3.4, 47.6, .14]], OKU = V52 ? null : [[-2.45, 55.85], [-3.0, 59.3], [-5.0, 64.0]];   // OKU は実物に無い（ストリートビュー2026年10月。台帳114）ので、?v52=old のときだけ描く
+// 白線の内側に石を足す範囲：LINE=白線（z>7.4 は hyouji.webp の線を読んだ値）、HEN3=今の石畳の端（形から測った値）
+const LINE = [[-14.68, 23.0], [-16.5, 18], [-17.14, 16], [-17.83, 14], [-18.46, 12], [-18.89, 10], [-19.12, 8], ...SEN.slice(1, 9), [-12.0, -37.75]], HEN3 = [[-13.77, 23], [-14.82, 20], [-16.18, 16], [-17.44, 12], [-18.71, 8], [-18.96, 6], [-19.14, 4], [-18.93, 2], [-17.28, -6.8], ...HEN.slice(2)];
 const MIZO_W = .30, MIZO_D = .37;   // 溝ぶたの幅と、柵の線からの距離【推定】
 
 /** 歩く人がぶつかる物。main.js の __app.sanpo.kabe に足す。溝ぶた・白線・ふたは入れない */
-export const michi2Kabe = () => !MICHI2 ? [] : [...HYOSHIKI.map(h => ({ p: [h.c, h.c], w: .05 })), { p: [ROMA.c, ROMA.c], w: .07 },
+export const michi2Kabe = () => !MICHI2 ? [] : [...v52Kabe(), ...HYOSHIKI.map(h => ({ p: [h.c, h.c], w: .05 })), { p: [ROMA.c, ROMA.c], w: .07 },
   ...DAI.map(({ c: [x, z], a, L, W }) => { const u = Math.sin(a), v = Math.cos(a), q = L - .5 * W; return { p: [[x - u * q, z - v * q], [x + u * q, z + v * q]], w: .6 * W }; })];
 
 export function buildMichi2({ scene, put, H, ground, U, woodMat, kiM, wallM, hikari, pave, saku, karui }) {
   if (!MICHI2) return;
+  yuka52(pave, U); buildYuka52({ scene, ground, U, hikari });   // 歩道と滝の前の床の模様、黒い杭、木の水盤
   const yL = scene.userData.yLow, T4 = THREE.Matrix4, plain = (c, r, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
   // 地面に沿う面：描いている地面の三角形より必ず up だけ上に置く。角が沈まないよう、まわり4点の高い方を使う
   const yUe = (x, z, up) => Math.max(yL(x, z), yL(x - .06, z), yL(x + .06, z), yL(x, z - .06), yL(x, z + .06)) + up;
+  // 平の家の前（z>0.5）は、店の前の道のアスファルトの面（H の約3.4cm上）が重なるので、それより上に出す
+  const nori = (x, z, y, up) => V52 && z > .5 && z < 24 && x < -13 ? Math.max(y, H(x, z) + up * Math.min(1, (z - .5) / 2.5)) : y;
   const katachi = () => { const P = [], N = [], T = [], I = [], X = {}; return { P, N, T, I, X, ten(x, y, z, u, v, n = [0, 1, 0]) { P.push(x, y, z); N.push(...n); T.push(u, v); return P.length / 3 - 1; }, men(a, b, c, d) { const p = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], [A, B, C] = [p(a), p(b), p(c)], e = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], f = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], k = (e[1] * f[2] - e[2] * f[1]) * N[a * 3] + (e[2] * f[0] - e[0] * f[2]) * N[a * 3 + 1] + (e[0] * f[1] - e[1] * f[0]) * N[a * 3 + 2]; k > 0 ? I.push(a, b, c, a, c, d) : I.push(a, c, b, a, d, c); },
     deki(...at) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('normal', new F32(N, 3)); g.setAttribute('uv', new F32(T, 2)); for (const [k, s] of at) g.setAttribute(k, new F32(X[k], s)); g.setIndex(I); return g; } }; };
   const st = karui ? .4 : .25;
@@ -52,7 +58,7 @@ export function buildMichi2({ scene, put, H, ground, U, woodMat, kiM, wallM, hik
   // ---- 溝ぶた：1枚の帯。格子のすき間と板の厚みは、見る向きから計算して描く（形は作らない）。遠くでは平均の色になり、ちらつかない ----
   { const g = katachi(), mizo = (L, w) => { const A = kizamu(zurasu(L, -w / 2), st), n = A.length, L2 = zurasu(L, 0), B = []; { const M = kizamu(L2, st); const C = zurasu(M.map(p => [p[0], p[1]]), -w / 2), D = zurasu(M.map(p => [p[0], p[1]]), w / 2); M.forEach((p, i) => { const q = M[Math.min(M.length - 1, i + 1)], r = M[Math.max(0, i - 1)], l = len(r, q), u = [(q[0] - r[0]) / l, (q[1] - r[1]) / l]; B.push([C[i], D[i], p[2], u]); }); }
       let m = null; for (const [c, d, s, u] of B) { const yM = (x, z) => Math.max(yUe(x, z, .016), yUe(x + .11, z, .016), yUe(x - .11, z, .016), yUe(x, z + .11, .016), yUe(x, z - .11, .016), H(x, z) + .014), yc = yM(...c), yd = yM(...d), nc = [u[1], 0, -u[0]], nd = [-u[1], 0, u[0]], k = [g.ten(c[0], yc, c[1], s, 0), g.ten(d[0], yd, d[1], s, w), g.ten(c[0], yc, c[1], s, 0, nc), g.ten(c[0], yc - .06, c[1], s, 0, nc), g.ten(d[0], yd, d[1], s, 0, nd), g.ten(d[0], yd - .06, d[1], s, 0, nd)]; for (let i = 0; i < 6; i++) (g.X.aU ??= []).push(u[0], u[1], w * (i < 2 ? 1 : -1)); if (m) for (const [a, b] of [[0, 1], [2, 3], [4, 5]]) g.men(m[a], m[b], k[b], k[a]); m = k; } };
-    mizo(zurasu(saku, MIZO_D), MIZO_W); mizo(OKU, .32);
+    mizo(zurasu(saku, MIZO_D), MIZO_W); if (OKU) mizo(OKU, .32);
     for (const [x, z, r] of MARUF) { const n = 20, c = g.ten(x, yUe(x, z, .012), z, 0, 0); (g.X.aU).push(1, 0, 9); for (let i = 0; i <= n; i++) { const a = i / n * 6.28319, X = Math.cos(a) * r, Z = Math.sin(a) * r; g.ten(x + X, yUe(x + X, z + Z, .012), z + Z, X / r, Z / r); g.X.aU.push(1, 0, 9); if (i) g.I.push(c, c + i + 1, c + i); } }
     const m = new THREE.MeshStandardMaterial({ roughness: .82, metalness: 0 }); m.onBeforeCompile = s => { s.uniforms.m2W = U.tW;
       s.vertexShader = 'attribute vec3 aU; varying vec2 gU; varying vec4 gD;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n gU=uv; { vec3 v=position-cameraPosition; gD=vec4(dot(v.xz,aU.xy),dot(v.xz,vec2(-aU.y,aU.x)),v.y,aU.z); }');
@@ -60,7 +66,7 @@ export function buildMichi2({ scene, put, H, ground, U, woodMat, kiM, wallM, hik
     m.customProgramCacheKey = () => 'michi2mizo'; const o = new THREE.Mesh(g.deki(['aU', 3]), hikari ? hikari(m, 'm2z') : m); o.name = 'michi2_mizo'; o.receiveShadow = true; scene.add(o); }
 
   // ---- 白線・横断歩道・止まれ：1つの形と1枚の小さな絵（字の型）。すり減りと汚れは計算で付ける ----
-  { const g = katachi(), obi = (L, w, k = 0, ds = st) => { const M = kizamu(L, ds), C = zurasu(M.map(p => [p[0], p[1]]), -w / 2), D = zurasu(M.map(p => [p[0], p[1]]), w / 2); let m = null; M.forEach((p, i) => { const q = [C[i], D[i]].map((c, j) => { g.X.aK ??= []; g.X.aK.push(k); return g.ten(c[0], yUe(...c, .014), c[1], .02 + .06 * j, .97); }); if (m) g.men(m[0], m[1], q[1], q[0]); m = q; }); };
+  { const g = katachi(), obi = (L, w, k = 0, ds = st) => { const M = kizamu(L, ds), C = zurasu(M.map(p => [p[0], p[1]]), -w / 2), D = zurasu(M.map(p => [p[0], p[1]]), w / 2); let m = null; M.forEach((p, i) => { const q = [C[i], D[i]].map((c, j) => { g.X.aK ??= []; g.X.aK.push(k); return g.ten(c[0], nori(...c, yUe(...c, .014), .056), c[1], .02 + .06 * j, .97); }); if (m) g.men(m[0], m[1], q[1], q[0]); m = q; }); };
     obi(SEN, .15); obi(SAKAI, .30, 1);
     { const { a, b, w, L } = ODAN, l = len(a, b), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], e = [-d[1], d[0]], n = Math.round((l + w) / (2 * w)); for (let i = 0; i < n; i++) { const t = (l - w) * i / (n - 1) + w / 2, c = [a[0] + d[0] * t, a[1] + d[1] * t]; obi([[c[0] - e[0] * L / 2, c[1] - e[1] * L / 2], [c[0] + e[0] * L / 2, c[1] + e[1] * L / 2]], w); } }
     { const { c, u, h, w, sen, sw } = TOMARE, e = [-u[1], u[0]], n = 12, m = 4; obi([[sen[0] - e[0] * sw / 2, sen[1] - e[1] * sw / 2], [sen[0] + e[0] * sw / 2, sen[1] + e[1] * sw / 2]], .35);
@@ -68,10 +74,10 @@ export function buildMichi2({ scene, put, H, ground, U, woodMat, kiM, wallM, hik
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; { const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 256, 512); c.fillStyle = '#fff'; c.fillRect(0, 0, 40, 40); c.textAlign = 'center'; c.textBaseline = 'middle'; [...'止まれ'].forEach((t, i) => { c.save(); c.translate(128, 41 + 153.6 * (i + .5)); c.scale(1, 1.18); c.font = '700 122px "Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif'; c.fillText(t, 0, 4); c.restore(); }); }
     const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ color: '#b9b8b2', roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, { m2W: U.tW, m2N: U.night, m2T: { value: t } }); s.vertexShader = 'attribute float aK; varying float gK; varying vec2 gU, gX;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n gU=uv; gK=aK; gX=position.xz;'); s.fragmentShader = 'varying float gK; varying vec2 gU, gX; uniform sampler2D m2W, m2T; uniform float m2N;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SEN_GLSL); };
-    m.customProgramCacheKey = () => 'michi2sen'; const o = new THREE.Mesh(g.deki(['aK', 1]), m); o.name = 'michi2_sen'; o.receiveShadow = true; o.renderOrder = 1; scene.add(o); }
+    m.customProgramCacheKey = () => 'michi2sen'; const o = new THREE.Mesh(g.deki(['aK', 1]), m); o.name = 'michi2_sen'; o.receiveShadow = true; o.renderOrder = V52 ? 1.6 : 1; scene.add(o); }
 
   // ---- 歩道の縁と白線の間（約1m）：今の歩道と同じ石畳を足す ----
-  if (pave) { const g = katachi(), A = kizamu(SEN.slice(2, 5), st), W = kizamu(HEN, .1), near = p => { let m = 1e9, r; for (const q of W) { const d = len(p, q); if (d < m) { m = d; r = q; } } return r; }; let m = null; for (const p of [[-17.35, -7.1], [-17.75, -7.4], ...A, [-12.0, -37.75]]) { const q0 = near(p), k = [0, .35, .7, 1].map(t => { const x = q0[0] + .12 + (p[0] - q0[0] - .12) * t, z = q0[1] + (p[1] - q0[1]) * t; return g.ten(x, yUe(x, z, t ? .007 : .004), z, x * .3, z * .3); }); if (m) for (let i = 0; i < 3; i++) g.men(m[i], m[i + 1], k[i + 1], k[i]); m = k; }
+  if (pave) { const g = katachi(), A = kizamu(V52 ? LINE : SEN.slice(2, 5), st), W = kizamu(V52 ? HEN3 : HEN, .1), near = p => { let m = 1e9, r; for (const q of W) { const d = len(p, q); if (d < m) { m = d; r = q; } } return r; }; let m = null; for (const p of V52 ? A : [[-17.35, -7.1], [-17.75, -7.4], ...A, [-12.0, -37.75]]) { const q0 = near(p), hiro = V52 ? Math.max(0, Math.min(1, (p[1] - .8) / 1.6, (21.5 - p[1]) / 1.5)) * 1.7 : 0, k = (V52 ? [-2, -1, 0, .35, .7, 1] : [0, .35, .7, 1]).map(t => { const j = t < 0; if (j) { const x = q0[0] + .12 + (t < -1 ? hiro + .06 : hiro), z = q0[1]; return g.ten(x, t < -1 ? yUe(x, z, -.03) : nori(x, z, yUe(x, z, .004), .046), z, x * .3, z * .3); } const x = q0[0] + .12 + (p[0] - q0[0] - .12) * t, z = q0[1] + (p[1] - q0[1]) * t; return g.ten(x, nori(x, z, yUe(x, z, t ? .007 : .004), .046), z, x * .3, z * .3); }); if (m) for (let i = 0; i < k.length - 1; i++) g.men(m[i], m[i + 1], k[i + 1], k[i]); m = k; }
     const n = g.P.length / 3; g.X.color = Array(n * 3).fill(1); g.X.wet = Array(n).fill(.1); const o = new THREE.Mesh(g.deki(['color', 3], ['wet', 1]), pave); o.name = 'michi2_ishi'; o.receiveShadow = true; scene.add(o); }
 
   // ---- 波形の木の台：短い板を横に並べる。灰色にあせた木 ----
