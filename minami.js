@@ -85,7 +85,7 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
       for (const [s0, s1] of [[0, .75], [L - .75, L]]) { block(f, s0, s1, g, y, -.06, .03, ishi); block(f, s0, s1, y, y + .95, -.05, .02, ki); mado(f, s0 + .08, s1 - .08, y + .98, e0 - .2, 4, .02, shoji); }
       block(f, 0, L, g, y, -1.7, -.02, ishi); block(f, .1, L - .1, y - .02, e0, -.86, -.8, ki); mado(f, .85, L - .85, y + .02, y + 1.95, 8, -.76, shoji); block(f, c - .03, c + .03, y, y + 1.95, -.76, -.68, koi); block(f, .02, L - .02, e0 - .03, e0 + .02, -1.6, 0, koi);
       for (const w of [frame(xy(f, L, 0), xy(f, L, -1.6)), frame(xy(f, 0, -1.6), xy(f, 0, 0))]) ita(w, 0, w.L, 0, e0);
-      e(f, k, .8, L - .8, y + 1.4, y + 2.02, .02); block(f, .76, L - .76, y + 2.0, y + 2.05, -.02, .03, koi); chochin(f, L - .4, e0 - .5, .3, .15);
+      e(f, k, .8, L - .8, e0 - .68, e0 - .12, .13); block(f, .76, L - .76, e0 - .14, e0 - .11, .11, .15, koi); chochin(f, L - .4, e0 - .5, .3, .15);
       for (let i = 0; i < 2; i++) block(f, .7, L - .7, g, y - .16 * (i + 1) + .02, .02 + .34 * i, .36 + .34 * i, usu); for (const s of [.66, L - .66]) { block(f, s - .03, s + .03, g, y + .8, .66, .72, koi); block(f, s - .03, s + .03, y, y + .86, .03, .09, koi); maru(f.p(s, y + .84, .06), f.p(s, y + .72, .74), .028, koi); }
       hikari.push([f, .2, L - .2, 2.2, 1]); }
     { const f = frame([12.44, -54.75], [12.5, -53.5]), y = gy(f, .6); block(f, .06, 1.19, y + .75, y + 1.98, .04, .12, usu); e(f, 'annai', .1, 1.15, y + .8, y + 1.93, .125); for (const s of [.1, 1.12]) block(f, s, s + .06, y - .2, y + 2.05, .02, .1, koi); }

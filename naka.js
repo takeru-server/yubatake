@@ -16,6 +16,7 @@ export async function buildNaka({ scene, U }) {
     m.onBeforeCompile = (s, r) => { f.call(m, s, r); const kae = (a, b) => { if (!s.fragmentShader.includes(a)) console.warn('naka.js：書き足す場所が見つからない', a); s.fragmentShader = s.fragmentShader.replace(a, () => b); };
       mado(s, kae); if (!mono) return;
       kae('vMapUv-vec2(0.,.2142857)', 'vMapUv');   // 夜に光る窓：goza.js は絵の別の場所から色を取る。ここでは同じ場所の色を使う
+      kae('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv,.8);');   // 遠くの石・壁・葉の細かいちらつきを減らす（0.8段だけ小さい絵を使う。近くで絵が引き伸ばされる所は変わらない）
       kae('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal); nonPerturbedNormal=normal;'); };   // 葉を裏から見ても、表と同じ明るさにする
     m.customProgramCacheKey = () => na + (mono ? '_mono' : '1_ki'); m.needsUpdate = true; }
 }

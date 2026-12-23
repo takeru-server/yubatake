@@ -47,7 +47,8 @@ export function buildTamaya({ H, frame, block, put, prism, plain, wallM }) { con
   { const o = new THREE.BufferGeometry(), q = [[S0, .4], [S1, .4], [S1, 2.7], [S0, .4], [S1, 2.7], [S0, 2.7]]; o.setAttribute('position', new F32(q.flatMap(([s, y]) => f.p(s, y, -.06)), 3)); o.setAttribute('uv', new F32(Array(12).fill(0), 2)); o.computeVertexNormals(); put(o, garasu()); }
   // 西の面（道を下ってきて最初に見える面）にも、酒の棚が見えるガラスの窓と看板（推定）
   { const a = .5, b = 4.9; men(put, w, M.naka, 'sake', a, b, .95, 2.68, .03, 2.2, 1.0); for (let i = 0; i <= 3; i++) { const s = a + (b - a) * i / 3; block(w, s - .04, s + .04, .9, 2.72, .02, .14, sima); } for (const y of [.86, 1.8, 2.68]) block(w, a - .04, b + .04, y, y + .06, .02, .14, sima); const o = new THREE.BufferGeometry(), q = [[a, .92], [b, .92], [b, 2.7], [a, .92], [b, 2.7], [a, 2.7]]; o.setAttribute('position', new F32(q.flatMap(([s, y]) => w.p(s, y, .1)), 3)); o.setAttribute('uv', new F32(Array(12).fill(0), 2)); o.computeVertexNormals(); put(o, garasu());
-    const s = 5.55, k = (s, d) => xz(w, s, d), c = frame(k(s - .1, .12), k(s - .1, 1.0)), e = frame(k(s + .1, 1.0), k(s + .1, .12)); block(w, s - .09, s + .09, 2.88, 3.80, .12, 1.0, gin); men(put, c, M.kan, 'kanji', 0, .88, 2.9, 3.78, .012); men(put, e, M.kan, 'kanji', 0, .88, 2.9, 3.78, .012); }
+// 西の面の張り出し看板「酒」は外した（前の推定。2026年10月の写真では、「酒」は自動販売機の上の1枚だけ）
+    }
   // 銀色の横じまの庇（角を回って西の面へ）、赤い「酒」の看板、自動販売機、タイルの段
   for (const [q, a, b] of [[f, 2, L + 1], [w, -1, 5.2]]) { block(q, a, b, 2.8, 3.62, 0, 1.0, gin); for (let y = 2.86; y < 3.6; y += .085) block(q, a, b, y, y + .022, 1.0, 1.012, sima); block(q, a, b, 2.77, 2.8, 0, 1.0, hai); block(q, a, b, 3.62, 3.68, -.02, 1.05, sima); }
   { const s = S0 - .45, c = frame(inn(s - .15, .12), inn(s - .15, .92)), e = frame(inn(s + .15, .92), inn(s + .15, .12)); block(f, s - .14, s + .14, 1.93, 2.75, .12, .92, gin); men(put, c, M.kan, 'kanji', 0, .8, 1.95, 2.73, .004); men(put, e, M.kan, 'kanji', 0, .8, 1.95, 2.73, .004); }
