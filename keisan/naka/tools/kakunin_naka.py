@@ -7,13 +7,16 @@ G = os.path.abspath(f'{HERE}/../assets/goza'); OUT = ARG.get('out') or os.path.a
 J = json.load(open(f'{D}/{NA}.json')); B = open(f'{D}/{NA}.bin', 'rb').read(); fb = lambda t, n, o: np.frombuffer(B, t, n, o)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; mats = []
 def mat(k):
-    m = bpy.data.materials.new(k); m.use_nodes = True; T = m.node_tree; T.nodes.clear(); N = T.nodes.new; L = T.links.new; out = N('ShaderNodeOutputMaterial'); e = N('ShaderNodeEmission'); mx = N('ShaderNodeMixShader'); L(N('ShaderNodeNewGeometry').outputs['Backfacing'], mx.inputs[0]); L(e.outputs[0], mx.inputs[1]); L(N('ShaderNodeBsdfTransparent').outputs[0], mx.inputs[2]); L(mx.outputs[0], out.inputs[0])      # 画面と同じく、裏側の面は描かない
+    m = bpy.data.materials.new(k); m.use_nodes = True; T = m.node_tree; T.nodes.clear(); N = T.nodes.new; L = T.links.new; out = N('ShaderNodeOutputMaterial'); e = N('ShaderNodeEmission'); mx = N('ShaderNodeMixShader'); mx.inputs[0].default_value = 0; ARG.get('ura') == '1' or L(N('ShaderNodeNewGeometry').outputs['Backfacing'], mx.inputs[0]); L(e.outputs[0], mx.inputs[1]); L(N('ShaderNodeBsdfTransparent').outputs[0], mx.inputs[2]); L(mx.outputs[0], out.inputs[0])      # 画面と同じく、裏側の面は描かない。ura=1 なら裏も描く（モミの葉は片面の板なので、画面でも両面にしないと枝が半分消える）
     def img(p, uv, cs):
         q = N('ShaderNodeTexImage'); q.image = bpy.data.images.load(p); q.image.colorspace_settings.name = cs; u = N('ShaderNodeUVMap'); u.uv_map = uv; L(u.outputs[0], q.inputs[0]); return q
     def mul(a, b, op='MULTIPLY'): x = N('ShaderNodeVectorMath'); x.operation = op; L(a, x.inputs[0]); (L(b, x.inputs[1]) if hasattr(b, 'node') else setattr(x.inputs[1], 'default_value', b)); return x.outputs[0]
-    c = img(f'{M0}/mono.webp' if k == 'mono' else f'{G}/{k}.webp', 'uv', 'sRGB').outputs[0]; v = N('ShaderNodeVertexColor'); v.layer_name = 'col'; c = mul(c, v.outputs[0]); R = {}
+    tx = img(f'{M0}/mono.webp' if k == 'mono' else f'{G}/{k}.webp', 'uv', 'sRGB'); c = c0 = tx.outputs[0]; v = N('ShaderNodeVertexColor'); v.layer_name = 'col'; c = mul(c, v.outputs[0]); R = {}
     for nm, g in (('hi', 1.8), ('yo', 2.6)): h = img(f'{D}/{nm}.webp', 'uv2', 'Non-Color').outputs[0]; s = J[nm] * g; R[nm] = mul(mul(mul(h, h), (s, s, s)), c)
-    gl = N('ShaderNodeAttribute'); gl.attribute_name = 'glow'; R['yo'] = mul(R['yo'], mul(gl.outputs['Vector'], (1, .8, .56)), 'ADD'); mats.append((T, e, R)); return m
+    gl = N('ShaderNodeAttribute'); gl.attribute_name = 'glow'; R['yo'] = mul(R['yo'], mul(mul(gl.outputs['Vector'], (1.35, 1.08, .756)), c0), 'ADD')      # 夜に光る所は、画面（yuji.js）と同じく絵の色を掛ける
+    if k == 'mono':      # 葉と筆文字：絵の透明な所は描かない（しきい値 .5 は仮。画面の値は未確認）
+        tx.image.alpha_mode = 'CHANNEL_PACKED'; q = N('ShaderNodeMath'); q.operation = 'LESS_THAN'; q.inputs[1].default_value = .5; L(tx.outputs[1], q.inputs[0]); z = N('ShaderNodeMixShader'); L(q.outputs[0], z.inputs[0]); L(mx.outputs[0], z.inputs[1]); L(N('ShaderNodeBsdfTransparent').outputs[0], z.inputs[2]); L(z.outputs[0], out.inputs[0])
+    mats.append((T, e, R)); return m
 for m in J['m']:      # 表と裏が同じ位置に重なる面（スマホ用の格子）を描き分けるため、向きの方へ0.2mmずらして読む
     n = m['n']; p = fb('<u2', n * 3, m['pos']).reshape(-1, 3) * np.array(J['sc']) + np.array(J['mn']); p = p + fb('i1', n * 3, m['nor']).reshape(-1, 3) / 127 * .0002; i = fb('<u4' if m['big'] else '<u2', m['t'], m['idx']).astype(int); c = fb('u1', n * 4, m['col']).reshape(-1, 4) / 255
     me = bpy.data.meshes.new(m['k']); me.from_pydata(np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1).tolist(), [], i.reshape(-1, 3).tolist()); vi = np.empty(len(me.loops), 'i4'); me.loops.foreach_get('vertex_index', vi)
@@ -24,7 +27,8 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(ARG.get('n', 24)); sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0; sc.cycles.transparent_max_bounces = 64; sc.view_settings.view_transform = 'Standard'; W = int(ARG.get('w', 1280)); sc.render.resolution_x = W; sc.render.resolution_y = W * 9 // 16; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(ARG.get('th', 4)); sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 88
 from mathutils import Vector
 b3 = lambda x, y, z: Vector((x, -z, y)); cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
-V_ = {'hiroba': ((-22, 14, -62), (-41, 19, -84.5), 62), 'genkan': ((-60, 17.0, -72.5), (-50.5, 16.8, -79.6), 60), 'ashiyu': ((-8.2, 11.2, -81.8), (-10.3, 9.6, -85.7), 55), 'momi': ((-22, 14.5, -70), (-29, 14.5, -80), 60)}
+V_ = {'hiroba': ((-22, 14, -62), (-41, 19, -84.5), 62), 'genkan': ((-60, 17.0, -72.5), (-50.5, 16.8, -79.6), 60), 'ashiyu': ((-8.2, 11.2, -81.8), (-10.3, 9.6, -85.7), 55), 'momi': ((-31, 13, -68), (-35.3, 13.5, -72.6), 75)}
+if 'dake' in ARG: V_ = {k: V_[k] for k in ARG['dake'].split(',')}
 if 'mi' in ARG: V_ = {f'mi{i}': eval(v) for i, v in enumerate(ARG['mi'].split(';'))}      # 見る所を足す：mi=((x,y,z),(x,y,z),角度);…
 for nm, (a, b, fv) in V_.items():
     cam.location = b3(*a); cam.rotation_euler = (b3(*b) - b3(*a)).to_track_quat('-Z', 'Y').to_euler(); cam.data.angle = math.radians(fv); cam.data.clip_start = .05
