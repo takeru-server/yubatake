@@ -7,7 +7,7 @@ import { photoMat } from './yama.js';
 import { hotelKit } from './hotel.js';
 import { MINAMI } from './sanpo.js';
 import { kit } from './kanban.js';
-import { GOZA, buildGoza } from './goza.js'; import { SHATEKI, buildShateki } from './shateki.js'; import { YUJI, buildYuji } from './yuji.js'; import { teri } from './teri.js';
+import { GOZA, buildGoza } from './goza.js'; import { SHATEKI, buildShateki } from './shateki.js'; import { YUJI, buildYuji } from './yuji.js'; import { NAKA, buildNaka } from './naka.js'; import { teri } from './teri.js';
 const F32 = THREE.Float32BufferAttribute;
 // 筆文字の看板・幕・説明板・旗を1枚にまとめた絵（描き方は tools/make_fude.js。写真は使っていない）。fude_e は夜の明かりの絵（下から照らす）
 const E = { kan: [0, 0, 1024, 200], maku: [0, 210, 1024, 290], setsu: [0, 510, 330, 440], annai: [340, 510, 420, 440], otoko: [770, 510, 250, 150], onna: [770, 670, 250, 150], hata: [0, 960, 170, 480] }, EH = 1448;
@@ -99,7 +99,7 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
     block(f, .1, f.L - .1, y - .3, 10.17, -2.42, -2.34, usu); for (const s of [.4, 1.35, 2.3]) block(f, s - .03, s + .03, y - .2, 10.17, -2.34, -2.3, koi); block(f, .2, f.L - .2, y + .4, y + .47, -2.2, -1.7, cha); for (const s of [.4, 2.3]) block(f, s - .05, s + .05, y - .3, y + .4, -2.1, -1.8, cha); }
 
   if (SHATEKI) await buildShateki({ scene, U });
-  if (YUJI) await buildYuji({ scene, U });
+  if (YUJI) await buildYuji({ scene, U }); if (NAKA) await buildNaka({ scene, U });
   if (GOZA) { await buildGoza({ scene, U }); teri({ scene, U }); }
   else { // ---- 御座之湯（前の物。?goza=old） ---- 正面の線は地図、窓と三角の壁の並びは写真。1階・側面・右の棟は推定
     const F = frame([9.3, -88.4], [31.2, -76.6]), xz = (s, d) => xy(F, s, d), onaji = (w, f, k) => Math.abs(w.n[0] - k * f.n[0]) + Math.abs(w.n[1] - k * f.n[1]) < .2, g = 8.4, L = 9.4, D = 19, ey = 15.2, r = 17.75, Q = [xz(0, 0), xz(L, 0), xz(L, -D), xz(0, -D)], c = L / 2;
