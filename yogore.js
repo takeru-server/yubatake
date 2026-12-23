@@ -43,7 +43,7 @@ float yoH(vec2 i){ return fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453); }
   const kae = (F, a, b, na) => { if (!F.includes(a)) { console.warn('yogore.js：書き足す場所が見つからない', na); return F; } return F.replace(a, () => b); };
   const kiri = [], done = new Set(), kazu = { ji: 0, kabe: 0, mado: 0 };
   scene.traverse(o => { for (const m of [o.material].flat()) { if (!m || done.has(m) || !m.isMeshStandardMaterial) continue; done.add(m);
-    const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey, k = k0.call(m), yaki = /^(goza|shateki|yuji|naka)/.test(k), mono = yaki && !/^[a-z_]+1/.test(k), ji = /^hikari/.test(k), mado = !!m.emissiveMap && !(m.userData.hiru > 0) || mono;
+    const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey, k = k0.call(m), yaki = /^(goza|shateki|yuji|naka|daitokan)/.test(k), mono = yaki && !/^[a-z_]+1/.test(k), ji = /^hikari/.test(k), mado = !!m.emissiveMap && !(m.userData.hiru > 0) || mono;
     const kabe = !ji && !m.userData.ph && !m.transparent && !/^kanban/.test(k) && !(m.userData.hiru > 0) && m.roughness >= .3 && (tatemono.has(m) || yaki); if (!ji && !kabe && !mado) continue; if (m.userData.ph) continue;
     kazu.ji += ji; kazu.kabe += kabe; kazu.mado += mado;
     const f1 = (h, r) => { f0.call(m, h, r); Object.assign(h.uniforms, u); let F = kae(h.fragmentShader, '#include <common>', '#include <common>\n' + GEN + (mado ? MADO : ''), 'common');

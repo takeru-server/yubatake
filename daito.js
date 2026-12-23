@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { buildGin } from './kanban.js';
 import { hotelKit } from './hotel.js';
-import { photoKit, DAITO } from './photo.js';
-export const daitoPhoto = photoKit(DAITO);
+import { photoKit, DAITO } from './photo.js'; import { DAITOKAN } from './daitokan.js';
+export const daitoPhoto = DAITOKAN ? null : photoKit(DAITO);
 export function buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road, scene, plain }) {
   const { tx, nightWall, sf, mT, alu, dark, pipeM, rnd, push, pane, wall, mould, pipe, sash } = hotelKit({ block, put, U, photo: new URLSearchParams(location.search).get('photo') === '0' ? null : daitoPhoto });
   alu.color.set('#4a4a4c'); const M = (color, roughness = .6, o = {}) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide, ...o })), navy = M('#1c2536', .55), char = M('#26272a', .75), soffit = M('#2b2b2f', .9), wood = M('#4a2f20', .7), post = M('#25211f', .6), roofB = M('#4b423e', .8), acM = M('#d8d8d2', .5), gutter = M('#4b4d50', .45), frost = M('#7f948d', .25, { metalness: .1 }), greyG = M('#9b9a92', .4);

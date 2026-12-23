@@ -4,7 +4,7 @@ import { saki } from './yomi.js';
 import * as THREE from 'three';
 import { KAGE, ROJI_HI, KABE_HI } from './hotel.js';
 import { buildIchii } from './ichii.js';
-import { buildDaito } from './daito.js';
+import { buildDaito } from './daito.js'; import { DAITOKAN, buildDaitokan } from './daitokan.js';
 import { buildTearai } from './kanban.js';
 import { buildSeven, NAKA } from './seven.js';
 import { buildHira } from './hira.js';
@@ -62,7 +62,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
   const xz = (f, s, d) => { const p = f.p(s, 0, d); return [p[0], p[2]]; }, back = (f, d) => frame(xz(f, 0, -d), xz(f, f.L, -d));   // back：面を奥へ d だけ引っこめる
   const behind = (f, s0, s1, D) => [f.p(s0, 0, -.02), f.p(s1, 0, -.02), f.p(s1, 0, -D), f.p(s0, 0, -D)].map(q => [q[0], q[2]]);
 
-  dy = DY; buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road, scene, plain });
+  dy = DY; if (DAITOKAN) await buildDaitokan({ frame, block, put, plain, U, C, road, scene }); else buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road, scene, plain });
 
   // 1階の店をくり抜いた建物。A=店の中（omise.js）、a..b=建物の幅、D=奥行き、y0..y1=建物の高さ
   const OK = omiseKit({ frame, put, block, plain, wallM, H, C, U }), omise = (k, f) => SHOPS[k](OK, f, ANA[k], { block }), kuri = (f, a, b, D, y0, y1, k, m, rm) => { const [s0, s1, h0, h1, d] = ANA[k], q = (s, e) => xz(f, s, e); if (h0 > y0) prism(behind(f, a, b, D), y0, h0 - .015, m, rm); prism([q(a, -.02), q(s0, -.02), q(s0, -d), q(s1, -d), q(s1, -.02), q(b, -.02), q(b, -D), q(a, -D)], h0 - .015, h1 + .01, m, rm); if (y1 > h1) prism(behind(f, a, b, D), h1 + .01, y1, m, rm); };
