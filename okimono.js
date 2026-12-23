@@ -2,7 +2,7 @@
 // 形はCC0写真 1129-15・1129-17（白い岩・丸石・たる・管・石の円筒）、1129-20（朽ちた板）、1128-16（投光器・白い灯）、1128-08（茶色の管・電線）、1129-08（灯籠の電線）、1130-05（樋の藻）から。寸法と置き場所は、断りが無ければ目分量（±50cm見込み）
 // 描く回数：岩1・木1・そのほか1・灯1・藻1
 import * as THREE from 'three'; import { iwaMat } from './iwa.js';
-export const OKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('okimono') === 'old');
+export const OKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('okimono') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old');
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rn = s => { let a = s; return () => (a = a * 16807 % 2147483647) / 2147483647; };
 /** o: scene, U, H, ground, PW, POOL, HIT, CH, sideV, cdir, iwaT, teri, wood（木の絵）, karui, poolE（源泉池の輪郭） */
 export function buildOkimono({ scene, U, H, PW, POOL, HIT, CH, sideV, cdir, iwaT, teri, wood, woodN, kiM, karui }) {
@@ -57,6 +57,10 @@ export function buildOkimono({ scene, U, H, PW, POOL, HIT, CH, sideV, cdir, iwaT
   const mi = iwaMat({ night: U.night, det: iwaT.d, rock: iwaT.r, POOL, HIT, teri }); mi.vertexColors = true; mi.customProgramCacheKey = () => 'oki_iwa'; put(iwa, mi, 'oki_iwa', 1);
   if (kiM) { kiM.vertexColors = true; kiM.side = THREE.DoubleSide; } put(ki, kiM || new THREE.MeshStandardMaterial({ map: wood, normalMap: woodN, vertexColors: true, roughness: .9, side: THREE.DoubleSide }), 'oki_ki', 1); put(ho, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .1, side: THREE.DoubleSide }), 'oki_hoka', 1);
   // 灯：昼は白い箱、夜は光る。a が負の所は、夜だけ見える光の筋
+  if (V49) { const x = 3.75, z = 19.6, y = 4.99, k = col('#141414');   // 灯籠の電球（写真 1129-08・1129-17）：黒い台の上の、ろうそく形の明かり
+    bo(ho, V(x, y, z), V(x, y + .05, z), .06, .05, k, 10); bo(ho, V(x, y + .05, z), V(x, y + .09, z), .022, .022, k, 8);
+    add(hi, new THREE.LatheGeometry([[.018, 0], [.034, .035], [.036, .06], [.024, .10], [.010, .135], [0, .155]].map(a => new THREE.Vector2(...a)), 10), { r: 1, g: .74, b: .38, a: 1 }, new THREE.Matrix4().makeTranslation(x, y + .09, z));
+    for (let i = 0; i < 9; i++) add(hi, new THREE.SphereGeometry(.05 + .017 * i, 12, 6), { r: 1, g: .62, b: .26, a: -.032 }, new THREE.Matrix4().makeTranslation(x, y + .15, z)); }
   const mh = put(hi, new THREE.ShaderMaterial({ uniforms: { night: U.night, asa: U.asa }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute vec4 color; varying vec4 vK; varying float vS; void main(){ vK=color; vS=.55+.45*abs(normal.x)+.2*normal.y; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }', fragmentShader: 'uniform float night,asa; varying vec4 vK; varying float vS; void main(){ if(vK.a<0.&&night<.5) discard; float a=vK.a<0.?-vK.a*night:1.; gl_FragColor=vec4(vK.rgb*(vK.a<0.?1.6:mix(.42*vS,3.2,night)),a); }' }), 'oki_hi', 0, 1); mh.renderOrder = 11;
 
   // ---- 152 湯樋の上の藻：門形の枠のすぐ先で、湯がなめらかに落ちる所に、濃い緑の藻が縦の筋になって透ける（写真 1130-05・1130-01）

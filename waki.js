@@ -2,7 +2,7 @@
 // 形は写真 1129-15（中央の細い滝・右の幅広の滝）と 1129-13・1130-05 が手本。崩れる速さ・粒の数・しぶきの高さは、見た目に合わせた推定
 // 描く回数：4つの面は入れ替えなので増えない。粒としぶき・水煙で＋1回
 import * as THREE from 'three'; import { IRO, D, json } from './ochiru.js';
-export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old');
+export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old');
 const f1 = v => v.toFixed(5);
 // 岩に沿う所（左の段々・中央の上のほう）は、崖の形の上を湯が下る計算（tools/make_iwanagare.py → assets/ochi/nagare.*）の道筋・時刻・厚み・泡立ち・岩から離れた距離で描く
 /** o: scene, camera, renderer, rt, U, tA, tB（メインの滝で読み込み済みの絵）, NG(1秒に絵が進む割合), suda(すだれの面), iwa(岩を伝う面), POOL, px, karui */
@@ -25,11 +25,13 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
       vec3 ap=mix(vec3(.30,.35,.14),vec3(.52,.57,.33),smoothstep(.3,.75,texture2D(tW,vec2(x*.7,vU.y*1.2)).g+.45*(W(vec2(x*.8,t*.8))-.5))); ap*=mix(vec3(1.),vec3(.42,.40,.26),night);
       vec3 col=iroi(.42+n1*.75+n2*.55+lane*.16+.22*body,c.b+.3*(1.-body)); col=mix(col,ap,lip); col=mix(col,AWA*1.15,smoothstep(.45,.0,vP.y-${f1(POOL)})*.5); al*=smoothstep(-.06,.10,vP.y-${f1(POOL)}+n1*.08)*uWk; if(al<.01) discard; gl_FragColor=vec4(col,al); }`);
   // 岩を伝う湯。上の面（vI.z<.5）：動かない通り道の中を流れる浅い湯。崖の面（vI.z>=1）：vU.x=流れの筋の横の位置 vU.y=着くまでの秒数 vI: x=厚み y=泡立ち z=1＋岩から離れた距離
-  const mI = mat(`void main(){ float kao=step(.9,vI.z), hn=clamp((vI.z-1.)*2.2,0.,1.), d0=vI.x, x, t, on, fall;
-      if(kao<.5){ x=vU.x+(W(vec2(vU.x*.5,vU.y*.45))-.5)*.5; t=(vU.y-time*1.15)*.24; on=smoothstep(.25,.95,vI.x); fall=.1; } else { x=vU.x+(W(vec2(vU.x*1.1,vU.y*.8-time*.35))-.5)*.16; t=(vU.y-time)*1.15; on=smoothstep(.24,.72,d0+(W(vP.xy*1.7)-.5)*.35); fall=1.; }
-      float s=x*1.05, s2=x*3.1+.3, st=mix(3.,5.,max(vI.y*kao,hn)); vec2 q=vec2(x*1.39/6.,mix(vU.y*.24,vU.y*1.15,kao)), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,.0035)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*2.9, hy=gy*2.9; float k=floor(st);
+  // 岩の段（約50cmごと、横にうねる線）で筋を切る。fd：1＝段のすぐ下→0＝次の段の縁。段の下で砕けて広がり(da)、次の段までに別の通り道(ln)へ集まる
+  const DAN = 'float yy=(vP.y+(W(vec2(vP.x*.9,.31))-.5)*.6+(W(vP.xy*.6)-.5)*.35)*1.9, id=floor(yy), fd=yy-id; da=smoothstep(.62,1.,fd)*smoothstep(1.02,.95,fd); float ln=mix(W(vec2(vP.x*1.5+id*.37,id*.23+.1)),W(vec2(vP.x*1.5+(id+1.)*.37,(id+1.)*.23+.1)),smoothstep(.5,1.,fd)); x+=(ln-.5)*.35; t=(vU.y-time)*2.6; on*=mix(.12,1.,smoothstep(.42,.60,ln+.20*da+(d0-.5)*.25+(W(vP.xy*2.9+.3)-.5)*.35)); on*=1.-.55*smoothstep(.16,.02,fd);';
+  const mI = mat(`void main(){ float da=0., kao=step(.9,vI.z), hn=clamp((vI.z-1.)*2.2,0.,1.), d0=vI.x, x, t, on, fall;
+      if(kao<.5){ x=vU.x+(W(vec2(vU.x*.5,vU.y*.45))-.5)*.5; t=(vU.y-time*1.15)*.24; on=smoothstep(.25,.95,vI.x); fall=.1; } else { x=vU.x+(W(vec2(vU.x*1.1,vU.y*.8-time*.35))-.5)*.16; t=(vU.y-time)*1.15; on=smoothstep(.24,.72,d0+(W(vP.xy*1.7)-.5)*.35); fall=1.; ${V49 ? DAN : ''} }
+      float s=x*1.05, s2=x*3.1+.3, st=mix(3.,5.,max(vI.y*kao,hn)); vec2 q=vec2(x*1.39/6.,mix(vU.y*.24,vU.y*${V49 ? '2.6' : '1.15'},kao)), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,.0035)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*2.9, hy=gy*2.9; float k=floor(st);
       vec4 a=yo(tA,k,s,t,gx,gy), c=yo(tA,5.,s2,t*2.7+.4,hx,hy); float n1=(a.g-.57)*2.2, n2=(c.g-.56)*2.3, suji=texture2D(tW,vec2(x*1.9,t*.35+.2)).b-.5, w0=W(vec2(x*.7,t*.9))-.5;
-      float awa=kao*clamp(vI.y*1.15+hn*.5,0.,1.), dn=on*(.16+.40*d0)+awa*.34+suji*.75+n1*.55+n2*.80+w0*.60+(texture2D(tW,vec2(vU.x*1.7,vU.y*.22+.6)).g-.5)*.9, siro=on*smoothstep(.50,.98,dn), tubu=on*smoothstep(.24,.50,n2*.75+n1*.45+suji*.3)*max(awa,.25*kao);   // siro＝白く泡立つ筋  tubu＝粒
+      float awa=kao*clamp(vI.y*1.15+hn*.5+da*.45,0.,1.), dn=on*(.16+.40*d0)+awa*.34+suji*${V49 ? '.30' : '.75'}+n1*.55+n2*.80+w0*.60+(texture2D(tW,vec2(vU.x*1.7,vU.y*${V49 ? '1.1' : '.22'}+.6)).g-.5)*.9, siro=on*smoothstep(.50,.98,dn), tubu=on*smoothstep(.24,.50,n2*.75+n1*.45+suji*.3)*max(awa,.25*kao);   // siro＝白く泡立つ筋  tubu＝粒
       float film=on*mix(.06,.15,d0)*(1.-hn)*mix(.25,1.,kao), al=clamp(film+siro*mix(.62,.86,awa)+tubu*.5,0.,.93); if(kao<.5) al*=smoothstep(.05,.3,vI.x)*.75; al*=smoothstep(-.05,.08,vP.y-${f1(POOL)})*uWk; if(al<.01) discard;   // ゆるい所は薄い膜だけにして、ぬれた岩の色を見せる
       vec3 col=iroi(.30+n1*.6+n2*.55+siro*.45,c.b); col=mix(TOKE*1.6+KAGE*.45,col,clamp((siro+tubu)*1.5,0.,1.)); gl_FragColor=vec4(col,al); }`);
   // 中央の細い滝：肩の上の行は前の形のまま、崖の行を計算した道筋（位置・幅・離れた距離・時刻）に置き換える
