@@ -47,6 +47,7 @@ q0, q1 = [V(*T0, 0)[:2] - V(T1[0] - T0[0], T1[1] - T0[1], 0)[:2] / L2(T0, T1) * 
 for s0, s1, y in ((-.4, 1.5, 9.26), (3.3, 6.2, 10.16)): yuka([gp(s0, -GW), gp(s0, GW), gp(s1, GW), gp(s1, -GW)], y, 8)
 # ---------- 石積み ----------
 WR = [0.]
+# 焼く面は、石の一番出っ張った所に沿わせて傾ける（o0＝下、o1＝上）。前は壁の線から2cmの所に立てていて、最大11cm出っ張る石の中に埋もれ、黒いにじみができた
 def tsumi(L, y0, y1, dens=9, kasa=1, hana=.03, hi=None, w=.34, ran=.035, ura=0):
     """石積み。L＝線（進む向きの左が表）。y0,y1＝下と上（数か、(x,z) の関数）。kasa＝上に黒い石を載せる"""
     f0 = y0 if callable(y0) else lambda x, z: y0; f1 = y1 if callable(y1) else lambda x, z: y1; tk = .06 if kasa else 0; k = f'taka{int(rng.integers(0, 2))}'; WR[0] = rng.random() * 8; st = .9 if KAN else .45
@@ -55,7 +56,7 @@ def tsumi(L, y0, y1, dens=9, kasa=1, hana=.03, hi=None, w=.34, ran=.035, ura=0):
         if l < .02: continue
         e = nrm(V(b[0] - a[0], 0, b[1] - a[1])); n = V(-e[2], 0, e[0]); m = max(1, round(l / st)); ya, yb = f0(*a) - .12, f0(*b) - .12; ta, tb = f1(*a) - tk, f1(*b) - tk
         if max(ta - ya, tb - yb) < .14: continue
-        c = chart(v3(a, min(ya, yb)) + n * .02, e * l, up * (max(ta, tb) - min(ya, yb)), dens); q = [0] + [rng.uniform(-ran, ran) for _ in range(m - 1)] + [0]
+        o0, o1 = .05 + ran + .004, ran * .3 + .012; c = chart(v3(a, min(ya, yb)) + n * o0, e * l, up * (max(ta, tb) - min(ya, yb)) + n * (o1 - o0), dens); q = [0] + [rng.uniform(-ran, ran) for _ in range(m - 1)] + [0]
         for i in range(m):
             s0, s1 = l * i / m, l * (i + 1) / m; u0 = WR[0] % 8 / 8; u1 = u0 + (s1 - s0) / 8
             if u1 > 1: u0 = 0; u1 = (s1 - s0) / 8; WR[0] = 0
@@ -210,11 +211,13 @@ for x, z, r in KI_WA:
     for i in range(n): a = i / n * 6.283; q = rng.uniform(.12, .20); iwa(x + math.sin(a) * r, y + .01, z + math.cos(a) * r, q, 'taka0')
 # ---------- まとめ（make_goza.py の後半。焼き込みの呼び出しは下で行う） ----------
 TOU = [tuple(p) for p in Q.TOU]; jc = -1; T_ = G_[G_.index('# ---------- まとめ：焼き込み面の並べ方'):]
-exec(kae(T_, ('goza.bin', f'{NA}.bin'), ('goza.json', f'{NA}.json'), ('col=1.6,', 'col=3.2,'), ("d['col'] / 1.6", "d['col'] / 3.2"), ("exec(open(os.path.join(HERE, 'make_goza_bake.py'), encoding='utf-8').read())", ''), ('shukka(); sys.exit()', 'shukka(); shukka_s(); sys.exit()'), ("if 'shape' in ARG:", """if not KAN: open(os.path.join(HERE, 'v25', 'hasira.json'), 'w').write(json.dumps({'hasi': HASI, 'kosi': KOSI}))      # 歩く計算（v25/aruku.py）が、柱と格子の位置を読む
+exec(kae(T_, ('goza.bin', f'{NA}.bin'), ('goza.json', f'{NA}.json'), ('col=1.6,', 'col=3.2,'), ("d['col'] / 1.6", "d['col'] / 3.2"), ("exec(open(os.path.join(HERE, 'make_goza_bake.py'), encoding='utf-8').read())", ''), ('shukka(); sys.exit()', 'shukka(); shukka_s(); sys.exit()'), ("if 'shape' in ARG:", """if not KAN: os.makedirs(os.path.join(HERE, 'v25'), exist_ok=True); open(os.path.join(HERE, 'v25', 'hasira.json'), 'w').write(json.dumps({'hasi': HASI, 'kosi': KOSI}))      # 歩く計算（v25/aruku.py）が、柱と格子の位置を読む
 def shukka_s():      # スマホ用：絵も半分にして同じ所へ置く
     if not KAN: return
     from PIL import Image
-    for n, r, q in (('mono', 1024, 52), ('mono_n', 512, 38)): Image.open(f'{OUT}/../yuji/{n}.webp').convert('RGB').resize((r, r), Image.LANCZOS).save(f'{OUT}/{n}.webp', quality=q, method=6)
+    for n, r, q in (('mono', 1024, 52), ('mono_n', 512, 38)):
+        if not os.path.exists(f'{OUT}/../yuji/{n}.webp'): print('無いので飛ばす', n); continue
+        Image.open(f'{OUT}/../yuji/{n}.webp').convert('RGB').resize((r, r), Image.LANCZOS).save(f'{OUT}/{n}.webp', quality=q, method=6)
 if 'shape' in ARG:""")))
 # ---------- 焼き込み：make_goza_bake.py を、材質の色・まわりの建物・灯りだけ替えて使う ----------
 i0 = BK.index("mk = flat('ki'"); i1 = BK.index('xs_ = np.arange'); i2 = BK.index("hako([loc(*q)"); i3 = BK.index("w = bpy.data.worlds"); i4 = BK.index('for i, (s, y, d_) in enumerate(DEN)'); i5 = BK.index("sc.render.engine = 'CYCLES'"); i6 = BK.index('ID = np.full'); i7 = BK.index('Yo = yogore(); ') + len('Yo = yogore(); ')
@@ -231,7 +234,11 @@ for k in ('ki', 'yane', 'mono'):
     a = np.clip(a, .01, .85); key = np.round(np.sqrt(a) * 6).astype(int)
     for u_ in np.unique(key[g == 0], axis=0): m_ = (g == 0) & (key == u_).all(1); mkobj(k, d['p'], t[m_], flat(k, tuple(a[m_].mean(0))))
 del IMG; gc.collect()
-p = np.array([[x, min(gnd(x, z) - .02, 99 if dan_y(x, z) is None else dan_y(x, z) - .5), z] for z in np.arange(-112., -46.) for x in np.arange(-72., 10.)]); nx = 82; mkobj('ground', p, [t_ for j in range(65) for i in range(nx - 1) for t_ in (j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1)], mj)
+TP = [SO[0], UCHI_T[0], UCHI_T[1], SO[1]]; tk_ = lambda x, z: tori_y(x, z) - .12 if any(naka(TP, x + i, z + j) for i in (-1.2, 0, 1.2) for j in (-1.2, 0, 1.2)) else 99      # 焼くときだけの仮の地面。通り沿いの通路では床の下へ下げる（そのままだと床の上に最大21cm突き出し、床に黒い丸ができた）
+def gk_(x, z):      # 源泉閣側の通路も同じ（階段の下の床と段が真っ黒になっていた）
+    s, d = (x - G0[0]) * GU[0] + (z - G0[1]) * GU[1], -(x - G0[0]) * GU[1] + (z - G0[1]) * GU[0]
+    return min(g_y(max(-.99, min(8.59, s + i))) for i in (-1.2, 0, 1.2)) - .12 if -2.2 < s < 9.8 and abs(d) < GW + 1.2 else 99
+p = np.array([[x, min(gnd(x, z) - .02, tk_(x, z), gk_(x, z), 99 if dan_y(x, z) is None else dan_y(x, z) - .5), z] for z in np.arange(-112., -46.) for x in np.arange(-72., 10.)]); nx = 82; mkobj('ground', p, [t_ for j in range(65) for i in range(nx - 1) for t_ in (j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1)], mj)
 exec(BK[BK.index('def hako(P'):i2])
 for ids, y0, y1, m_ in ((912422973, 10, 24, ms), (954629639, 8, 18, ms), (954629645, 10, 17, mc), (605085502, 7, 14.8, mc)): hako([b for b in S['bld'] if b['id'] == ids][0]['p'], y0, y1, m_)      # まわりの建物：中村屋旅館、源泉閣、トイレ棟、射的の店。高さは推定
 exec(BK[i3:i4])
