@@ -1,0 +1,12 @@
+# 高精細の形だけを Cycles で手早く見る：python miru.py 出力.png 部品,部品 カメラx,y,z 注視x,y,z 焦点距離
+import sys, time, numpy as np, bpy
+import katachi as K; from buhin import BUHIN
+out, na, c, t, fl = sys.argv[1:6]; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+IRO = dict(kao=(.62, .40, .29), te=(.62, .40, .29), kami=(.02, .015, .012), kamiL=(.03, .02, .015), nitto=(.35, .06, .05), scarf=(.42, .36, .27), daun=(.05, .07, .13), zubon=(.05, .055, .065), kutu=(.25, .24, .22), rukku=(.09, .10, .08), masuku=(.8, .82, .84), sumaho=(.02,) * 3)
+for n in na.split(','):
+    t0 = time.time(); f, lo, hi, h, iro = BUHIN[n][:5]; P, F = K.ami(f, lo, hi, h * float(sys.argv[6] if len(sys.argv) > 6 else 1)); C = iro(P) if iro else np.ones((len(P), 3)); m = bpy.data.meshes.new(n); m.from_pydata(np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1), [], F.tolist()); a = m.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[C * np.array(IRO.get(n, (.3,) * 3)), np.ones(len(P))].astype('f4').ravel()); m.polygons.foreach_set('use_smooth', [True] * len(F))
+    o = bpy.data.objects.new(n, m); sc.collection.objects.link(o); M = bpy.data.materials.new(n); M.use_nodes = True; b = M.node_tree.nodes['Principled BSDF']; v = M.node_tree.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'c'; M.node_tree.links.new(v.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .5 if n in ('kao', 'te', 'kami', 'daun') else .85; m.materials.append(M); print(n, len(P), round(time.time() - t0, 1), '秒', flush=True)
+z = lambda s: (lambda a: (a[0], -a[2], a[1]))([float(q) for q in s.split(',')]); from mathutils import Vector as V
+cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); cam.location = z(c); cam.rotation_euler = (V(z(t)) - V(z(c))).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = float(fl); cam.data.clip_start = .01; sc.camera = cam
+s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); s.data.energy = 3; s.data.angle = .02; s.rotation_euler = (V((.6, .7, -.6))).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(s); w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .65, .8, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = False; r.resolution_x, r.resolution_y = 640, 800; r.filepath = out; sc.view_settings.view_transform = 'AgX'; bpy.ops.render.render(write_still=True)
