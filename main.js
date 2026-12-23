@@ -657,6 +657,7 @@ let machi = toki; document.querySelectorAll('[data-m]').forEach(b => { const t =
  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v)); document.getElementById('steam').oninput = e => U.amt.value = +e.target.value;
 if (OCHI) junbi.then(() => buildOchiru({ scene, camera, renderer, rt, U, B: CH.B, jv, dir, sideV, tJet, POOL, furui: ochiMae, karui: window.KARUI })).catch(e => console.warn('落ちる湯の絵が読めないので、前の描き方のまま', e));
 if (WAKU) junbi.then(() => buildWaku({ scene, camera, renderer, rt, U, SPR, PW, tC: cubeRT.texture, karui: window.KARUI })).catch(e => console.warn('湧き出しの絵が読めないので、前の描き方のまま', e));
+if (town && Q.get('misenaka') !== 'old') junbi.then(() => import('./misenaka.js')).then(m => m.misenaka({ scene, camera, renderer, rt, U, karui: window.KARUI })).then(c => { window.__misenaka = c; }).catch(e => console.warn('店の中の細かい形が読めないので、前の絵のまま', e));
 if (TAKI) junbi.then(() => buildTaki({ scene, camera, renderer, U, HIT, dir, POOL, sibuki: scene.userData.sibuki, uK: uTaki, karui: window.KARUI, rt })).catch(e => console.warn('滝つぼの画像が読めないので、前の描き方のまま', e));
 let last = performance.now(), acc = 0, cnt = 0, skip = 1; const win = [], auto = !Q.get('scale'), hist = [], fpsEl = document.getElementById('fps');
 // スマホ：余裕があれば描く大きさを1段ずつ上げ、遅くなったら戻す。戻した段は、しばらく（1分、次は2分、4分…）試さない。省電力で30コマに抑えられているときは、下げても速くならないので、30コマを基準に切り替える
@@ -680,3 +681,4 @@ requestAnimationFrame(tick);
 window.__bench = (n = 30) => { const gl = renderer.getContext(), px = new Uint8Array(4), sync = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; draw(); sync(); const t = performance.now(); for (let i = 0; i < n; i++) { U.time.value += .016; draw(); sync(); } return +((performance.now() - t) / n).toFixed(1); };  // 1コマの描画にかかる時間(ms)
 window.__app = { steamMat, sg, puffs, setView, setMode: n => { setMode(n); shootCube(); }, shootCube, get toki() { return toki; }, get scale() { return scale; }, setScale: s => { scale = s; resize(); }, hist, U, camera, controls, HIT, sei, resize, mUp, scene };
 Object.assign(window.__app, { scene, S, ground, SAKU, dev: { mFin, skyM, sun, hemi, renderer, env, SUNS, HI_ } });
+if (Q.get('misenaka') !== 'old') window.__app.sanpo = { ...window.__app.sanpo, kabe: [...(window.__app.sanpo?.kabe ?? []), { p: [[-20.22, -19.25], [-20.09, -19.73]], w: .1 }, { p: [[-20.82, -17.15], [-20.71, -17.6]], w: .1 }] };   // ちちやの前の立て看板（位置は tools/make_misenaka_mise.py と同じ）
