@@ -2,11 +2,48 @@
 // 形は写真 1129-15（中央の細い滝・右の幅広の滝）と 1129-13・1130-05 が手本。崩れる速さ・粒の数・しぶきの高さは、見た目に合わせた推定
 // 描く回数：4つの面は入れ替えなので増えない。粒としぶき・水煙で＋1回
 import * as THREE from 'three'; import { IRO, D, json } from './ochiru.js';
-export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old');
+export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old'), V56 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v56') === 'old');
 const f1 = v => v.toFixed(5);
+// ---- v56：滝の上の薄い湯と、落ち口。?v56=old で前の描き方。色は写真 1129-17・1129-07（日向の湯・日陰の湯・白い湯の花）と 1130-01・1129-15（落ちる所）を測った値に寄せた
+// uwa：p=上から見た位置(m) dm=湯の縁からの距離の目安(m) tt=落ちるまでの秒数−時刻。川底（動かない岩と湯の花 tY）の高い所で湯が切れ、縁に湯の花の白い帯、その外にぬれて黒い帯が出る
+export const UWA = `uniform sampler2D tY;
+  vec4 uwa(vec2 p,vec2 px,vec2 py,float dm,vec2 h,vec2 hx,vec2 hy,float otiru){
+    vec3 y1=textureGrad(tY,p*.37,px*.37,py*.37).rgb, y2=textureGrad(tY,p.yx*1.23+.37,px.yx*1.23,py.yx*1.23).rgb; h+=(y1.rg-.5)*vec2(.55,.35);
+    vec2 k1=vec2(.62,.30), k2=vec2(2.3,.95); vec4 a=textureGrad(tW,h*k1,hx*k1,hy*k1), b=textureGrad(tW,h*k2+a.rg*.12,hx*k2,hy*k2);
+    float oka=(y1.r-.5)*1.7+(y2.r-.5)*1.25, fu=dm*1.5-.32-oka+(a.b-.5)*.22, hana=smoothstep(.40,.60,y2.g*.55+y1.g*.45+(y1.b-.5)*.3), fuka=smoothstep(.45,1.10,fu+(y1.b-.5)*2.2);
+    vec3 iwa_=mix(vec3(.050,.052,.040),vec3(.21,.22,.16),smoothstep(.3,.7,y2.r)), siro_=vec3(.80,.79,.56)*mix(.62,1.15,y2.g), midori=vec3(.42,.48,.22);
+    vec3 c=mix(iwa_,mix(midori,siro_,smoothstep(.30,.58,y2.b*.4+y1.g*.6)),.25+.75*hana);   // 透けて見える底：灰色の岩・薄い黄緑・白い湯の花
+    c=mix(c,vec3(.31,.45,.42),fuka*.74);   // 深い所は青みの乳白色
+    float suji=(a.b-.5)*1.3+(b.b-.5)*1.1; c=mix(c,vec3(.84,.86,.68),smoothstep(.10,.50,suji+.25*otiru)*mix(.38,.62,otiru)); c*=1.-.45*smoothstep(.05,-.35,suji);
+    vec3 n=normalize(vec3((a.r-.5)*.50+(b.r-.5)*.75,1.,(a.g-.5)*.40+(b.g-.5)*.62)), V=normalize(cameraPosition-vP), L=normalize(uSd), R=reflect(-V,n); float F=.03+.97*pow(1.-max(dot(n,V),0.),5.), hi=max(dot(n,L),0.);
+    c*=.80+1.05*hi; c=mix(c,vec3(.34,.42,.52),clamp(F*.8,0.,.45)); float g0=max(dot(R,L),0.); c+=vec3(1.,.96,.84)*(pow(g0,220.)*2.2+pow(g0,24.)*.10);
+    float al=smoothstep(-.02,.26,fu)*mix(.70,.93,max(fuka,hana)); 
+    float fuchi=smoothstep(-.20,-.06,fu)*smoothstep(.16,.0,fu)*smoothstep(.30,.55,y2.g*.7+y1.g*.3), nure=smoothstep(-.62,-.22,fu)*(1.-smoothstep(-.02,.2,fu))*.62;   // fuchi＝固まった湯の花の縁  nure＝ぬれて黒い岩
+    vec4 o=vec4(vec3(.020,.020,.017),nure); o=vec4(mix(o.rgb,c,al/max(al+o.a*(1.-al),1e-3)),al+o.a*(1.-al)); vec3 f=vec3(.62,.62,.49)*mix(.45,1.15,y2.g); float fa=fuchi*.85; o=vec4(mix(o.rgb,f,fa/max(fa+o.a*(1.-fa),1e-3)),fa+o.a*(1.-fa));
+    o.rgb*=mix(mix(vec3(1.),vec3(1.05,1.02,.95),asa),mix(vec3(.24,.17,.40),vec3(.33,.36,.28),smoothstep(20.,22.6,p.y)),night); return o; }
+`;
+// 右のすだれと中央の細い滝。肩の上は uwa。落ちる所は、岩の角の場所ごとに湯の量が違う筋（ryo）に分け、薄い所は透かし、下ほど細かい粒へ砕く
+export const suda56 = (NG, POOL) => `void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.x), naka=step(.85,vI.z), ura=step(.5,vI.z)*(1.-naka), t=vU.y-time; vec2 p=vP.xz, px=dFdx(p), py=dFdy(p), T=vU, Tx=dFdx(T), Ty=dFdy(T); if(ura>.5&&f<-.06) discard;   // 2枚目の面は、肩の上を描かない
+    vec4 up=vec4(0.), oc=vec4(0.);
+    if(f<.30) up=uwa(p,px,py,min((1.-e)*mix(.95,.62,naka)+.30*smoothstep(-.25,.0,f),(f+1.)*2.6),vec2(T.x,t),Tx,Ty,smoothstep(-.35,.05,f));
+    #define WT(q,kx,ky) textureGrad(tW,q,Tx*vec2(kx,ky),Ty*vec2(kx,ky))
+    if(f>-.12){ vec4 w0=WT(vec2(vU.x*.5+vI.z,t*.55),.5,.55); float x=vU.x+(w0.g-.5)*.34*g;
+      float ry=(WT(vec2(x*.55+vI.z*1.7,.37+vU.y*.05),.55,.05).g-.5)*2.3+(WT(vec2(x*1.15+vI.z,.71+vU.y*.10+time*.02),1.15,.10).b-.5)*2.0, taba=.5+.5*sin(x*7.1+1.6*sin(x*3.3+vI.z*5.)+vI.z*9.), ryo=ry+(w0.b-.5)*.55+(taba-.5)*.75*(1.-naka);   // ryo：横の場所ごとの湯の量。岩の角で決まるのでほとんど動かない
+      float s=x*.62+vI.z*3.1, v=t*${f1(NG)}*1.35+vI.z*.37, m2=mix(1.55,2.5,smoothstep(.15,.6,g)), s2=x*1.9+vI.z*5.3+.2, v2=t*${f1(NG)}*3.4+.4; vec2 q0=vec2(.62*1.32/6.,${f1(NG)}*1.35), gx=Tx*q0, gy=Ty*q0; float l=length(vec2(gx.y,gy.y)), b=max(l,.0036)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*vec2(3.06,2.52), hy=gy*vec2(3.06,2.52);
+      float st=clamp(g*7.,0.,4.99), k=floor(st); vec4 a=mix(yo(tA,k,s,v,gx,gy),yo(tA,min(k+1.,5.),s,v,gx,gy),st-k), c=yo(tA,5.,s2,v2,hx,hy); float n1=(a.g-.58)*2.2, n2=(c.g-.56)*2.3, kz=pow(g,.7);
+      float dens=.50+ryo*mix(1.05,.55,g)+n1*(.30+.55*g)+n2*(.18+.55*g)-kz*mix(.62,.50,naka)+.35*smoothstep(.12,.0,f), maku=smoothstep(.10,.55,dens), siro=smoothstep(.42,.95,dens+n2*.25);   // maku＝薄く透ける膜  siro＝厚みのある白い筋
+      float tubu=smoothstep(.30,.52,n2*.95+n1*.40+ryo*.22+(w0.b-.5)*.4)*smoothstep(.08,.45,g);   // 砕けた粒
+      float al=clamp(maku*mix(.34,.16,g)+siro*mix(.62,.50,g)+tubu*.72,0.,.95)*(1.-smoothstep(mix(.88,.62,g),1.,e+(n1*.35+n2*.25)*g+(w0.r-.5)*.3));
+      vec3 col=iroi(.18+n1*.55+n2*.75+.50*siro+.45*tubu,c.b+.3*(1.-siro)); col=mix(col,AKARI*2.1,clamp(tubu*smoothstep(.1,.6,n2+.3*g)*.75+siro*.25,0.,1.)); col=mix(col,col*vec3(1.25,1.22,.92)+up.rgb*.28,smoothstep(.42,.05,g+(w0.r-.5)*.3)); 
+      col=mix(col,AWA*1.15,smoothstep(.45,.0,vP.y-${f1(POOL)})*.5); al*=smoothstep(-.06,.10,vP.y-${f1(POOL)}+n1*.08); oc=vec4(col,al);
+      float m=smoothstep(-.06,.12,f-ry*.16+n1*.05); up.a*=1.-smoothstep(-.02,.20,f-ry*.20); oc=vec4(mix(up.rgb,oc.rgb,m),mix(up.a,oc.a,m)); } else oc=up;
+    oc.a*=uWk*smoothstep(1.,.93,e); if(oc.a<.012) discard; gl_FragColor=oc; }`;
+// 左と中央の上の面（崖の上を流れる浅い湯）。岩の絵に付けた薄黄緑の通り道（x=2.85 と .05）に合わせる
+export const IWA56 = `{ vec2 p=vP.xz, px=dFdx(p), py=dFdy(p), T=vU, Tx=dFdx(T), Ty=dFdy(T); if(vI.z<.5){ float na=min(abs(p.x-2.85),abs(p.x-.05)*.8); vec4 o=uwa(p,px,py,.56-na*1.35,vec2(T.x,T.y*.42-time*.5),Tx,Ty*.6,0.); o.a*=.9*smoothstep(17.4,18.2,p.y)*uWk; if(o.a<.012) discard; gl_FragColor=o; return; } }`;
 // 岩に沿う所（左の段々・中央の上のほう）は、崖の形の上を湯が下る計算（tools/make_iwanagare.py → assets/ochi/nagare.*）の道筋・時刻・厚み・泡立ち・岩から離れた距離で描く
 /** o: scene, camera, renderer, rt, U, tA, tB（メインの滝で読み込み済みの絵）, NG(1秒に絵が進む割合), suda(すだれの面), iwa(岩を伝う面), POOL, px, karui */
-export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, suda, iwa, POOL, px, karui, cliffZ }) {
+export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, suda, iwa, POOL, px, karui, cliffZ, tY }) {
+  const N56 = V56 && !!tY?.value;
   const J = await json('nagare.json'), bin = await (await fetch(D + 'nagare.bin')).arrayBuffer(), NN = J.nx * J.ny, bT = new Uint16Array(bin, 0, NN), b8 = k => new Uint8Array(bin, NN * (2 + k), NN);
   const uK = { value: 0 }, U0 = { time: U.time, night: U.night, asa: U.asa, uSd: U.uSd, tW: U.tW, uWk: uK };
   const VS = 'attribute vec3 info; varying vec2 vU; varying vec3 vI,vP; void main(){ vU=uv; vI=info; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }';
@@ -14,9 +51,9 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
     float ori(float x){ return .17+.66*abs(fract(x)*2.-1.); }   // 絵の左右の端（メインの滝の縁）を使わないよう、折り返して使う
     vec4 yo(sampler2D t,float k,float x,float v,vec2 gx,vec2 gy){ return textureGrad(t,vec2((k+ori(x))/6.,v),gx,gy); }
     vec3 iroi(float sora,float usu){ vec3 V=normalize(vP-cameraPosition); float gya=pow(max(dot(V,normalize(uSd)),0.),2.); vec3 c=mix(SUKIMA,KAGE,smoothstep(.05,.55,sora)); c=mix(c,AKARI*1.35,smoothstep(.45,1.05,sora)); return c+TOKE*usu*.6+HINA*gya*(.05+.13*smoothstep(.5,1.1,sora)); }`;
-  const mat = fs => new THREE.ShaderMaterial({ uniforms: { ...U0, tA: { value: tA }, tB: { value: tB } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: HD + fs });
+  const mat = fs => new THREE.ShaderMaterial({ uniforms: { ...U0, tA: { value: tA }, tB: { value: tB }, ...(N56 ? { tY } : {}) }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: HD + fs });
   // すだれ：vU.x=幅(m) vU.y=落ち始めからの秒数（肩の上は負） vI: x=左右-1..1 y=落ちた割合（肩の上は負） z=面ごとの違い（.85以上＝中央の細い滝）
-  const mS = mat(`void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.x), naka=step(.85,vI.z), t=vU.y-time; vec4 w0=texture2D(tW,vec2(vU.x*.5+vI.z,t*.55)); float x=vU.x+(w0.g-.5)*.30*g;
+  const mS = mat(N56 ? UWA + suda56(NG, POOL) : `void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.x), naka=step(.85,vI.z), t=vU.y-time; vec4 w0=texture2D(tW,vec2(vU.x*.5+vI.z,t*.55)); float x=vU.x+(w0.g-.5)*.30*g;
       float s=x*.62+vI.z*3.1, v=t*${f1(NG)}*1.35+vI.z*.37, s2=x*1.55+vI.z*5.3+.2, v2=t*${f1(NG)}*2.9+.4; vec2 q=vec2(s*1.32/6.,vU.y*${f1(NG)}*1.35), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,.0042)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*vec2(2.5,2.15), hy=gy*vec2(2.5,2.15);
       float st=clamp(g*7.,0.,4.99), k=floor(st); vec4 a=mix(yo(tA,k,s,v,gx,gy),yo(tA,min(k+1.,5.),s,v,gx,gy),st-k), c=yo(tA,5.,s2,v2,hx,hy); float h=yo(tB,5.,s+.13,v+.21,gx,gy).b, n1=(a.g-.58)*2.2, n2=(c.g-.56)*2.3, nh=(h-.67)*2.4;
       float lane=(texture2D(tW,vec2(x*.42+vI.z,.37)).g*.55+W(vec2(x*1.1,time*.03+vI.z))*.45-.5)*2.4, kz=pow(g,.75);
@@ -27,7 +64,7 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
   // 岩を伝う湯。上の面（vI.z<.5）：動かない通り道の中を流れる浅い湯。崖の面（vI.z>=1）：vU.x=流れの筋の横の位置 vU.y=着くまでの秒数 vI: x=厚み y=泡立ち z=1＋岩から離れた距離
   // 岩の段（約50cmごと、横にうねる線）で筋を切る。fd：1＝段のすぐ下→0＝次の段の縁。段の下で砕けて広がり(da)、次の段までに別の通り道(ln)へ集まる
   const DAN = 'float yy=(vP.y+(W(vec2(vP.x*.9,.31))-.5)*.6+(W(vP.xy*.6)-.5)*.35)*1.9, id=floor(yy), fd=yy-id; da=smoothstep(.62,1.,fd)*smoothstep(1.02,.95,fd); float ln=mix(W(vec2(vP.x*1.5+id*.37,id*.23+.1)),W(vec2(vP.x*1.5+(id+1.)*.37,(id+1.)*.23+.1)),smoothstep(.5,1.,fd)); x+=(ln-.5)*.35; t=(vU.y-time)*2.6; on*=mix(.12,1.,smoothstep(.42,.60,ln+.20*da+(d0-.5)*.25+(W(vP.xy*2.9+.3)-.5)*.35)); on*=1.-.55*smoothstep(.16,.02,fd);';
-  const mI = mat(`void main(){ float da=0., kao=step(.9,vI.z), hn=clamp((vI.z-1.)*2.2,0.,1.), d0=vI.x, x, t, on, fall;
+  const mI = mat((N56 ? UWA : '') + `void main(){ ${N56 ? IWA56 : ''} float da=0., kao=step(.9,vI.z), hn=clamp((vI.z-1.)*2.2,0.,1.), d0=vI.x, x, t, on, fall;
       if(kao<.5){ x=vU.x+(W(vec2(vU.x*.5,vU.y*.45))-.5)*.5; t=(vU.y-time*1.15)*.24; on=smoothstep(.25,.95,vI.x); fall=.1; } else { x=vU.x+(W(vec2(vU.x*1.1,vU.y*.8-time*.35))-.5)*.16; t=(vU.y-time)*1.15; on=smoothstep(.24,.72,d0+(W(vP.xy*1.7)-.5)*.35); fall=1.; ${V49 ? DAN : ''} }
       float s=x*1.05, s2=x*3.1+.3, st=mix(3.,5.,max(vI.y*kao,hn)); vec2 q=vec2(x*1.39/6.,mix(vU.y*.24,vU.y*${V49 ? '2.6' : '1.15'},kao)), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,.0035)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*2.9, hy=gy*2.9; float k=floor(st);
       vec4 a=yo(tA,k,s,t,gx,gy), c=yo(tA,5.,s2,t*2.7+.4,hx,hy); float n1=(a.g-.57)*2.2, n2=(c.g-.56)*2.3, suji=texture2D(tW,vec2(x*1.9,t*.35+.2)).b-.5, w0=W(vec2(x*.7,t*.9))-.5;
@@ -42,6 +79,7 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
     const mid = [...Array(J.ny)].map((_, j) => { let a = 0, b = 1e-6; for (let i = 0; i < J.nx; i++) { const w = bd[j * J.nx + i] ** 3; a += w * i; b += w; } return J.x[0] + (J.x[1] - J.x[0]) * a / b / (J.nx - 1); }), naka_ = j => { let a = 0, n = 0; for (let d = -4; d <= 4; d++) if (mid[j + d] !== undefined) { a += mid[j + d]; n++; } return a / n; };   // 段ごとの、流れの真ん中の位置
     const st = karui ? 2 : 1, xs = [], ys = []; for (let i = 0; i < J.nx; i += st) xs.push(i); for (let j = 0; j < J.ny; j += st) ys.push(j); ys.forEach((j, jj) => xs.forEach((i, ii) => { const x = J.x[0] + (J.x[1] - J.x[0]) * i / (J.nx - 1), y = J.y[0] + (J.y[1] - J.y[0]) * j / (J.ny - 1), k = j * J.nx + i, h = bh[k] / 255 * J.h; P.push(x, y, cliffZ(x, y) + .03 + h); T.push((x - naka_(j)) + (bl[k] / 255 - .5) * .12, bT[k] / 65535 * J.T); I.push(bd[k] / 255, bf[k] / 255, 1 + h);
       if (ii && jj) { const w = xs.length, v = nU + jj * w + ii, q = [v, v - 1, v - w, v - w - 1]; if (q.some(e => I[e * 3] > .04)) ix.push(v - w - 1, v - 1, v - w, v - 1, v, v - w); } })); iwa = { geometry: geo(P, T, I, ix), renderOrder: 4, moto: iwa }; }
+  if (N56) suda = suda.map((m, k) => { if (k > 1) return m; const g = m.geometry.clone(), p = g.attributes.position, f = g.attributes.info; for (let i = 0; i < p.count; i++) { const x = p.getX(i), F = f.getY(i), w = Math.min(1, Math.max(0, F * 2.2 + 1)), d = .045 * Math.sin(x * 7.1 + 1.6 * Math.sin(x * 3.3)) + .035 * Math.sin(x * 15.7 + 2) + .012; p.setY(i, p.getY(i) + (F < -.05 ? Math.max(d, .03) : d) * w); p.setZ(i, p.getZ(i) + (d * 1.1 + .03 * Math.sin(x * 11.3 + 1)) * w); } return { geometry: g, renderOrder: m.renderOrder, moto: m }; });   // 岩の角の高い所・低い所に合わせ、落ち口の線を不ぞろいにする（湯の面だけ。岩は動かさない）
   const L = [...suda.map(m => [m, mS]), [iwa, mI]].map(([m, k]) => { const o = new THREE.Mesh(m.geometry, k); o.renderOrder = m.renderOrder; o.frustumCulled = false; o.name = 'waki'; return o; });
   // ---- 粒（面から離れて落ちる）・着水のはね・水煙：面の形から出る所と速さを取り出し、まとめて1回で描く
   let sd = 4711; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, P = [], V = [], K = [], add = (p, v, T, k) => { P.push(...p); V.push(...v, T); K.push(k, r(), r(), r()); }, M = karui ? .3 : 1;
