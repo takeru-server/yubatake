@@ -28,6 +28,7 @@ export function yubune(o = 0, n = 34) { const { c, r, a0, a1 } = TAKI, P = []; f
   return o ? P.map((p, i) => { const q = P[(i + P.length - 1) % P.length], s = P[(i + 1) % P.length], u = s[0] - q[0], v = s[1] - q[1], l = Math.hypot(u, v); return [p[0] + v / l * o, p[1] - u / l * o]; }) : P; }
 
 // 射的の店の並び（shateki.js）。s=湯畑側の角から坂の上へ、d=2階の通路の先から道へ。高さと寸法は tools/make_shateki.py と同じ。?shateki=old なら前のまま
+const V51_ = typeof location === 'undefined' || new URLSearchParams(location.search).get('v51') !== 'old';   // 熱乃湯の前の緑の街灯2本の場所（main.js と同じ）
 export const SHATEKI = typeof location === 'undefined' || new URLSearchParams(location.search).get('shateki') !== 'old';
 const shaW = (s, d) => [-14.47 - .93564 * s + .35296 * d, -53.12 - .35296 * s - .93564 * d];
 export const SHA = { W: shaW, id: 605085502, F: 11.22,
@@ -93,7 +94,7 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA2, hani = HAN
   line([[5.24, 32.1], [3.39, 33.09]], .25);   // 階段の下のベンチ
   line([[15.9, 11.45], [14.03, 11.45], [13.8, 21.29], [15.1, 21.32]], .03);   // セブン-イレブンの外階段の下の、コンクリートの壁
   line(W['954629665'], .21); line(W['954629666'], .21);
-  for (const [x, z] of [[13.4, 19.1], [-16.27, 29.78], [-27.24, 26.6], [-10.48, 11.75], [13.6, 4.7], [-13.7, -50.2], [10.33, -19.55], [12.2, -15], [3.15, -36.95], [-13.35, 25.7], [14.9, 41.5]]) dot(x, z, .1);   // 街灯・標識・電柱
+  for (const [x, z] of [[13.4, 19.1], [-16.27, 29.78], [-27.24, 26.6], [-10.48, 11.75], [13.6, 4.7], [-13.7, -50.2], ...(V51_ ? [[12.6, -22], [19.4, -21.8]] : [[10.33, -19.55], [12.2, -15]]), [3.15, -36.95], [-13.35, 25.7], [14.9, 41.5]]) dot(x, z, .1);   // 街灯・標識・電柱
   for (const [x, z] of [[-18.35, 10.52], [-17.85, 11.99], [-16.88, 15.32], [-16.35, 16.84], [-15.65, 19.01], [-15.08, 20.34]]) dot(x, z, .11);   // 木の車止め
   { const [x, z, h] = ICHIBA.tearai, u = Math.cos(h), v = -Math.sin(h); line([[x - u * .3, z - v * .3], [x + u * .3, z + v * .3]], .55); dot(x + u * 1.2 - Math.sin(h) * .1, z + v * 1.2 - Math.cos(h) * .1, .22); }   // 一井の向かいの手洗乃湯（石の台）
   for (const [x, z, h] of [[-11.65, -10.3, -1.5], [-1.02, 38.5, -.39]]) { const u = Math.cos(h), v = -Math.sin(h); line([[x - u * .45, z - v * .45], [x + u * .45, z + v * .45]], .42); dot(x + u * 1.2 - Math.sin(h) * .1, z + v * 1.2 - Math.cos(h) * .1, .22); }   // 手洗乃湯（kanban.js の TEARAI と同じ）と立て札

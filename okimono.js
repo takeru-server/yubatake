@@ -5,6 +5,8 @@ import * as THREE from 'three'; import { iwaMat } from './iwa.js';
 export const OKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('okimono') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old');
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rn = s => { let a = s; return () => (a = a * 16807 % 2147483647) / 2147483647; };
 /** o: scene, U, H, ground, PW, POOL, HIT, CH, sideV, cdir, iwaT, teri, wood（木の絵）, karui, poolE（源泉池の輪郭） */
+export const V51 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v51') === 'old');
+export const TORO = V51 ? { x: 3.95, y: 4.3, z: 18.3 } : { x: 3.75, y: 3.98, z: 19.6 };   // 石灯籠の場所。v51 は写真 1129-08・1130-05・1130-11 の3方向から計算（横は約±50cm、高さは約±30cmの幅がある）
 export function buildOkimono({ scene, U, H, PW, POOL, HIT, CH, sideV, cdir, iwaT, teri, wood, woodN, kiM, karui }) {
   const mk = () => ({ p: [], n: [], u: [], c: [] }), iwa = mk(), ki = mk(), ho = mk(), hi = mk(), col = h => new THREE.Color(h), M4 = new THREE.Matrix4();
   let kn = 0; const kiU = g => { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, h = (++kn * .61803) % 1, k = kn * 5 % 8; for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], c = v => Math.max(-.055, Math.min(.055, v)); if (Math.abs(n.getZ(i)) > .7) u.setXY(i, x * .9 + h, k + .0625 + c(y)); else u.setXY(i, z * .4 + h * 7, k + .36 + h * .4 + (Math.abs(n.getX(i)) > .7 ? y : x)); } };   // 新しい木の絵の位置（どの板も奥行きの向きが木目）
@@ -42,7 +44,7 @@ export function buildOkimono({ scene, U, H, PW, POOL, HIT, CH, sideV, cdir, iwaT
   to(7.02, -22.95, -.55, -.75, .1, .30, 1, .38); to(4.72, -31.9, -.8, .32, .35, .62, 0); to(4.86, -31.55, -.8, .10, .30, .62, 1);
 
   // ---- 140 灯籠の右を伝う黒い電線（写真 1129-08・1129-17）。灯籠は main.js の lantern(3.75, 3.98, 19.6, 1.05)
-  { const X = 3.75, Y = 3.98, Z = 19.6, s = 1.05, q = (a, b, c) => V(X + a * s, Y + b * s, Z + c * s); for (const o of [0, .035]) sen(ho, [q(.22, 1.0, .1 + o), q(.44, .88, .10 + o), q(.36, .78, .12 + o), q(.25, .62, .12 + o), q(.29, .36, .13 + o), q(.50, .23, .14 + o), q(.60, .08, .16 + o), q(.66 + o, -.08, .30)], .011, col('#101112')); }
+  if (V51) { const q = (a, b, c) => V(TORO.x + a, TORO.y + b, TORO.z - c); for (const o of [0, .03]) sen(ho, [q(.20, 1.66, .24 + o), q(.24, 1.42, .245 + o), q(.36, 1.39, .27 + o), q(.36, 1.24, .27 + o), q(.21, 1.14, .19 + o), q(.15, .98, .14 + o), q(.26, .72, .21 + o), q(.405, .62, .26 + o), q(.41, .40, .28 + o), q(.51, .36, .34 + o), q(.52, .02, .36 + o), q(.60 + o, -.20, .46)], .011, col('#101112')); } else { const X = 3.75, Y = 3.98, Z = 19.6, s = 1.05, q = (a, b, c) => V(X + a * s, Y + b * s, Z + c * s); for (const o of [0, .035]) sen(ho, [q(.22, 1.0, .1 + o), q(.44, .88, .10 + o), q(.36, .78, .12 + o), q(.25, .62, .12 + o), q(.29, .36, .13 + o), q(.50, .23, .14 + o), q(.60, .08, .16 + o), q(.66 + o, -.08, .30)], .011, col('#101112')); }
 
   // ---- 142 茶色の太い管（東の柵の内側の岩の間）と、西の柵の足元の束ねた電線（写真 1128-08）
   { const br = col('#544548'), b2 = col('#64555a'); for (const [x, z, dx, dz, r] of [[5.95, -27.9, .30, -.95, .085], [5.62, -28.7, .25, -.97, .07]]) { const y = H(x, z) + .46, d = V(dx, -.10, dz).normalize(), P = t => V(x, y, z).addScaledVector(d, t); bo(ho, P(-.55), P(.10), r, r, br, 16); bo(ho, P(.10), P(.14), r * 1.16, r * 1.16, b2, 16); bo(ho, P(.14), P(.30), r * 1.1, r * 1.06, b2, 16); bo(ho, P(.30), P(.36), r * 1.02, r * .78, b2, 16); bo(ho, P(.36), P(.52), r * .76, r * .76, br, 16); bo(ho, P(.52), P(.527), r * .7, r * .7, col('#7d6466'), 16); }
@@ -57,7 +59,7 @@ export function buildOkimono({ scene, U, H, PW, POOL, HIT, CH, sideV, cdir, iwaT
   const mi = iwaMat({ night: U.night, det: iwaT.d, rock: iwaT.r, POOL, HIT, teri }); mi.vertexColors = true; mi.customProgramCacheKey = () => 'oki_iwa'; put(iwa, mi, 'oki_iwa', 1);
   if (kiM) { kiM.vertexColors = true; kiM.side = THREE.DoubleSide; } put(ki, kiM || new THREE.MeshStandardMaterial({ map: wood, normalMap: woodN, vertexColors: true, roughness: .9, side: THREE.DoubleSide }), 'oki_ki', 1); put(ho, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .1, side: THREE.DoubleSide }), 'oki_hoka', 1);
   // 灯：昼は白い箱、夜は光る。a が負の所は、夜だけ見える光の筋
-  if (V49) { const x = 3.75, z = 19.6, y = 4.99, k = col('#141414');   // 灯籠の電球（写真 1129-08・1129-17）：黒い台の上の、ろうそく形の明かり
+  if (V49) { const x = TORO.x, z = TORO.z, y = V51 ? TORO.y + 1.43 : 4.99, k = col('#141414');   // 灯籠の電球（写真 1129-08・1129-17）：黒い台の上の、ろうそく形の明かり
     bo(ho, V(x, y, z), V(x, y + .05, z), .06, .05, k, 10); bo(ho, V(x, y + .05, z), V(x, y + .09, z), .022, .022, k, 8);
     add(hi, new THREE.LatheGeometry([[.018, 0], [.034, .035], [.036, .06], [.024, .10], [.010, .135], [0, .155]].map(a => new THREE.Vector2(...a)), 10), { r: 1, g: .74, b: .38, a: 1 }, new THREE.Matrix4().makeTranslation(x, y + .09, z));
     for (let i = 0; i < 9; i++) add(hi, new THREE.SphereGeometry(.05 + .017 * i, 12, 6), { r: 1, g: .62, b: .26, a: -.032 }, new THREE.Matrix4().makeTranslation(x, y + .15, z)); }
