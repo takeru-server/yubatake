@@ -19,21 +19,22 @@ export async function buildTaki({ scene, camera, renderer, U, HIT, dir, POOL, si
     float taka(vec4 s){ return (${f1(J.hy[0])}+s.g*${f1(J.hy[1] - J.hy[0])})*.47; }`;   // 高さは計算の結果の約半分にする（そのままだと雪の山に見える）
   // 泡・高さ・陰は頂点で読んで画素へ渡す（マスの間隔は約4cm）。それより細かい泡のむらは、画素の側の模様で足す。画素ごとにコマを読まないので、滝つぼに寄った時に軽い
   const MOYO = `vec2 na(vec2 l){ return l*.95-vec2(time*.62,0.); }`;   // 流れに乗せた模様の座標（1枚が約1m）。向きによる伸び縮みを付けない（付けると放射状の筋に見える）
-  const g = new THREE.PlaneGeometry(a1 - a0, b1 - b0, karui ? 48 : 84, karui ? 38 : 66); g.rotateX(-Math.PI / 2); g.translate((a0 + a1) / 2, 0, (b0 + b1) / 2);
-  const men = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: true, vertexShader: `${YOMI} ${MOYO} varying vec3 vP,vA; varying vec2 vL,vS;
-    float tk(vec2 l,out vec4 s){ s=yomi(l); vec2 q=na(l); return max(taka(s),0.)+(textureLod(tW,q*1.9,2.).r+textureLod(tW,q*3.7+.37,2.).r-.9)*.045*smoothstep(.1,.6,s.r); }   // 大きなこぶは低くし、10〜20cmおきの低い波を足す
+  const HIROI = `float shikiri(vec2 l){ return smoothstep(-.05,.16,l.y+1.10-.175*l.x)*(1.-smoothstep(3.1,3.6,l.x)); }`, a2 = 3.7, b2 = 2.5;   // 岩の仕切りの内側（東は岩の列、西は岸、手前は岸の岩まで）を泡で満たし、外の緑の湯には出さない。写真 1129-15 からの推定
+  const g = new THREE.PlaneGeometry(a2 - a0, b2 - b0, karui ? 56 : 100, karui ? 44 : 78); g.rotateX(-Math.PI / 2); g.translate((a0 + a2) / 2, 0, (b0 + b2) / 2);
+  const men = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: true, vertexShader: `${YOMI} ${MOYO} ${HIROI} varying vec3 vP,vA; varying vec2 vL,vS;
+    const float HZ=${f1(-J.hy[0] / (J.hy[1] - J.hy[0]))}; float tk(vec2 l,out vec4 s){ s=yomi(l); vec2 q=na(l); float sk=shikiri(l), nk=smoothstep(${f1(a1)},${f1(a1 - .5)},l.x)*smoothstep(${f1(b1)},${f1(b1 - .35)},l.y); s.rg=mix(vec2(0.,HZ),s.rg,nk); s.r=max(s.r,.30+.50*exp(-max(l.x,0.)*.50-l.y*l.y*.16)+(textureLod(tW,q*.45+.2,2.).r-.5)*.5)*sk;  return max(taka(s),0.)+(textureLod(tW,q*1.9,2.).r+textureLod(tW,q*3.7+.37,2.).r-.9)*.045*smoothstep(.1,.6,s.r); }   // 大きなこぶは低くし、10〜20cmおきの低い波を足す
     void main(){ vL=position.xz; vec4 s,z; float h=tk(vL,s); vS=(vec2(tk(vL+vec2(.045,0.),z),tk(vL+vec2(0.,.045),z))-h)/.045; vA=vec3(s.r,h,s.b); vec4 w=modelMatrix*vec4(position.x,max(h,0.)*uK+.03,position.z,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,   // 水面より低い所は、前からある水面に隠れて縁の立った穴に見えるので、高さは0で止める
     fragmentShader: `uniform sampler2D tW; uniform float time,night,uK; ${MOYO} uniform vec3 uSd; varying vec3 vP,vA; varying vec2 vL,vS; vec3 lit(vec3 d,vec3 n){return mix(d,n,night);}
     void main(){ if(vA.x<.01&&vL.x>.7) discard; vec2 p=vP.xz, q=na(vL); vec3 ax=vec3(${f1(X.x)},0.,${f1(X.z)}), az=vec3(${f1(Z.x)},0.,${f1(Z.z)});
       float px=max(length(dFdx(p)),length(dFdy(p))), fd=1.-smoothstep(.006,.035,px); vec2 k=(vL-vec2(.10,0.))/vec2(.75,.95); float ka=exp(-dot(k,k));   // ka：湯が当たる所のかすみ。白くかすませ、でこぼこを見せない
       vec4 c1=texture2D(tW,q), c2=texture2D(tW,q*2.6+c1.rg*.10-vec2(time*.35,0.));   // r は大きいむら（約20cm・8cm）、g は細かい泡（約4cm・1.5cm）
       float f=max(vA.x,.95*ka), m=(c1.r-.5)*.75+(c2.r-.5)*.55+((c1.g-.5)*.34+(c2.g-.5)*.30)*fd;   // m：泡のむら。泡が少ない端ほど効いて、ちぎれて見える
-      float t=f+m*(1.-.75*ka)*mix(1.,.55,smoothstep(.4,.9,f)), al=smoothstep(.10,.34,t)*smoothstep(0.,.14,f)*uK; if(al<.015) discard;
+      float t=f+m*(1.-.75*ka)*mix(1.,.55,smoothstep(.4,.9,f)), al=max(smoothstep(.10,.34,t),.85*smoothstep(.10,.30,f))*smoothstep(0.,.14,f)*uK; if(al<.015) discard;
       vec2 j=vS*.55+((c1.rg-.5)*vec2(.35,.8)+(c2.gg-.5)*vec2(.9,-.7)*fd); j*=1.-.8*ka; vec3 N=normalize(vec3(0.,1.,0.)-ax*j.x-az*j.y), V=normalize(cameraPosition-vP), Ls=normalize(uSd);
-      float awa=smoothstep(.20,.52,t), hi=max(dot(N,Ls),0.), ur=.5+.5*N.y, su=pow(max(dot(-V,Ls),0.),3.)*smoothstep(.03,.18,vA.y);   // su：逆光で薄い山が透けて光る
-      vec3 siro=lit(vec3(.60,.70,.76)*(.62+.38*ur)+vec3(.40,.35,.27)*hi+vec3(.22,.21,.18)*su, vec3(.74,.80,.62)*(.50+.45*ur)); siro*=mix(.90,1.05,vA.z)*(1.+(.16*(c2.r-.5)+(.42*(c1.g-.5)+.46*(c2.g-.5))*fd)*(1.-.8*ka)); siro=mix(siro,lit(vec3(.88,.93,.96),vec3(.66,.73,.56)),.75*ka);      // 白は青み
-      vec3 mizu=mix(lit(vec3(.10,.27,.24),vec3(.30,.42,.30)),lit(vec3(.34,.50,.47),vec3(.46,.56,.42)),f);                                        // 泡が切れた所：空気を含んだ明るい青緑
-      gl_FragColor=vec4(mix(mizu,siro,awa),al*mix(.40,.95,awa)); }` }));
+      float awa=smoothstep(.16,.66,t), hi=max(dot(N,Ls),0.), ur=.5+.5*N.y, su=pow(max(dot(-V,Ls),0.),3.)*smoothstep(.03,.18,vA.y);   // su：逆光で薄い山が透けて光る
+      vec3 siro=lit(vec3(.60,.70,.76)*(.62+.38*ur)+vec3(.40,.35,.27)*hi+vec3(.22,.21,.18)*su, vec3(.74,.80,.62)*(.50+.45*ur)); siro*=lit(vec3(.41,.51,.62),vec3(.66))*(1.+.75*(texture2D(tW,q*.42+c1.gr*.06).g-.5)+.35*(c1.r-.5)); siro*=mix(.90,1.05,vA.z)*(1.+(.16*(c2.r-.5)+(.42*(c1.g-.5)+.46*(c2.g-.5))*fd)*(1.-.8*ka)); siro=mix(siro,lit(vec3(.43,.52,.62),vec3(.45,.51,.39))*(1.+.45*(c1.r-.5)),.60*ka);      // 白は青み
+      vec3 mizu=mix(lit(vec3(.10,.27,.24),vec3(.30,.42,.30)),lit(vec3(.30,.49,.52),vec3(.42,.52,.40)),smoothstep(0.,.55,f));                                        // 泡が切れた所：空気を含んだ明るい青緑
+      gl_FragColor=vec4(mix(mizu,siro,awa),al*mix(.72,.96,awa)); }` }));
   men.renderOrder = 2; men.name = 'taki_men';
   // しぶき：1粒ずつの飛び出す位置・速さ・時刻は計算の結果。あとは放物線なので画面側で動かせ、くり返しの継ぎ目が出ない。
   // 粒は丸い点にせず、画面の上で動く向きに伸ばす（1/60秒に動く長さ）。4つに1つは、縁の崩れた大きい塊にして水煙へつなぐ

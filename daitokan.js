@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { yomu } from './goza.js';
 import { buildGin } from './kanban.js';
+import { okujo } from './shutten.js';
 const Q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 export const DAITOKAN = Q.get('daito') !== 'old';
 export async function buildDaitokan({ frame, block, put, plain, U, C, road, scene }) {      // put・block は town.js の物（高さに -0.7m が足される）
@@ -12,7 +13,7 @@ export async function buildDaitokan({ frame, block, put, plain, U, C, road, scen
     for (let i = 0; i < 4; i++) for (const q of [E[i], O[i], O[i + 1], E[i], O[i + 1], E[i + 1]]) { v.push(q[0], q[2], q[1]); t.push(q[0] * .2, q[1] * .2); }
     G.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); G.computeVertexNormals(); put(G, road); }   // 坂（daito.js から写した物）
   if (Q.get('mukashi') !== '0') buildGin({ k0, k1, k2, Y, put, block, plain, C, U, scene, dy: -.7 });
-  const na = window.KARUI ? 'daitokan_s' : 'daitokan'; await yomu({ scene, U, na });
+  const na = window.KARUI ? 'daitokan_s' : 'daitokan'; await yomu({ scene, U, na }); okujo(scene);
   const m = scene.getObjectByName(na + '_mono').material, f = m.onBeforeCompile;
   m.alphaTest = .5; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.roughness = .9;   // 筆文字は絵の透明な所を抜く
   m.onBeforeCompile = (s, r) => { f.call(m, s, r); const a = 'vMapUv-vec2(0.,.2142857)'; if (!s.fragmentShader.includes(a)) console.warn('daitokan.js：書き足す場所が見つからない', a); s.fragmentShader = s.fragmentShader.replace(a, 'vMapUv');   // 夜に光る窓：goza.js は絵の別の場所から色を取る。ここでは同じ場所の色を使う
