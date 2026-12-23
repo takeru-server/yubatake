@@ -16,7 +16,7 @@ import { TAKI, buildTaki } from './taki.js'; import { OCHI, WAKU, IRO, buildOchi
 import { daitoPhoto } from './daito.js';
 import { hiraPhoto } from './hira.js';
 import { kuroPhoto } from './kuro.js';
-import { asphalt } from './michi.js'; import { MICHI2, buildMichi2, michi2Kabe } from './michi2.js';
+import { asphalt } from './michi.js'; import { sebunKabe } from './sebun.js'; import { MICHI2, buildMichi2, michi2Kabe } from './michi2.js';
 const Q = new URLSearchParams(location.search), V3 = THREE.Vector3, C = THREE.Color, F32 = THREE.Float32BufferAttribute;
 const S = await (await saki('./assets/scene.json')).json(), way = S.way;
 let night = Q.get('t') === 'night', toki = night ? 1 : Q.get('t') === 'asa' ? 2 : 0;   // 時間：0=昼すぎ 1=夜 2=朝
@@ -693,6 +693,7 @@ requestAnimationFrame(tick);
 window.__bench = (n = 30) => { const gl = renderer.getContext(), px = new Uint8Array(4), sync = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; draw(); sync(); const t = performance.now(); for (let i = 0; i < n; i++) { U.time.value += .016; draw(); sync(); } return +((performance.now() - t) / n).toFixed(1); };  // 1コマの描画にかかる時間(ms)
 window.__app = { steamMat, sg, puffs, setView, setMode: n => { setMode(n); shootCube(); }, shootCube, get toki() { return toki; }, get scale() { return scale; }, setScale: s => { scale = s; resize(); }, hist, U, camera, controls, HIT, sei, resize, mUp, scene };
 Object.assign(window.__app, { scene, S, ground, SAKU, dev: { mFin, skyM, sun, hemi, renderer, env, SUNS, HI_ } });
+if (town) window.__app.sanpo = { ...window.__app.sanpo, kabe: [...(window.__app.sanpo?.kabe ?? []), ...sebunKabe()] };   // セブンの坂の店並み
 if (oki) window.__app.sanpo = { ...window.__app.sanpo, kabe: [...(window.__app.sanpo?.kabe ?? []), ...oki.kabe] };   // 木のたると石の円筒（okimono.js）
 window.__app.sanpo = { ...window.__app.sanpo, kabe: [...(window.__app.sanpo?.kabe ?? []), { p: [[-26.03, 17.11], [-25.89, 15.83]], w: 0.30 },{ p: [[-25.59, 16.02], [-25.53, 15.52]], w: 0.33 },{ p: [[-25.51, 15.59], [-25.45, 15.09]], w: 0.33 },{ p: [[-25.95, 13.80], [-25.85, 12.82]], w: 0.26 },{ p: [[-25.30, 10.51], [-25.20, 9.67]], w: 0.25 },{ p: [[-26.62, 16.34], [-26.58, 15.98]], w: 0.18 },{ p: [[-26.68, 12.33], [-26.64, 11.93]], w: 0.47 },{ p: [[-25.99, 12.42], [-25.97, 12.18]], w: 0.12 }] };   // 草菴の店先の置物（位置は tools/v39 と同じ）
 window.__app.sanpo = { ...window.__app.sanpo, kabe: [...(window.__app.sanpo?.kabe ?? []), { p: [[-22.04, -10.31], [-22.04, -8.61]], w: 0.18 }, { p: [[-21.79, -7.80], [-21.79, -7.44]], w: 0.16 }, { p: [[-19.10, -26.39], [-19.10, -25.54]], w: 0.50 }, { p: [[-18.21, -28.32], [-18.21, -27.08]], w: 0.38 }, { p: [[-18.41, -29.63], [-18.41, -29.13]], w: 0.30 }, { p: [[-18.26, -30.26], [-18.26, -29.90]], w: 0.16 }, { p: [[-19.38, -31.88], [-19.38, -30.92]], w: 0.10 }, { p: [[-18.24, -36.16], [-18.24, -35.20]], w: 0.10 }, { p: [[-18.77, -32.39], [-18.77, -31.92]], w: 0.28 }, { p: [[-17.60, -35.93], [-17.60, -35.59]], w: 0.15 }, { p: [[-17.46, -36.47], [-17.46, -36.12]], w: 0.15 }, { p: [[-17.29, -38.03], [-17.29, -37.67]], w: 0.16 }, { p: [[-17.21, -38.42], [-17.21, -38.02]], w: 0.20 }, { p: [[-16.44, -43.69], [-16.44, -42.61]], w: 0.35 }, { p: [[-13.79, -51.32], [-13.79, -50.34]], w: 0.33 }] };   // 頼朝から繕までの店先の置物（位置は tools/v41 と同じ）
