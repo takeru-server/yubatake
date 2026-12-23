@@ -1,5 +1,6 @@
 // 湯畑の周りの建物。壁の絵は CC0 写真(Aspere)を正面に直したもの(tools/make_town.py)、
 // 平面の位置は OpenStreetMap の輪郭、高さは写真の撮影位置の計算から(誤差は1〜2m見込み)。写真に写らない面は推定。
+import { saki } from './yomi.js';
 import * as THREE from 'three';
 import { KAGE, ROJI_HI, KABE_HI } from './hotel.js';
 import { buildIchii } from './ichii.js';
@@ -20,7 +21,7 @@ export const TOWN = new Set([954795981, 12857070, 605309940, 605309935, 60530993
 export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U, road, wood }) {
   // 大東舘と平の家は、測った高さを DY だけ下げて置く（撮影カメラの高さが約1.9mになり、地面と合う）
   let dy = 0; const DY = -.7, put0 = put, box0 = box; put = (g, m, mt) => { if (dy) mt ? mt = new THREE.Matrix4().makeTranslation(0, dy, 0).multiply(mt) : g.translate(0, dy, 0); return put0(g, m, mt); }; box = (w, h, d, m, x, y, z, ...r) => box0(w, h, d, m, x, y + dy, z, ...r);
-  const F32 = THREE.Float32BufferAttribute, J = await (await fetch('./assets/town/town.json')).json(), ld = new THREE.TextureLoader(), T = {}, M = {}, rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
+  const F32 = THREE.Float32BufferAttribute, J = await (await saki('./assets/town/town.json')).json(), ld = new THREE.TextureLoader(), T = {}, M = {}, rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
   const tx = f => { const t = ld.load(`./assets/town/${f}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 8; return t; };
   const dim = m => { m.onBeforeCompile = h => { h.uniforms.uNt = U.night; h.fragmentShader = 'uniform float uNt;\n' + ROJI_HI + h.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3( .050, .040, .034 ) * uNt;\n' + KABE_HI); KAGE(h); }; m.customProgramCacheKey = () => 'town'; return m; };   // 夜、街明かりを受けた壁がうっすら見えるように
   const mat = k => { if (!M[k]) { M[k] = dim(new THREE.MeshStandardMaterial({ map: tx(k), roughness: .85, side: THREE.DoubleSide })); if (J[k].e) { M[k].emissiveMap = tx(k + '_e'); M[k].emissive.set('#fff'); M[k].emissiveIntensity = 0; M[k].userData.town = 1; wallM.push(M[k]); } } return M[k]; };

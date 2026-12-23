@@ -1,10 +1,11 @@
 // 壁から石が突き出た黒い建物（山びこの右隣）。輪郭と石の位置は、ストリートビュー（Google、2026年10月）の2地点から読み取った（tools/make_hex.py）
 // 推定：左端の幅約1m（山びこの陰）、奥行き、右の側面、屋根の色
+import { saki } from './yomi.js';
 import * as THREE from 'three';
 import { hotelKit } from './hotel.js';
 import { photoMat } from './yama.js';
 export async function buildHex({ frame, block, put, U, wallM, H }) {
-  const J = await (await fetch('./assets/hex/hex.json')).json(), { nightWall, push } = hotelKit({ block, put, U, photo: null }), t = new THREE.TextureLoader().load('./assets/hex/wall.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+  const J = await (await saki('./assets/hex/hex.json')).json(), { nightWall, push } = hotelKit({ block, put, U, photo: null }), t = new THREE.TextureLoader().load('./assets/hex/wall.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   const wall = photoMat(U, wallM)(t), C = (color, roughness = .9) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide })), dark = C('#2e2d31'), roof = C('#3f4147', .8), face = C('#7b7a78'), rock = C('#77767a'), wood = C('#6f675f'), steel = C('#4a4a4e', .5);
   const f = frame([-24.335, 1.45], [-22.934, -4.384]), uf = (s, y) => [(s + 1.2) / 6.8, (y - 5.2) / 9], U4 = [[0, 0], [1, 0], [1, 1], [0, 1]], D = -12.4, O = J.out;
   // 正面：輪郭どおりに切った1枚に、実物から取り出した絵を貼る。側面は輪郭を奥へ延ばす

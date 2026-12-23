@@ -1,6 +1,7 @@
 // 湯畑の南側。奥の建物（源泉閣の2階から上・山門・石段）は、写真の画素を撮影位置から見た面に貼る（tools/make_minami.py）。奥行きは推定
 // 歩いて近づける建物（白旗源泉・白旗の湯・御座之湯・道ばたの東屋・源泉閣の1階）は形で作った。輪郭は地図、高さと色はCC0写真 1130-02。
 // 写真で人に隠れている下半分、側面・裏、白旗源泉と白旗の湯の細かい形は、ネットの写真で見た特徴からの推定
+import { saki } from './yomi.js';
 import * as THREE from 'three';
 import { photoMat } from './yama.js';
 import { hotelKit } from './hotel.js';
@@ -15,7 +16,7 @@ export const uvE = (k, u, v) => { const [x, y, w, h] = E[k]; return [(x + 1 + u 
 
 export const KAKI = [];   // 石積みの上の植え込みの位置。葉は main.js が茂みとまとめて描く
 export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism, plain, C, lean, scene }) {
-  const J = await (await fetch('./assets/minami/minami.json')).json(), t = new THREE.TextureLoader().load('./assets/minami/minami.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+  const J = await (await saki('./assets/minami/minami.json')).json(), t = new THREE.TextureLoader().load('./assets/minami/minami.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   const m = photoMat(U, wallM)(t, [.19, .135, .085]), { nightWall } = hotelKit({ block, put, U, photo: null }), K = {};
   const geo = (P, V, mt) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('uv', new F32(V, 2)); g.computeVertexNormals(); put(g, mt); };
   const TSUKURU = /^(覆い屋|御座之湯|小さい屋根|白旗の湯の塔|白黒の棟|入口の棟|東屋の小屋|紅葉|石段)/;   // 形で作るので、写真の切り抜きは使わない（白黒の棟は草津館で、town.js に形がある）
@@ -97,7 +98,8 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
     const f = frame([-16.0, -62], [-13.3, -62]), D = 2.4, y = H(-14.6, -63); roof(f, 0, f.L, 10.35, 11.55, D, { ov: .45, fo: .5 }); for (const d of [0, -D]) { bai(f, [[0, 10.35], [f.L, 10.35], [f.L / 2, 11.5]], d, usu); block(f, -.1, f.L + .1, 10.17, 10.35, d - .08, d + .08, usu); for (const s of [0, f.L]) block(f, s - .09, s + .09, gy(f, s, d) - .3, 10.3, d - .09, d + .09, usu); } for (const s of [0, f.L]) block(f, s - .06, s + .06, 10.17, 10.35, -D, 0, usu);
     block(f, .1, f.L - .1, y - .3, 10.17, -2.42, -2.34, usu); for (const s of [.4, 1.35, 2.3]) block(f, s - .03, s + .03, y - .2, 10.17, -2.34, -2.3, koi); block(f, .2, f.L - .2, y + .4, y + .47, -2.2, -1.7, cha); for (const s of [.4, 2.3]) block(f, s - .05, s + .05, y - .3, y + .4, -2.1, -1.8, cha); }
 
-  if (GOZA) await buildGoza({ scene, U }); if (SHATEKI) await buildShateki({ scene, U });
+  if (SHATEKI) await buildShateki({ scene, U });
+  if (GOZA) await buildGoza({ scene, U });
   else { // ---- 御座之湯（前の物。?goza=old） ---- 正面の線は地図、窓と三角の壁の並びは写真。1階・側面・右の棟は推定
     const F = frame([9.3, -88.4], [31.2, -76.6]), xz = (s, d) => xy(F, s, d), onaji = (w, f, k) => Math.abs(w.n[0] - k * f.n[0]) + Math.abs(w.n[1] - k * f.n[1]) < .2, g = 8.4, L = 9.4, D = 19, ey = 15.2, r = 17.75, Q = [xz(0, 0), xz(L, 0), xz(L, -D), xz(0, -D)], c = L / 2;
     prism(Q, g, ey, shiro, koi); roof(F, 0, L, ey, r, D, { ov: 1.0, fo: 1.0, edge: cha }); for (const d of [.02, -D]) bai(F, [[0, ey], [L, ey], [c, r]], d, shiro);

@@ -2,16 +2,30 @@
 // hi.webp＝空の光がどれだけ届くか（軒下・奥まった所の陰と、木からの照り返し）。時間ごとの空の明るさに掛けて使う。太陽の直射と影は、ほかの建物と同じ仕組みのまま
 // yo.webp＝夜、玄関の電球・小さい灯・窓から届く光。夜だけ足す
 import * as THREE from 'three';
+import { saki, hodoku } from './yomi.js';
 export const GOZA = typeof location === 'undefined' || new URLSearchParams(location.search).get('goza') !== 'old';
 export const buildGoza = o => yomu({ ...o, na: 'goza' });
+// 近づくとめくれるのれん：[絵の中の上下（uv の 1792 分のいくつか）, 横の分け数, 縦の分け数]。頂点の並びは make_goza.py の noren()（左の表・裏、右の表・裏の順、上の段から、柱側から中央へ）
+const NOREN = [[0, 256, 18, 5], [1536, 1792, 20, 4]];
+/** のれんの頂点ごとに、めくれきったときの動き（xyz）と、どののれんか（w=1,2。0=のれんでない）を決める */
+function noren(P, N, uv, n) { const A = new Float32Array(n * 4), no = [new THREE.Vector4(), new THREE.Vector4()];
+  NOREN.forEach(([a, b, nu, nv], k) => { let i0 = -1, c = 0; for (let i = 0; i < n; i++) { const y = (1 - uv[i * 2 + 1]) * 1792; if (y >= a && y <= b) { if (i0 < 0) i0 = i; c++; } } const w = nu + 1, m = w * (nv + 1); if (c !== m * 4) return; const X = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+    const L = X(i0), R = X(i0 + m * 2), l = Math.hypot(R[0] - L[0], R[2] - L[2]); no[k].set((L[0] + R[0]) / 2, (L[2] + R[2]) / 2, (R[0] - L[0]) / 2, (R[2] - L[2]) / 2);   // まん中と、端までの向き
+    let fx = -(R[2] - L[2]) / l, fz = (R[0] - L[0]) / l, s = 0; for (let i = i0; i < i0 + m; i++) s += N[i * 3] * fx + N[i * 3 + 2] * fz; if (s < 0) { fx = -fx; fz = -fz; }   // 手前の向き
+    for (let q = 0; q < 4; q++) for (let j = 0; j <= nv; j++) for (let i = 0; i < w; i++) { const o = i0 + q * m + j * w + i, u = i / nu, v = j / nv, t = X(i0 + q * m + i), h = X(i0 + q * m), g = Math.min(1, v / .55), e = g * g * (3 - 2 * g), y = P[o * 3 + 1];
+      const x = P[o * 3] - h[0], z = P[o * 3 + 2] - h[2], ax = q < 2 ? (R[0] - L[0]) / l : (L[0] - R[0]) / l, az = q < 2 ? (R[2] - L[2]) / l : (L[2] - R[2]) / l, d = (x * ax + z * az) * -.80 * e, f = .035 * e * (1 + Math.sin(i * 1.3 + q)) * Math.min(1, u * 4);   // 柱のほうへ寄せ、ひだを手前へ出す（奥には柱と筋かいがあるので、奥へは動かさない）
+      A.set([ax * d + fx * f, (t[1] - y) * (.12 + .30 * u), az * d + fz * f, k + 1], o * 4); } });
+  return { A, no }; }
 const TEX = {};   // 木目と板葺きの絵は、建物どうしで1枚を使い回す
 /** 焼き込んだ建物 assets/<na>/ を読んで置く。木目・板葺きの絵は assets/goza/ の物を使う */
 export async function yomu({ scene, U, na }) {
-  const D = `./assets/${na}/`, G0 = './assets/goza/', J = await (await fetch(D + na + '.json')).json(), bin = await (await fetch(D + na + '.bin')).arrayBuffer(), L = new THREE.TextureLoader();
+  const D = `./assets/${na}/`, G0 = './assets/goza/', J = await (await saki(D + na + '.json')).json(), b0 = await (await saki(D + na + (J.tz ? '.t.bin' : '.bin'))).arrayBuffer(), bin = J.tz ? hodoku(b0, J.tz) : b0, L = new THREE.TextureLoader();
   const T = (n, srgb, rep) => { const url = (rep ? G0 : D) + n + '.webp'; if (TEX[url]) return TEX[url]; const t = TEX[url] = L.load(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-  const u = { tHi: { value: T('hi') }, tYo: { value: T('yo') }, gN: U.night, gA: U.asa };
+  const uNo = { value: [new THREE.Vector4(), new THREE.Vector4()] }, NO = na === 'goza', u = { tHi: { value: T('hi') }, tYo: { value: T('yo') }, gN: U.night, gA: U.asa };
   const mk = (map, nor, k) => { const m = new THREE.MeshStandardMaterial({ map, normalMap: nor, roughness: .86, vertexColors: true }); if (nor) m.normalScale.set(k, k);
-    m.onBeforeCompile = h => { Object.assign(h.uniforms, u); h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aL, aG; varying vec2 vL, vG; varying float vNy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=aL; vG=aG; vNy=normal.y;');
+    m.onBeforeCompile = h => { Object.assign(h.uniforms, u); if (NO && !nor) { h.uniforms.uNo = uNo; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aNo; uniform vec4 uNo[2];').replace('#include <begin_vertex>', `#include <begin_vertex>
+        if(aNo.w>.5){ vec4 n=aNo.w<1.5?uNo[0]:uNo[1]; float l=length(n.zw); vec2 d=cameraPosition.xz-n.xy, e=n.zw/max(l,.01); float a=max(abs(dot(d,e))-l,0.), b=dot(d,vec2(-e.y,e.x)); transformed+=aNo.xyz*(1.-smoothstep(1.,2.8,length(vec2(a,b)))); }`); }   /* のれん：カメラが2.8mより近づくと開き始め、1mで開ききる */
+      h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aL, aG; varying vec2 vL, vG; varying float vNy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=aL; vG=aG; vNy=normal.y;');
       h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tHi,tYo; uniform float gN,gA; varying vec2 vL,vG; varying float vNy;')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,vG.y);')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -26,6 +40,7 @@ export async function yomu({ scene, U, na }) {
     void main(){ vec3 h=texture2D(tHi,vL).rgb, y=texture2D(tYo,vL).rgb; h*=h*${J.hi.toFixed(3)}; y*=y*${J.yo.toFixed(3)}; float a=1.-smoothstep(0.,.95,h.g); gl_FragColor=vec4(y*vec3(.27,.25,.23)*2.6*gN*vB,a*.72*vB); }` });
   for (const m of J.m) { const g = new THREE.BufferGeometry(), n = m.n, p = new Uint16Array(bin, m.pos, n * 3), P = new Float32Array(n * 3), q = new Uint8Array(bin, m.col, n * 4), C = new Float32Array(n * 3), G = new Uint8Array(n * 2), gl = new Uint8Array(bin, m.gl, n); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { P[i * 3 + j] = J.mn[j] + p[i * 3 + j] * J.sc[j]; C[i * 3 + j] = q[i * 4 + j] / 255 * J.col; } G[i * 2] = q[i * 4 + 3]; G[i * 2 + 1] = gl[i]; }
     if (na === 'goza' && m.k === 'ji') for (let i = 0; i < n; i++) { const x = P[i * 3] - 5.53, z = P[i * 3 + 2] + 83.88, a = x * .8343 + z * .5514, b = x * .5514 - z * .8343; if (a > .3 && a < 6.63 && b > .05 && b < 4.2) P[i * 3 + 1] -= .5; }   // 白旗源泉の湯の上に、地面の陰の面が出ないように下げる
+    if (NO && m.k === 'mono') { const q = noren(P, new Int8Array(bin, m.nor, n * 3), new Float32Array(bin, m.uv, n * 2), n); uNo.value = q.no; g.setAttribute('aNo', new THREE.BufferAttribute(q.A, 4)); }
     const at = (k, a, s, z) => g.setAttribute(k, new THREE.BufferAttribute(a, s, z)); at('position', P, 3); at('normal', new Int8Array(bin, m.nor, n * 3), 3, true); at('uv', new Float32Array(bin, m.uv, n * 2), 2); at('aL', new Uint16Array(bin, m.uv2, n * 2), 2, true); at('color', C, 3); at('aG', G, 2, true); g.setIndex(new THREE.BufferAttribute(new (m.big ? Uint32Array : Uint16Array)(bin, m.idx, m.t), 1));
     const o = new THREE.Mesh(g, M[m.k]); o.userData.noSora = true; o.name = na + '_' + m.k; if (m.k === 'ji') { o.renderOrder = 1; } else o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); }
 }
