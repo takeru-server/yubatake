@@ -107,10 +107,11 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA2, hani = HAN
   for (const k of kabe) line(k.p, k.w ?? .1, k.close);
   const [x0, x1, z0, z1] = hani; line([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, true);
   for (const s of seg) { const m = s[4] + .15; for (let i = Math.floor((Math.min(s[0], s[2]) - m) / C); i <= Math.floor((Math.max(s[0], s[2]) + m) / C); i++) for (let j = Math.floor((Math.min(s[1], s[3]) - m) / C); j <= Math.floor((Math.max(s[1], s[3]) + m) / C); j++) { const k = i * 4096 + j; let L = cell.get(k); if (!L) cell.set(k, L = []); L.push(s); } }
+  const waku = poly.map(P => { const a = P.map(p => p[0]), b = P.map(p => p[1]); return [P, Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)]; });   // 建物の輪郭と、それを囲む四角（遠い建物の計算を省く）
   const near = (x, z) => cell.get(Math.floor(x / C) * 4096 + Math.floor(z / C)) || [];
   const foot = (s, x, z) => { const u = s[2] - s[0], v = s[3] - s[1], q = u * u + v * v, t = q ? Math.min(1, Math.max(0, ((x - s[0]) * u + (z - s[1]) * v) / q)) : 0; return [x - s[0] - t * u, z - s[1] - t * v]; };
   const clear = (x, z, e = 1e-3) => near(x, z).every(s => { const [a, b] = foot(s, x, z); return Math.hypot(a, b) >= s[4] - e; });
-  const free = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 && clear(x, z) && !poly.some(P => naka(P, x, z));
+  const free = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 && clear(x, z) && !waku.some(([P, a, b, c, d]) => x >= a && x <= b && z >= c && z <= d && naka(P, x, z));
   const side = (ax, az, bx, bz, px, pz) => (bx - ax) * (pz - az) - (bz - az) * (px - ax);
   const cross = (x, z, X, Z) => near(x, z).some(s => side(x, z, X, Z, s[0], s[1]) * side(x, z, X, Z, s[2], s[3]) < 0 && side(s[0], s[1], s[2], s[3], x, z) * side(s[0], s[1], s[2], s[3], X, Z) < 0);
   function step(x, z, dx, dz) { let X = x + dx, Z = z + dz;
@@ -128,21 +129,141 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA2, hani = HAN
   return { seg, free, move, nearest, floor, ashimoto };
 }
 
+// ---------- 空からの視点と歩く視点の行き来（計算だけの部分） ----------
+/** START から歩いて行ける所の一覧（st mごとの点。st が体の幅 HABA*2 より小さいので、隣の点どうしの間に壁や柵は入らない）。susumu(ms) で少しずつ作り、できたら true。chikai はいちばん近い点を返す（omomi で点ごとに距離を足せる。ok を渡すと、近い順に約1mおきに確かめ、最初に合う点を返す。6m先までに無ければいちばん近い点） */
+export function makeIkeru(world, st = .25) { const X = [START.x], Z = [START.z], N = 1024, mita = new Uint8Array(N * N), I = [N / 2], J = [N / 2]; let n = 0; mita[N / 2 * N + N / 2] = 1;   // mita=調べた点の印（START が真ん中。一辺 256m）
+  function susumu(ms = Infinity) { const t = performance.now(); while (n < X.length) { if (n % 32 === 0 && performance.now() - t > ms) return false; const i = I[n], j = J[n]; n++;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (i + a) * N + j + b; if (mita[k]) continue; mita[k] = 1; const u = START.x + (i + a - N / 2) * st, v = START.z + (j + b - N / 2) * st; if (!world.free(u, v)) continue; X.push(u); Z.push(v); I.push(i + a); J.push(j + b); } } return true; }
+  function chikai(x, z, omomi, ok) { susumu(); const D = i => Math.sqrt((X[i] - x) ** 2 + (Z[i] - z) ** 2), nn = X.length; let r = 0, m = Infinity; for (let i = 0; i < nn; i++) { const d = D(i); if (d < m) { const e = omomi ? d + omomi(X[i], Z[i]) : d; if (e < m) { m = e; r = i; } } }
+    if (ok && !ok(X[r], Z[r])) { const C = new Map(); for (let i = 0; i < nn; i++) { const d = D(i); if (d > m + 6) continue; const e = omomi ? d + omomi(X[i], Z[i]) : d; if (e > m + 6) continue; const k = Math.round(X[i]) * 4096 + Math.round(Z[i]), c = C.get(k); if (!c || e < c[0]) C.set(k, [e, i]); } for (const [, i] of [...C.values()].sort((a, b) => a[0] - b[0]).slice(0, 40)) if (ok(X[i], Z[i])) return [X[i], Z[i]]; } return [X[r], Z[r]]; }
+  return { susumu, chikai, X, Z }; }
+
+/** 画面に見えている不透明な面まで、線を飛ばして距離を測る。三角形を全部は調べず、96枚ずつの箱を先に作り、線が箱に当たった分だけ調べる。湯気・水しぶき・空・見えない物・名札は除く */
+export function makeMiru(scene) { const K = 96, memo = new WeakMap(), tochu = new WeakMap(); let machi = null;
+  const mieru = m => Array.isArray(m) ? m.some(mieru) : !!m && m.visible && !m.transparent && m.depthWrite && m.colorWrite;
+  const atsumeru = (o, R = []) => { if (!o.visible || o.userData.hito) return R; if (o.isMesh && o.geometry?.attributes?.position && mieru(o.material) && !(o.isInstancedMesh && o.material.alphaTest > 0)) R.push(o); for (const c of o.children) atsumeru(c, R); return R; };   // 葉の絵を抜いた板の木は、すき間だらけなので通す
+  // owari=この時刻を過ぎたら途中でやめて null を返す（続きは次に呼んだとき）
+  function hako(g, owari = Infinity) { const p = g.attributes.position, ix = g.index, n = ((ix || p).count / 3) | 0; let h = memo.get(g); if (h && h.p === p && h.n === n) return h;
+    const A = p.isInterleavedBufferAttribute ? p.data.array : p.array, S = p.isInterleavedBufferAttribute ? p.data.stride : p.itemSize, O = p.offset || 0, q = p.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[A.constructor.name] || 1) : 1, T = ix?.array, mae = tochu.get(g), j = mae && mae.p === p && mae.n === n ? mae : { p, n, c: 0, B: new Float32Array(Math.ceil(n / K) * 6), W: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] }, { B, W } = j;
+    for (let c = j.c, b = c / K * 6; c < n; c += K, b += 6) { if (c % (K * 16) === 0 && performance.now() > owari) { j.c = c; tochu.set(g, j); return null; } for (let k = 0; k < 3; k++) { B[b + k] = Infinity; B[b + 3 + k] = -Infinity; } for (let i = c * 3, e = Math.min(n, c + K) * 3; i < e; i++) { const v = (T ? T[i] : i) * S + O; for (let k = 0; k < 3; k++) { const a = A[v + k] * q; if (a < B[b + k]) B[b + k] = a; if (a > B[b + 3 + k]) B[b + 3 + k] = a; } } for (let k = 0; k < 3; k++) { B[b + k] -= 1e-4; B[b + 3 + k] += 1e-4; W[k] = Math.min(W[k], B[b + k]); W[k + 3] = Math.max(W[k + 3], B[b + 3 + k]); } }
+    h = { p, n, A, S, O, q, T, B, W, c: [0, 1, 2].map(k => (W[k] + W[k + 3]) / 2), r: Math.hypot(W[3] - W[0], W[4] - W[1], W[5] - W[2]) / 2 }; memo.set(g, h); tochu.delete(g); return h; }
+  const ataru = (B, b, o, d, m) => { let lo = 0, hi = m; for (let k = 0; k < 3; k++) { if (d[k] === 0) { if (o[k] < B[b + k] || o[k] > B[b + 3 + k]) return false; continue; } let u = (B[b + k] - o[k]) / d[k], v = (B[b + 3 + k] - o[k]) / d[k]; if (u > v) [u, v] = [v, u]; if (u > lo) lo = u; if (v < hi) hi = v; if (lo > hi) return false; } return true; };
+  // M=置き方の行列。線を部品の中の向きに直して調べる。当たれば best を縮める
+  function sagasu(h, M, side, o, d, best) { const a = M[0], b = M[4], c = M[8], e = M[1], f = M[5], g = M[9], i = M[2], j = M[6], k = M[10], A = f * k - g * j, B = g * i - e * k, C = e * j - f * i, D = a * A + b * B + c * C; if (!D) return; const N = [A, c * j - b * k, b * g - c * f, B, a * k - c * i, c * e - a * g, C, b * i - a * j, a * f - b * e], x = o[0] - M[12], y = o[1] - M[13], z = o[2] - M[14], mu = (n, p, q, r) => (N[n] * p + N[n + 1] * q + N[n + 2] * r) / D, lo = [mu(0, x, y, z), mu(3, x, y, z), mu(6, x, y, z)], ld = [mu(0, ...d), mu(3, ...d), mu(6, ...d)];
+    if (!ataru(h.W, 0, lo, ld, best.t)) return; const { A: V, S, O, q: Q, T, B: H, n } = h, [ox, oy, oz] = lo, [dx, dy, dz] = ld;
+    for (let c = 0, b = 0; c < n; c += K, b += 6) { if (!ataru(H, b, lo, ld, best.t)) continue; for (let i = c * 3, e = Math.min(n, c + K) * 3; i < e; i += 3) { const p = (T ? T[i] : i) * S + O, q = (T ? T[i + 1] : i + 1) * S + O, r = (T ? T[i + 2] : i + 2) * S + O, ax = V[p] * Q, ay = V[p + 1] * Q, az = V[p + 2] * Q, ux = V[q] * Q - ax, uy = V[q + 1] * Q - ay, uz = V[q + 2] * Q - az, vx = V[r] * Q - ax, vy = V[r + 1] * Q - ay, vz = V[r + 2] * Q - az;
+      const hx = dy * vz - dz * vy, hy = dz * vx - dx * vz, hz = dx * vy - dy * vx, det = ux * hx + uy * hy + uz * hz; if (!det || (side === 0 && det < 0)) continue; const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue; const wx = sy * uz - sz * uy, wy = sz * ux - sx * uz, wz = sx * uy - sy * ux, v = (dx * wx + dy * wy + dz * wz) / det; if (v < 0 || u + v > 1) continue; const t = (vx * wx + vy * wy + vz * wz) / det; if (t > 1e-3 && t < best.t) { best.t = t; best.M = M; best.e = [ux, uy, uz, vx, vy, vz]; } } } }
+  const kakeru = (P, Q) => { const R = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) R[c * 4 + r] = P[r] * Q[c * 4] + P[r + 4] * Q[c * 4 + 1] + P[r + 8] * Q[c * 4 + 2] + P[r + 12] * Q[c * 4 + 3]; return R; };
+  /** o から d（長さ1）へ飛ばした線が、最初に当たる所。{ t:距離, ny:面の上向きの度合い（1=床、0=壁） }。無ければ null */
+  function hikari(o, d, max = 400, L = atsumeru(scene)) { const best = { t: max, M: null, e: null };
+    // 部品を囲む球に線が届かなければ、中は調べない
+    const tama = (R, h) => { const c = h.c, x = R[0] * c[0] + R[4] * c[1] + R[8] * c[2] + R[12] - o[0], y = R[1] * c[0] + R[5] * c[1] + R[9] * c[2] + R[13] - o[1], z = R[2] * c[0] + R[6] * c[1] + R[10] * c[2] + R[14] - o[2], t = x * d[0] + y * d[1] + z * d[2], r = h.r * Math.sqrt(Math.max(R[0] * R[0] + R[1] * R[1] + R[2] * R[2], R[4] * R[4] + R[5] * R[5] + R[6] * R[6], R[8] * R[8] + R[9] * R[9] + R[10] * R[10])); return t >= -r && t - r <= best.t && x * x + y * y + z * z - t * t <= r * r; };
+    for (const m of L) { const h = hako(m.geometry); if (!h.n) continue; const side = (Array.isArray(m.material) ? m.material[0] : m.material).side, W = m.matrixWorld.elements; if (!m.isInstancedMesh) { if (tama(W, h)) sagasu(h, W, side, o, d, best); continue; }
+      const I = m.instanceMatrix.array; for (let i = 0; i < m.count; i++) { const R = kakeru(W, I.subarray(i * 16, i * 16 + 16)); if (tama(R, h)) sagasu(h, R, side, o, d, best); } }
+    if (!best.M) return null; const M = best.M, e = best.e, v = (k, i) => M[k] * e[i] + M[k + 4] * e[i + 1] + M[k + 8] * e[i + 2], a = [v(0, 0), v(1, 0), v(2, 0)], b = [v(0, 3), v(1, 3), v(2, 3)], nx = a[1] * b[2] - a[2] * b[1], ny = a[2] * b[0] - a[0] * b[2], nz = a[0] * b[1] - a[1] * b[0]; return { t: best.t, ny: Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1) }; }
+  /** 箱を少しずつ先に作っておく。できたら true */
+  function susumu(ms) { const t = performance.now(); machi ??= atsumeru(scene).map(m => m.geometry); while (machi.length) { if (performance.now() - t > ms || !hako(machi[machi.length - 1], t + ms)) return false; machi.pop(); } machi = null; return true; }
+  /** 真上から見た高さの地図（1mごと、256m四方）を少しずつ作る。できたら true。まわり9点の真ん中の値にして、街灯や枝のような細い物は消す。地面から2.5m以上高い所だけ残す */
+  const N = 256; let nokori = null, H = null, F = null, G = null, gyo = 1, ban = 0;
+  function takasa(ms, ground) { const t = performance.now(); if (!nokori) { gyo = 1; ban = 0; G = null; nokori = atsumeru(scene).filter(m => !m.isInstancedMesh); H = new Float32Array(N * N).fill(-99); }
+    while (nokori.length) { if (performance.now() - t > ms) return false; const m = nokori[nokori.length - 1], h = hako(m.geometry, t + ms); if (!h) return false; const M = m.matrixWorld.elements, { A, S, O, q, T, n } = h, P = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      for (let i = ban, ryo = 0; i < n * 3; i += 3) { if (++ryo > 2000) { ryo = 0; if (performance.now() - t > ms) { ban = i; return false; } }   // ryo=調べた三角形と升目の数
+        for (let k = 0; k < 3; k++) { const v = (T ? T[i + k] : i + k) * S + O, x = A[v] * q, y = A[v + 1] * q, z = A[v + 2] * q; P[k * 3] = M[0] * x + M[4] * y + M[8] * z + M[12] + N / 2; P[k * 3 + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; P[k * 3 + 2] = M[2] * x + M[6] * y + M[10] * z + M[14] + N / 2; }
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = P, D = (bx - ax) * (cz - az) - (cx - ax) * (bz - az); if (Math.abs(D) < 1e-6) continue; const x1 = Math.min(N - 1, Math.floor(Math.max(ax, bx, cx))), z1 = Math.min(N - 1, Math.floor(Math.max(az, bz, cz)));
+        const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx))), z0 = Math.max(0, Math.ceil(Math.min(az, bz, cz))); if (x1 < x0 || z1 < z0) continue; ryo += (x1 - x0 + 1) * (z1 - z0 + 1);
+        for (let X = x0; X <= x1; X++) for (let Z = z0; Z <= z1; Z++) { const u = ((X - ax) * (cz - az) - (cx - ax) * (Z - az)) / D, v = ((bx - ax) * (Z - az) - (X - ax) * (bz - az)) / D; if (u < 0 || v < 0 || u + v > 1) continue; const y = ay + (by - ay) * u + (cy - ay) * v, j = X * N + Z; if (y > H[j]) H[j] = y; } } nokori.pop(); ban = 0; }
+    G ??= new Float32Array(N * N).fill(-99); const a = new Float32Array(9); for (; gyo < N - 1; gyo++) { if (performance.now() - t > ms) return false; const X = gyo; for (let Z = 1; Z < N - 1; Z++) { for (let k = 0; k < 9; k++) a[k] = H[(X + (k / 3 | 0) - 1) * N + Z + k % 3 - 1]; const h = a.sort()[4]; if (h > -90 && h > ground(X - N / 2, Z - N / 2) + 2.5) G[X * N + Z] = h; } } F = G; G = H = nokori = null; return true; }
+  /** (x,y,z) が建物の中（真上から見た屋根より下）か。地図ができるまでは false */
+  const kabe = (x, y, z) => { const X = Math.round(x) + N / 2, Z = Math.round(z) + N / 2; return !!F && X >= 0 && X < N && Z >= 0 && Z < N && y < F[X * N + Z] + .3; };
+  return { hikari, susumu, takasa, kabe, dekita: () => !!F, atsumeru: () => atsumeru(scene) }; }
+
+/** 空の視点の位置 o と前向き d から、降りる所 [x,z] を決める。hit は makeMiru の結果（無ければ地面と交わる所、それも無ければカメラの真下）。ok(x,z) は、そこに立って目の前がふさがらないか */
+export function oriru(o, d, hit, ground, ikeru, ok) { let t = hit?.t, ny = hit?.ny ?? 1; if (!hit) for (let s = .5; s < 400; s += .5) if (o[1] + d[1] * s < ground(o[0] + d[0] * s, o[2] + d[2] * s)) { t = s; break; }
+  if (t === undefined) return ikeru.chikai(o[0], o[2], null, ok); const X = o[0] + d[0] * t, Y = o[1] + d[1] * t, Z = o[2] + d[2] * t, h = Math.hypot(d[0], d[2]); if (h < .05 || ny > .7 && Y < ground(X, Z) + 1.2) return ikeru.chikai(X, Z, null, ok);
+  const u = d[0] / h, v = d[2] / h, b = Math.min(2.5, t * h * .5); return ikeru.chikai(X - u * b, Z - v * b, (x, z) => (x - X) * u + (z - Z) * v > -.3 ? 60 : 0, ok); }   // 壁・屋根に当たったら、少し手前へ戻し、向こう側の道は60m遠いものとして扱う
+
+/** (x,足元y,z) に立って yaw を向いたとき、目の前がすぐ壁や台でふさがらないか。目の高さで正面2.5m・ななめ1.3m、見下ろす向きで1.3m */
+export function akiru(x, y, z, yaw, hikari) { for (const [a, p, m] of [[0, -.06, 2.5], [.5, -.06, 1.3], [-.5, -.06, 1.3], [0, -.5, 1.3], [.5, -.5, 1.2], [-.5, -.5, 1.2]]) { const c = Math.cos(p); if (hikari([x, y + ME, z], [-Math.sin(yaw + a) * c, Math.sin(p), -Math.cos(yaw + a) * c], m)) return false; } return true; }
+const yuru = k => { k = Math.min(1, Math.max(0, k)); return k * k * k * (k * (6 * k - 15) + 10); };
+/** 移る途中の進み具合 [横, 上下]。s が大きいほど、先に横へ進んでから降りる */
+export const susumi = (k, s) => [yuru(k / (1 - s)), yuru((k - s) / (1 - s))];
+/** 降りる道筋 a→b が建物を突き抜けない s を選ぶ。どれも突き抜けるなら、いちばん少ないもの */
+export function michisuji(a, b, hikari) { let r = 0, m = Infinity; for (const s of [0, .2, .35, .5]) { let n = 0, p = a; for (let i = 1; i <= 10; i++) { const [h, v] = susumi(i / 10, s), q = [a[0] + (b[0] - a[0]) * h, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * h], d = q.map((c, j) => c - p[j]), l = Math.hypot(...d); if (l > 1e-3 && hikari(p, d.map(c => c / l), l)) n++; p = q; } if (n < m) { m = n; r = s; } if (!n) break; } return r; }
+
+/** 歩くのをやめたときに上がる先。後ろへ・上への距離を、建物にぶつからないものが見つかるまで立てていく。hikari(o,d,max) は makeMiru のもの。{ p:カメラの位置, pitch, D:見下ろす所までの距離 } */
+export function agaruSaki(x, y, z, yaw, hikari, ground) { const e = [x, y + ME, z], C = []; for (const [b, h] of [[9, 6.5], [6, 8.5], [3, 10], [.8, 11]]) { const p = [x + Math.sin(yaw) * b, 0, z + Math.cos(yaw) * b]; p[1] = Math.max(e[1] + h, ground(p[0], p[2]) + 2); const v = p.map((a, i) => a - e[i]), l = Math.hypot(...v), t = hikari(e, v.map(a => a / l), l + .8)?.t ?? Infinity; C.push({ p, b, v, l, t }); if (t >= l + .8) break; }
+  let c = C.at(-1); if (c.t < c.l + .8) { c = C.reduce((a, b) => b.t > a.t ? b : a); if (c.t > 4) { const k = (c.t - .8) / c.l; c = { p: e.map((a, i) => a + c.v[i] * k), b: c.b * k }; } else c = C[0]; }   // どこも空いていなければ、いちばん空いている向きの途中まで。屋根の下なら屋根の上へ出る
+  const q = c.p[1] - y - 1; return { p: c.p, pitch: -Math.atan2(q, c.b), D: Math.hypot(q, c.b) }; }
+
+/** 空の視点の限界。湯畑のまわりの円と高さからはみ出した分だけ、カメラと注視点を同じだけ戻す（向きは変わらない） */
+export const SORA = { c: [-10, -10], r: 125, y: 130, near: 1.5, far: 110 };
+export function modosu(p) { const x = p.x - SORA.c[0], z = p.z - SORA.c[1], l = Math.hypot(x, z), k = l > SORA.r ? SORA.r / l - 1 : 0; return [x * k, Math.min(0, SORA.y - p.y), z * k]; }
+
+/** 画面に見えている所までの距離。hi(a,b) は、見たい所から横 a・縦 b（画面の縦半分を1とする）ずれた所までの距離で、空なら Infinity。T=縦の視野の半分の tan、asp=横÷縦。
+ *  まわり4点と合わせた5点の真ん中の値を使い、細い枝や電線だけに当たらないようにする。kaiten=回る中心を選ぶときは、幅1.2mより細い柱などと、4m以内で画面の4割に満たない物を選ばず、その後ろに広く見えている所を使う。空なら null */
+export function fukasa(hi, T, asp, kaiten) { const m = [[0, 0], [.05, 0], [-.05, 0], [0, .05], [0, -.05]].map(p => hi(...p)).sort((a, b) => a - b)[2]; if (m === Infinity) return null; if (!kaiten) return m;
+  const w = Math.min(.35, Math.max(.03, .6 / (m * T))), oku = Math.max(m + 1.5, m * 1.1), hosoi = hi(-w, 0) > oku && hi(w, 0) > oku; if (!hosoi && m > 4) return m;
+  const L = [], q = Math.min(1, asp); for (const a of [-.8, -.4, 0, .4, .8]) for (const b of [-.6, -.3, 0, .3, .6]) L.push(hi(a * q, b)); const U = L.filter(t => t > oku), G = U.filter(t => t < Infinity).sort((a, b) => a - b);
+  if (!hosoi && U.length < 15) return m; return G.length < 3 ? null : G[G.length >> 1]; }
+
+/** 空の視点の操作。vendor の OrbitControls はそのまま使い、指・マウスを当てた瞬間に「回る中心」を、いま見えている所までの距離に置き直す（カメラの前向きの線の上なので画面は動かない）。
+ *  kyori(cx,cy) は、画面の (cx,cy)（-1〜1、中央が0）に見えている所までの距離。空なら null。kabe(x,y,z) は、そこが建物の中なら true。dekita() は、kabe の地図ができていれば true
+ *  回すとカメラが建物に入る時と、地図ができる前は、カメラを動かさず首だけ回す（kubi）。一度そうなったら、次に指を当てるまで続ける */
+export function soraSousa(C, kyori, ground, kabe = () => false, dekita = () => true) { const c = C.object, z = c.position.clone().set(0, 0, 1), F = () => z.clone().applyQuaternion(c.quaternion).negate(); let tW = -1e9, wx = 0, wy = 0, mawasu = false, kubi = false, soba0 = false, mae0 = false;   // mawasu=1本指で回している（余韻も）、soba0=指を当てたとき、もう壁のすぐ前にいた、mae0=目の前4mがもうふさがっていた
+  const soba = p => [[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]].some(([a, b]) => kabe(p.x + a, p.y - .3, p.z + b));
+  const fusagu = (p, g) => { const D = p.distanceTo(g); for (let k = 1; k <= 4 && k < D; k++) if (kabe(p.x + (g.x - p.x) * k / D, p.y + (g.y - p.y) * k / D, p.z + (g.z - p.z) * k / D)) return true; return false; };
+  /** カメラを a から b へ中心のまわりで回すと、途中（0.4mきざみ）で、建物や高い地面に入るか、すぐ前が建物でふさがるか */
+  function ataru(a, b) { const g = C.target, h0 = Math.hypot(a.x - g.x, a.z - g.z), h1 = Math.hypot(b.x - g.x, b.z - g.z), w0 = Math.atan2(a.x - g.x, a.z - g.z), dw = chijime(Math.atan2(b.x - g.x, b.z - g.z) - w0), n = Math.max(1, Math.ceil((Math.abs(dw) * Math.max(h0, h1) + Math.abs(b.y - a.y)) / .4)), q = a.clone();
+    for (let i = 1; i <= n; i++) { const k = i / n, h = h0 + (h1 - h0) * k, w = w0 + dw * k; q.set(g.x + h * Math.sin(w), a.y + (b.y - a.y) * k, g.z + h * Math.cos(w)); if (kabe(q.x, q.y, q.z) || !soba0 && soba(q) || !mae0 && fusagu(q, g) || a.y < ground(q.x, q.z) + .6 - 1e-6) return true; } return false; }
+  const kousin = C.update; C.update = function (...a) { if (!mawasu) return kousin.apply(this, a); const p = c.position, p0 = p.clone(), r = kousin.apply(this, a), g = C.target; if (p.distanceToSquared(p0) < 1e-12) return r;
+    if (!kubi) kubi = !dekita() || ataru(p0, p); if (!kubi) return r;
+    const o = p.clone().sub(g); p.copy(p0); g.copy(p0).sub(o); for (let R = o.length(); R > SORA.near && g.y < ground(g.x, g.z) - .9;) { o.multiplyScalar(.95); R *= .95; g.copy(p0).sub(o); } return r; };   // 向きは回す時と同じ。中心は新しい向きの先に置く（地面の下にはしない）
+  C.zoomToCursor = true; C.minDistance = SORA.near; C.maxDistance = SORA.far;
+  function chushin(cx = 0, cy = 0, kaiten = false) { if (!C.enabled) return; mawasu = kaiten; kubi = false; const m = c.position.distanceTo(C.target), k = kyori(cx, cy, kaiten), f = F(), p = c.position; let R = Math.min(SORA.far, Math.max(SORA.near, k ?? Math.min(40, Math.max(12, m))));
+    while (R > SORA.near && p.y + f.y * R < ground(p.x + f.x * R, p.z + f.z * R) - .9) R = Math.max(SORA.near, R * .95);   // 中心が地面の下だと、main.js の chijou が中心を持ち上げて画面が動く
+    C.rotateSpeed = k === null && kaiten ? .5 : 1; C._sphericalDelta.theta *= Math.min(1, m / R); C._sphericalDelta.phi *= Math.min(1, m / R); C.target.copy(p).addScaledVector(f, R); soba0 = soba(p); mae0 = fusagu(p, C.target); }   // sphericalDelta=前の動きの余韻が、中心が遠くなった分だけ大きくならないように
+  const basho = (X, Y) => { const r = C.domElement.getBoundingClientRect(); return [(X - r.left) / r.width * 2 - 1, 1 - (Y - r.top) / r.height * 2]; };
+  const mae = (n, g) => { const f = C[n]; if (typeof f !== 'function') throw new Error('OrbitControls に ' + n + ' が無い'); C[n] = function (e) { g(e); return f.call(this, e); }; };
+  mae('_handleTouchStartRotate', () => chushin(0, 0, true)); mae('_handleMouseDownRotate', () => chushin(0, 0, true));
+  mae('_handleTouchStartDollyPan', e => { const q = C._getSecondPointerPosition(e); chushin(...basho((e.pageX + q.x) / 2, (e.pageY + q.y) / 2)); });
+  for (const n of ['_handleMouseDownPan', '_handleMouseDownDolly']) mae(n, e => chushin(...basho(e.clientX, e.clientY)));
+  mae('_handleMouseWheel', e => { const t = performance.now(); if (t - tW > 250 || Math.hypot(e.clientX - wx, e.clientY - wy) > 12) { chushin(...basho(e.clientX, e.clientY)); wx = e.clientX; wy = e.clientY; } tW = t; });
+  C._panUp = function (d) { const f = F(), h = Math.hypot(f.x, f.z), k = d / Math.max(.35, Math.abs(f.y)); if (h > 1e-6) { this._panOffset.x += f.x / h * k; this._panOffset.z += f.z / h * k; } };   // 上下になぞると、地面に沿って進む。ななめに見ているほど地面は縮んで見えるので、その分だけ大きく動かす
+  return { chushin, tomeru() { mawasu = kubi = false; C._sphericalDelta.set(0, 0, 0); C._panOffset.set(0, 0, 0); } }; }
+
 // ---------- 画面とつなぐ部分 ----------
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id), Qs = new URLSearchParams(location.search);
   let THREE, app, world, ground, ready = false, starting = false, walking = false, touched = false;
   let x = START.x, y = 0, z = START.z, yaw = mukiTo(START.to[0] - START.x, START.to[1] - START.z), pitch = -.06, vx = 0, vz = 0, dan = null, yA = 0, yB = 0, yT = 1, sizumi = 1, hosu = 0, yure = 0, danH = 1, naname = 0, sa = 0, tF = 1;   // dan=いまいる段の高さ（階段の外は null）、yA→yB=段の上げ下げ、sizumi=着地で沈む動き、hosu=歩いた歩数、yure=上下の揺れの大きさ
   const YURASU = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);   // OSの「視差効果を減らす」がオンなら揺らさない
-  let base = 0, applied = -1, lastView = Qs.get('v') || 'live', view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false, otoYoru = null;
+  let base = 0, applied = -1, view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false, otoYoru = null, soraFov = 41.6;
   const key = new Set(), pad = { id: null, sx: 0, sf: 0, v: HAYASA }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;
+  const UTSURU = 1.1;   // 空と道の行き来にかける秒数
+  let ikeru, miru, sora, junbiT = 0, junbiN = 0, junbiMae = Infinity, chizu = false, home = null, yobi = false, utsu = null, agari = null;   // home=カメラを動かさずに「歩く」を押したときの立ち位置、yobi=teleport された、utsu=移っている途中のずれ、agari=上がっていく先
 
   function setFov(minH, maxV) { const c = app.camera; if (c.fov !== applied) base = c.fov; const f = shiya(base, c.aspect, minH, maxV); if (f !== c.fov) { c.fov = f; c.updateProjectionMatrix(); } applied = c.fov; }
   function release() { key.clear(); look.id = null; pad.off?.(); }
 
-  function start() { if (!ready || walking) return; walking = true; [x, z] = world.nearest(x, z); y = world.floor(ground, x, z); vx = vz = 0; dan = null; yT = 1; app.controls.enabled = false; app.camera.fov = base = 62; applied = -1; paint(); hint(touched ? '画面の左側を押さえて動かすと歩く。大きく動かすと小走り ／ 右側をなぞると見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで小走り'); }
-  function leave() { if (!walking) return false; walking = false; release(); app.controls.enabled = true; paint(); return true; }
-  function stop() { if (leave()) view0(lastView); }
+  const mae3 = () => { const q = app.camera.quaternion; return [-2 * (q.x * q.z + q.w * q.y), -2 * (q.y * q.z - q.w * q.x), 2 * (q.x * q.x + q.y * q.y) - 1]; };   // カメラの前向き
+  const sugata = () => ({ p: app.camera.position.clone(), q: app.camera.quaternion.clone() }), onaji = s => s.p.distanceTo(app.camera.position) < .05 && s.q.angleTo(app.camera.quaternion) < .01;
+  const muki = () => { const e = new THREE.Euler().setFromQuaternion(app.camera.quaternion, 'YXZ'); return [e.x, e.y]; };
+  /** いまのカメラから、行き先 (X,Y,Z,向き w,上下 h) へ移り始める。ずれを覚え、だんだん0にする。行き先が動いてもよい */
+  function utsuri(X, Y, Z, w, h, fov, s = 0) { const c = app.camera, [ph, yw] = muki(), p = c.position; utsu = { s, k: YURASU ? 0 : 1, x: p.x - X, y: p.y - Y, z: p.z - Z, yaw: chijime(yw - w), pitch: ph - h, fov: c.fov - fov, D: p.distanceTo(app.controls.target) }; }
+  /** 画面の (cx,cy) に見えている所までの距離（fukasa）。空なら null */
+  function kyori(cx, cy, kaiten) { const c = app.camera, p = c.position.toArray(), L = miru.atsumeru(), v = new THREE.Vector3(), T = Math.tan(c.fov * RAD / 2); return fukasa((a, b) => miru.hikari(p, v.set((cx * c.aspect + a) * T, (cy + b) * T, -1).normalize().applyQuaternion(c.quaternion).toArray(), 400, L)?.t ?? Infinity, T, c.aspect, kaiten); }
+
+  function start(sugu) { if (!ready || walking) return; const c = app.camera, C = app.controls;
+    if (yobi) [x, z] = world.nearest(x, z); else if (home && (agari || onaji(home))) ({ x, z, yaw, pitch } = home); else { const p = c.position.toArray(), d = mae3(), L = miru.atsumeru(); yaw = muki()[1]; pitch = -.06; [x, z] = oriru(p, d, miru.hikari(p, d, 400, L), ground, ikeru, (u, v) => akiru(u, world.floor(ground, u, v), v, yaw, (o, d, m) => miru.hikari(o, d, m, L))); }
+    walking = true; yobi = false; agari = null; y = world.floor(ground, x, z); vx = vz = 0; dan = null; yT = 1; C.enabled = false; sora.tomeru(); if (c.fov !== applied) base = c.fov; soraFov = base; { const L = miru.atsumeru(), e = [x, y + ME, z]; utsuri(...e, yaw, pitch, shiya(62, c.aspect, 48, 84), sugu !== true && YURASU ? michisuji(c.position.toArray(), e, (o, d, m) => miru.hikari(o, d, m, L)) : 0); } if (sugu === true) utsu = null; base = 62; applied = c.fov; paint(); hint(touched ? '画面の左側を押さえて動かすと歩く。大きく動かすと小走り ／ 右側をなぞると見回す' : 'WASD・矢印キーで歩く ／ ドラッグで見回す ／ Shiftで小走り'); }
+  /** 決まった視点へ飛ぶ前に、歩き・移っている途中をやめる */
+  function leave() { walking = false; utsu = agari = home = null; yobi = false; release(); sora.tomeru(); app.controls.enabled = true; paint(); }
+  /** 歩くのをやめ、立っていた所の後ろの上へ上がる */
+  function stop() { if (!walking) return; const c = app.camera; walking = false; release(); agari = agaruSaki(x, y, z, yaw, miru.hikari, ground); agari.yaw = yaw; base = soraFov; applied = c.fov; utsuri(...agari.p, yaw, agari.pitch, shiya(base, c.aspect)); home = { x, z, yaw, pitch }; paint(); }
+  /** 移っている途中の1コマ。行き先にずれを足してカメラに入れる */
+  function utsusu(t, X, Y, Z, w, h, D) { const c = app.camera; let e = 1; if (utsu) { utsu.k = Math.min(1, utsu.k + t / (UTSURU * (1 + utsu.s * .6))); const [a, b] = susumi(utsu.k, utsu.s), r = 1 - (e = susumi(utsu.k, 0)[0]); X += utsu.x * (1 - a); Y += utsu.y * (1 - b); Z += utsu.z * (1 - a); w += utsu.yaw * r; h += utsu.pitch * r; D += (utsu.D - D) * r; }
+    if (agari) Y = Math.max(Y, ground(X, Z) + .7); const p = Math.cos(h) * D; c.position.set(X, Y, Z); c.quaternion.setFromEuler(euler.set(h, w, 0)); app.controls.target.set(X - Math.sin(w) * p, Y + Math.sin(h) * D, Z - Math.cos(w) * p); if (walking) setFov(48, 84); else setFov(40, 80);
+    if (utsu && utsu.k < 1) { c.fov += utsu.fov * (1 - e); c.updateProjectionMatrix(); applied = c.fov; } else utsu = null; }
   function hint(t) { const h = $('sHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6000); }
   function paint() { document.body.classList.toggle('aruku', walking); document.body.classList.toggle('yubi', touched); $('sWalk').textContent = walking ? '視点に戻る' : '歩く'; const s = $('sOto'); s.hidden = !window.Oto; s.textContent = otoOn ? '音：オン' : '音：オフ'; s.setAttribute('aria-pressed', otoOn); if (!walking) $('sHint').style.opacity = 0; }
 
@@ -168,16 +289,16 @@ if (typeof document !== 'undefined') {
     addEventListener('keyup', e => key.delete(e.code)); addEventListener('blur', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touched) { touched = true; paint(); } }, true);
     input.dir = () => { const h = n => [...key].some(c => KEYS[c] === n) ? 1 : 0; return { sx: h('r') - h('l') + pad.sx, sf: h('f') - h('b') + pad.sf, S: h('S') }; };
-    document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { lastView = b.dataset.v; leave(); view0(lastView); }));
+    document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { leave(); view0(b.dataset.v); }));
     // 向きを変えた直後、iPhoneなどは古い画面の大きさを返すことがある。少し待って、ずれていれば合わせ直す
     const fit = () => { if (canvas.clientWidth !== innerWidth || canvas.clientHeight !== innerHeight) dispatchEvent(new Event('resize')); }; const ato = () => { for (const ms of [150, 500, 1200, 2500]) setTimeout(fit, ms); }; for (const n of ['orientationchange', 'pageshow']) addEventListener(n, () => { release(); ato(); });
     window.visualViewport?.addEventListener('resize', fit); if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(document.body); ato();   // ホーム画面から開いた直後は pageshow が済んでいるので、ここでも確かめる
     for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   }
 
-  async function init() { starting = true; THREE = await import('three'); app = window.__app; ground = app.ground; world = makeWorld(app.S, { saku: app.SAKU, ...app.sanpo }); euler = new THREE.Euler(0, 0, 0, 'YXZ');
-    view0 = app.setView; app.setView = n => { lastView = n; leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (!window.Oto) await import('./oto.js').catch(() => { });
-    ready = true; paint(); if (waiting) setOthers(waiting); if (Qs.get('aruku') === '1') start(); }
+  async function init() { starting = true; { const c = window.__app.camera; home = { x, z, yaw, pitch, p: c.position.clone(), q: c.quaternion.clone() }; } THREE = await import('three'); app = window.__app; ground = app.ground; world = makeWorld(app.S, { saku: app.SAKU, ...app.sanpo }); euler = new THREE.Euler(0, 0, 0, 'YXZ'); ikeru = makeIkeru(world); miru = makeMiru(app.scene); sora = soraSousa(app.controls, kyori, ground, miru.kabe, miru.dekita);
+    view0 = app.setView; app.setView = n => { leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (!window.Oto) await import('./oto.js').catch(() => { });
+    ready = true; paint(); if (waiting) setOthers(waiting); if (Qs.get('aruku') === '1') start(true); }
 
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
   function tick(dt) { if (!ready) { if (!starting && window.__app?.ground && window.__app.S && window.__app.scene) init().catch(e => console.error('歩く操作の準備に失敗', e)); return; }
@@ -191,17 +312,21 @@ if (typeof document !== 'undefined') {
       sizumi = Math.min(1, sizumi + t / .2); if (id === null) { const a = Math.floor(hosu); hosu += s * t / HOHABA(s); if (Math.floor(hosu) > a) fumu = true; } yure += ((id === null && s > .15 ? Math.min(1, s / HAYASA) : 0) - yure) * (1 - Math.exp(-t * 6));
       naname += ((id === null ? 0 : Math.min(1, Math.max(0, (s - 1.3) / 1.1))) - naname) * (1 - Math.exp(-t * 6)); sa = id === null ? sa * Math.exp(-t * 10) : (f.ys - y) * naname * .85;   // 小走りでは、1段ごとの上下を坂に近づけて揺れを抑える
       tF += t; if (fumu && tF < .2) fumu = false; if (fumu) tF = 0; if (fumu && otoOn) window.Oto?.ashioto?.(f ? 'ki' : 'ishi', Math.min(1.25, .7 + s * .16)); const yy = YURASU ? -.012 * yure * Math.cos(2 * Math.PI * hosu) - .014 * (1 - .6 * naname) * Math.sin(Math.PI * sizumi) : 0;
-      c.position.set(x, y + sa + ME + yy, z); c.quaternion.setFromEuler(euler.set(pitch, yaw, 0)); const p = Math.cos(pitch) * 5; app.controls.target.set(x - Math.sin(yaw) * p, y + sa + ME + yy + Math.sin(pitch) * 5, z - Math.cos(yaw) * p); setFov(48, 84); } else setFov(40, 80);
+      utsusu(t, x, y + sa + ME + yy, z, yaw, pitch, 5); }
+    else if (agari) { utsusu(t, ...agari.p, agari.yaw, agari.pitch, agari.D); if (!utsu) { agari = null; Object.assign(home, sugata()); sora.tomeru(); app.controls.enabled = true; } }
+    else { setFov(40, 80); const m = modosu(c.position); if (m[0] || m[1] || m[2]) { const g = app.controls.target; c.position.x += m[0]; c.position.y += m[1]; c.position.z += m[2]; g.x += m[0]; g.y += m[1]; g.z += m[2]; } }
+    // 建物をよける地図 → 降りる所を選ぶ一覧 の順に、描画を止めないよう少しずつ準備する。最初の地図は急ぐ（コマが遅い機械では、1コマの1割まで使う）。遅れて読む建物のために、5秒後と20秒後にもう一度
+    if ((junbiT += t) > .3 && junbiN < 3) { const ima = performance.now(), ms = junbiN ? 4 : Math.min(60, Math.max(8, (ima - junbiMae) * .1)); junbiMae = ima; if (!chizu) chizu = miru.susumu(ms) && miru.takasa(ms, ground); else if (ikeru.susumu(4)) { chizu = false; junbiT = junbiN++ ? -20 : -5; } }
     moveOthers(t); if (otoOn && (tOto += t) > .1) { tOto = 0; const p = getPose(); /* oto.js の yaw は 0 が +z 向きなので半回転させる */ try { const yo = app.U?.night.value > .5; if (yo !== otoYoru) window.Oto.setNight?.(otoYoru = yo); window.Oto.setListener({ x: p.x, z: p.z, yaw: chijime(p.yaw + Math.PI) }); } catch { } } }
 
   /** 自分の位置。y は足元の高さ、yaw は向き。歩いていないときは今のカメラの位置。準備前は null */
-  function getPose() { if (!ready) return null; if (walking) return { x, y, z, yaw, pitch, walking }; const e = new THREE.Euler().setFromQuaternion(app.camera.quaternion, 'YXZ'), p = app.camera.position; return { x: p.x, y: p.y - ME, z: p.z, yaw: e.y, pitch: e.x, walking }; }
+  function getPose() { if (!ready) return null; if (walking && !utsu) return { x, y, z, yaw, pitch, walking }; const e = new THREE.Euler().setFromQuaternion(app.camera.quaternion, 'YXZ'), p = app.camera.position; return { x: p.x, y: p.y - ME, z: p.z, yaw: e.y, pitch: e.x, walking }; }
 
   // ---------- ほかの人（簡単な人形） ----------
   let GEO; const num = Number.isFinite;
   function doll(id, name) { GEO ??= { body: new THREE.CapsuleGeometry(.2, .78, 4, 12).translate(0, .62, 0), head: new THREE.SphereGeometry(.13, 16, 12).translate(0, 1.42, 0), face: new THREE.BoxGeometry(.13, .05, .05).translate(0, 1.44, -.12) };
     let h = 7; for (const ch of String(id)) h = (h * 31 + ch.codePointAt(0)) % 360; const g = new THREE.Group(), m = [new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(h / 360, .45, .42), roughness: .85 }), new THREE.MeshStandardMaterial({ color: '#d9b697', roughness: .8 }), new THREE.MeshStandardMaterial({ color: '#2a2624', roughness: .6 })];
-    g.add(new THREE.Mesh(GEO.body, m[0]), new THREE.Mesh(GEO.head, m[1]), new THREE.Mesh(GEO.face, m[2])); g.traverse(o => { o.receiveShadow = true; }); const o = { g, m, name: null, tag: null, to: null }; label(o, name); return o; }
+    g.add(new THREE.Mesh(GEO.body, m[0]), new THREE.Mesh(GEO.head, m[1]), new THREE.Mesh(GEO.face, m[2])); g.traverse(o => { o.receiveShadow = true; }); g.userData.hito = true; const o = { g, m, name: null, tag: null, to: null }; label(o, name); return o; }
   function untag(o) { if (!o.tag) return; o.g.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); o.tag = null; }
   function label(o, name) { name = [...String(name ?? '')].slice(0, 12).join(''); if (o.name === name) return; o.name = name; untag(o); if (!name) return; const c = document.createElement('canvas'); c.width = 384; c.height = 72; const k = c.getContext('2d'); k.font = '700 40px "Yu Gothic UI","Hiragino Sans",sans-serif'; const w = Math.min(376, k.measureText(name).width + 32); k.fillStyle = 'rgba(0,0,0,.6)'; k.fillRect(192 - w / 2, 4, w, 64); k.fillStyle = '#fff'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(name, 192, 38, 350);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; o.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); o.tag.scale.set(1.28, .24, 1); o.tag.position.y = 1.78; o.g.add(o.tag); }
@@ -211,6 +336,6 @@ if (typeof document !== 'undefined') {
     for (const [id, o] of others) if (!seen.has(id)) { untag(o); o.m.forEach(m => m.dispose()); app.scene.remove(o.g); others.delete(id); } }
   function moveOthers(t) { const k = 1 - Math.exp(-t * 8); for (const { g, to } of others.values()) { const p = g.position, far = Math.hypot(to[0] - p.x, to[2] - p.z) > 8; if (far) p.set(to[0], to[1], to[2]); else p.set(p.x + (to[0] - p.x) * k, p.y + (to[1] - p.y) * k, p.z + (to[2] - p.z) * k); g.rotation.y += chijime(to[3] - g.rotation.y) * k; } }
 
-  window.Sanpo = { tick, start, stop, getPose, setOthers, get walking() { return walking; }, teleport(X, Z, w) { if (!ready || !num(X) || !num(Z)) return; [x, z] = world.nearest(X, Z); y = world.floor(ground, x, z); dan = null; yT = 1; if (num(w)) yaw = w; } };
+  window.Sanpo = { tick, start: () => start(), stop, getPose, setOthers, get walking() { return walking; }, teleport(X, Z, w) { if (!ready || !num(X) || !num(Z)) return; [x, z] = world.nearest(X, Z); y = world.floor(ground, x, z); dan = null; yT = 1; if (!walking) yobi = true; if (num(w)) yaw = w; } };
 }
 export const { tick, getPose, setOthers } = typeof window !== 'undefined' && window.Sanpo || {};
