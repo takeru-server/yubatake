@@ -241,7 +241,7 @@ if (typeof document !== 'undefined') {
   let base = 0, applied = -1, view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false, otoYoru = null, soraFov = 41.6;
   const key = new Set(), pad = { id: null, sx: 0, sf: 0, v: HAYASA }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;
   const UTSURU = 1.1;   // 空と道の行き来にかける秒数
-  let ikeru, miru, sora, junbiT = 0, junbiN = 0, junbiMae = Infinity, chizu = false, home = null, yobi = false, utsu = null, agari = null;   // home=カメラを動かさずに「歩く」を押したときの立ち位置、yobi=teleport された、utsu=移っている途中のずれ、agari=上がっていく先
+  let ikeru, miru, sora, sora2 = null, junbiT = 0, junbiN = 0, junbiMae = Infinity, chizu = false, home = null, yobi = false, utsu = null, agari = null;   // home=カメラを動かさずに「歩く」を押したときの立ち位置、yobi=teleport された、utsu=移っている途中のずれ、agari=上がっていく先
 
   function setFov(minH, maxV) { const c = app.camera; if (c.fov !== applied) base = c.fov; const f = shiya(base, c.aspect, minH, maxV); if (f !== c.fov) { c.fov = f; c.updateProjectionMatrix(); } applied = c.fov; }
   function release() { key.clear(); look.id = null; pad.off?.(); }
@@ -262,7 +262,7 @@ if (typeof document !== 'undefined') {
   /** 歩くのをやめ、立っていた所の後ろの上へ上がる */
   function stop() { if (!walking) return; const c = app.camera; walking = false; release(); agari = agaruSaki(x, y, z, yaw, miru.hikari, ground); agari.yaw = yaw; base = soraFov; applied = c.fov; utsuri(...agari.p, yaw, agari.pitch, shiya(base, c.aspect)); home = { x, z, yaw, pitch }; paint(); }
   /** 移っている途中の1コマ。行き先にずれを足してカメラに入れる */
-  function utsusu(t, X, Y, Z, w, h, D) { const c = app.camera; let e = 1; if (utsu) { utsu.k = Math.min(1, utsu.k + t / (UTSURU * (1 + utsu.s * .6))); const [a, b] = susumi(utsu.k, utsu.s), r = 1 - (e = susumi(utsu.k, 0)[0]); X += utsu.x * (1 - a); Y += utsu.y * (1 - b); Z += utsu.z * (1 - a); w += utsu.yaw * r; h += utsu.pitch * r; D += (utsu.D - D) * r; }
+  function utsusu(t, X, Y, Z, w, h, D) { const c = app.camera; let e = 1; if (utsu) { utsu.k = Math.min(1, utsu.k + t / (UTSURU * (utsu.n ?? 1) * (1 + utsu.s * .6))); const [a, b] = susumi(utsu.k, utsu.s), r = 1 - (e = susumi(utsu.k, 0)[0]); X += utsu.x * (1 - a); Y += utsu.y * (1 - b); Z += utsu.z * (1 - a); w += utsu.yaw * r; h += utsu.pitch * r; D += (utsu.D - D) * r; }
     if (agari) Y = Math.max(Y, ground(X, Z) + .7); const p = Math.cos(h) * D; c.position.set(X, Y, Z); c.quaternion.setFromEuler(euler.set(h, w, 0)); app.controls.target.set(X - Math.sin(w) * p, Y + Math.sin(h) * D, Z - Math.cos(w) * p); if (walking) setFov(48, 84); else setFov(40, 80);
     if (utsu && utsu.k < 1) { c.fov += utsu.fov * (1 - e); c.updateProjectionMatrix(); applied = c.fov; } else utsu = null; }
   function hint(t) { const h = $('sHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6000); }
@@ -281,7 +281,7 @@ if (typeof document !== 'undefined') {
   }
   // 空の視点を指で動かす。歩く時と同じ：左側を押さえて動かすと進む、右側をなぞると見回す。2本指でつまむと近づく・離れる（OrbitControls のまま）。?tobu=old で前の動き
   const TOBU = Qs.get('tobu') !== 'old', yubis = new Map(); let tsumamu = false, tx = 0, tz = 0, oshieta = false;
-  const soraKa = () => TOBU && !walking && !agari && app.controls.enabled;
+  const soraKa = () => TOBU && !sora2 && !walking && !agari && app.controls.enabled;
   /** 指の数を先に数え、2本目が「つまむ」か「進みながら見回す」かを決める（OrbitControls より前に動く） */
   function kazoeru(e) { if (e.pointerType !== 'touch' || e.target !== canvas) return; const C = app.controls; C.touches ??= {}; if (!soraKa()) { yubis.clear(); return; } if (!yubis.size) tsumamu = false; const a = [...yubis.values()][0];
     if (yubis.size === 1 && (performance.now() - a.t < 250 || a.d < 12)) { tsumamu = true; pad.off(); look.id = null; tx = tz = 0; } yubis.set(e.pointerId, { t: performance.now(), x: e.clientX, y: e.clientY, d: 0 }); C.touches.ONE = null; C.touches.TWO = tsumamu ? 2 : null; }
@@ -312,8 +312,12 @@ if (typeof document !== 'undefined') {
     for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   }
 
-  async function init() { starting = true; { const c = window.__app.camera; home = { x, z, yaw, pitch, p: c.position.clone(), q: c.quaternion.clone() }; } THREE = await import('three'); app = window.__app; ground = app.ground; world = makeWorld(app.S, { saku: app.SAKU, ...app.sanpo }); euler = new THREE.Euler(0, 0, 0, 'YXZ'); ikeru = makeIkeru(world); miru = makeMiru(app.scene); sora = soraSousa(app.controls, kyori, ground, miru.kabe, miru.dekita);
-    view0 = app.setView; app.setView = n => { leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (!window.Oto) await import('./oto.js').catch(() => { });
+  /** ?sora2=1：空中の新しい操作（sora2.js）をつなぐ。読めなければ今までの操作のまま */
+  async function junbi2() { const S = await import('./sora2.js').catch(e => console.warn('空中の新しい操作を読めない', e)); if (!S) return;
+    sora2 = S.tsunagu({ app, sora, ground, world, ikeru, miru, kyori: (a, b) => kyori(a, b), akiru, ME, muki, hint, yubiKa: () => touched, ka: () => ready && !walking && !agari, oriru(X, Z, w) { [x, z] = world.nearest(X, Z); yaw = w; pitch = -.06; yobi = true; start(); if (utsu) utsu.n = Math.min(1.8, Math.max(1, Math.hypot(utsu.x, utsu.y, utsu.z) / 25)); } }); }
+
+  async function init() { starting = true; { const c = window.__app.camera; home = { x, z, yaw, pitch, p: c.position.clone(), q: c.quaternion.clone() }; } THREE = await import('three'); app = window.__app; ground = app.ground; world = makeWorld(app.S, { saku: app.SAKU, ...app.sanpo }); euler = new THREE.Euler(0, 0, 0, 'YXZ'); ikeru = makeIkeru(world); miru = makeMiru(app.scene); sora = soraSousa(app.controls, (a, b, k) => { const d = kyori(a, b, k); return sora2 ? sora2.kagiru(d) : d; }, ground, miru.kabe, miru.dekita);
+    view0 = app.setView; app.setView = n => { leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (Qs.get('sora2') === '1') await junbi2(); if (!window.Oto) await import('./oto.js').catch(() => { });
     ready = true; paint(); if (waiting) setOthers(waiting); if (Qs.get('aruku') === '1') start(true); }
 
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
@@ -330,7 +334,8 @@ if (typeof document !== 'undefined') {
       tF += t; if (fumu && tF < .2) fumu = false; if (fumu) tF = 0; if (fumu && otoOn) window.Oto?.ashioto?.(f ? 'ki' : 'ishi', Math.min(1.25, .7 + s * .16)); const yy = YURASU ? -.012 * yure * Math.cos(2 * Math.PI * hosu) - .014 * (1 - .6 * naname) * Math.sin(Math.PI * sizumi) : 0;
       utsusu(t, x, y + sa + ME + yy, z, yaw, pitch, 5); }
     else if (agari) { utsusu(t, ...agari.p, agari.yaw, agari.pitch, agari.D); if (!utsu) { agari = null; Object.assign(home, sugata()); sora.tomeru(); app.controls.enabled = true; } }
-    else { setFov(40, 80); tobu(t); const m = modosu(c.position); if (m[0] || m[1] || m[2]) { const g = app.controls.target; c.position.x += m[0]; c.position.y += m[1]; c.position.z += m[2]; g.x += m[0]; g.y += m[1]; g.z += m[2]; } }
+    else { setFov(40, 80); if (!sora2) tobu(t); const m = modosu(c.position); if (m[0] || m[1] || m[2]) { const g = app.controls.target; c.position.x += m[0]; c.position.y += m[1]; c.position.z += m[2]; g.x += m[0]; g.y += m[1]; g.z += m[2]; } }
+    sora2?.tick(t);
     // 建物をよける地図 → 降りる所を選ぶ一覧 の順に、描画を止めないよう少しずつ準備する。最初の地図は急ぐ（コマが遅い機械では、1コマの1割まで使う）。遅れて読む建物のために、5秒後と20秒後にもう一度
     if ((junbiT += t) > .3 && junbiN < 3) { const ima = performance.now(), ms = junbiN ? 4 : Math.min(60, Math.max(8, (ima - junbiMae) * .1)); junbiMae = ima; if (!chizu) chizu = miru.susumu(ms) && miru.takasa(ms, ground); else if (ikeru.susumu(4)) { chizu = false; junbiT = junbiN++ ? -20 : -5; } }
     moveOthers(t); if (otoOn && (tOto += t) > .1) { tOto = 0; const p = getPose(); /* oto.js の yaw は 0 が +z 向きなので半回転させる */ try { const yo = app.U?.night.value > .5; if (yo !== otoYoru) window.Oto.setNight?.(otoYoru = yo); window.Oto.setListener({ x: p.x, z: p.z, yaw: chijime(p.yaw + Math.PI) }); } catch { } } }
