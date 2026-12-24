@@ -2,7 +2,7 @@
 // 画面が出た後に読み込み、1秒かけて入れ替える。描く回数：落ちる湯は＋1回で、入れ替え後は前の面6枚を消すので差し引き−5回。湧き出しは＋1回
 import * as THREE from 'three';
 const mae = k => typeof location !== 'undefined' && new URLSearchParams(location.search).get(k) === 'old';
-export const OCHI = !mae('ochi'), WAKU = !mae('waku'), V59 = !mae('v59'), V62 = !mae('v62');   // V62：湧き出しをゆっくり大きく膨らむ動きにする（?v62=old で前の小刻みな動き）
+export const OCHI = !mae('ochi'), WAKU = !mae('waku'), V59 = !mae('v59'), V62 = !mae('v62'), V85 = !mae('v85');   // V85：昼の泡の白さと、波に映る空の青を抑える（写真 1130-10・12）。V62：湧き出しをゆっくり大きく膨らむ動きにする（?v62=old で前の小刻みな動き）
 
 const BURE = 1 / 230;   // 流れの向きのぶれ（秒）。模様は実際の速さ（毎秒5〜6m）で流す。1コマに約9cm動くので、ぶれが無いとちらついて見える
 export const D = './assets/ochi/'; const f1 = v => v.toFixed(5); const futatabi = f => f().catch(() => new Promise(r => setTimeout(r, 1500)).then(f));   // 読み込みに失敗したら、1.5秒後にもう一度だけ試す
@@ -83,11 +83,11 @@ export async function buildWaku(o) {
       float f1=ru*15.-time*(6.4+fract(s*.7)*1.3)+s*3., f2=ru*27.-time*${V62 ? '7.2' : '9.4'}+s*5.; vec2 rp=o*(cos(f1)*.46*(1.-smoothstep(.09,.2,px))+cos(f2)*${V62 ? '.13' : '.26'}*(1.-smoothstep(.05,.12,px)))*en;
       float mz=clamp(kx*1.2,0.,1.)*exp(-r*r*3.2); vec2 ar=((n2.rg-.5)*.42+(n3.rg-.5)*${V62 ? '.14' : '.40'}*fd)*mz;   // 湧く所の細かい乱れ
       vec3 V=normalize(cameraPosition-vP), N=normalize(vec3(vN.x+rp.x+ar.x,1.,vN.z+rp.y+ar.y)), S=normalize(uSd); float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); R.y=max(R.y,.05);
-      vec4 C=vec4(0.); float mo=clamp(max(smoothstep(.004,.05,vS.x),mz*.75),0.,1.); C=kasa(C,lit(vec3(.36,.56,.47),vec3(.14,.125,.27))*(.80+.34*max(dot(N,S),0.)+1.5*max(vS.x,0.)),mo*(.50+.35*smoothstep(.05,.16,vS.x)));   // 湧き上がる濁り
-      float kt=dot(vec2(N.x,N.z),normalize(V.xz+1e-4)), sl=length(rp)+length(vN.xz)+length(ar); if(sl>.02) C=kasa(C,textureCube(tC,R,.8).rgb*lit(vec3(.92,1.02,.98),vec3(1.05)),smoothstep(.015,.22,sl)*clamp(F*2.0+.05,0.,.62));
-      C=kasa(C,lit(vec3(.76,.88,.84),vec3(.46,.42,.62)),smoothstep(.02,.30,-kt)*.62*clamp(en+mo,0.,1.)); C=kasa(C,lit(vec3(.03,.13,.13),vec3(.03,.025,.08)),smoothstep(.02,.28,kt)*.50*clamp(en+mo,0.,1.));   // 波の向こう向きの面は空を、手前の面は湯の暗さを映す
+      vec4 C=vec4(0.); float mo=clamp(max(smoothstep(.004,.05,vS.x),mz*.75),0.,1.); C=kasa(C,lit(${V85 ? 'vec3(.40,.53,.40)' : 'vec3(.36,.56,.47)'},vec3(.14,.125,.27))*(.80+.34*max(dot(N,S),0.)+1.5*max(vS.x,0.)),mo*(.50+.35*smoothstep(.05,.16,vS.x)));   // 湧き上がる濁り
+      float kt=dot(vec2(N.x,N.z),normalize(V.xz+1e-4)), sl=length(rp)+length(vN.xz)+length(ar); if(sl>.02) C=kasa(C,textureCube(tC,R,.8).rgb*lit(${V85 ? 'vec3(1.05,1.,.66)' : 'vec3(.92,1.02,.98)'},vec3(1.05)),smoothstep(.015,.22,sl)*clamp(F*2.0+.05,0.,.62));
+      C=kasa(C,lit(${V85 ? 'vec3(.66,.76,.66)' : 'vec3(.76,.88,.84)'},vec3(.46,.42,.62)),smoothstep(.02,.30,-kt)*.62*clamp(en+mo,0.,1.)); C=kasa(C,lit(vec3(.03,.13,.13),vec3(.03,.025,.08)),smoothstep(.02,.28,kt)*.50*clamp(en+mo,0.,1.));   // 波の向こう向きの面は空を、手前の面は湯の暗さを映す
       float ph=time*(.42+.1*fract(s*.37)), a1=fract(ph), a2=fract(ph+.5), ha=abs(a1*2.-1.); vec2 w1=q/(.75+a1*.6)+vec2(floor(ph)*.37,s*.3), w2=q/(.75+a2*.6)+vec2(floor(ph+.5)*.53+.2,s*.6); float ko=clamp(vS.y*.62+.40*mz+.22*kx*exp(-r*1.9)*smoothstep(.45,.62,n1.g+.2*(n2.r-.5)),0.,.80); if(ko>.05){ float l=log2(max(px*1024.,1.)); float t=mix(awaT(w1,l),awaT(w2,l),ha);   // 泡は外へ流れながら消え、別の泡に入れ替わる
-      float d0=t-mix(.66,.42,ko), kei=smoothstep(.05,.15,ko); C=kasa(C,lit(vec3(.52,.70,.62),vec3(.27,.24,.42)),smoothstep(-.10,.10,d0)*kei*.50); float awa=smoothstep(-.02,.28,d0)*kei, tubu=n3.b*.5+textureLod(tW,q*8.3+n2.rg*.1,l+3.05).r*.5; C=kasa(C,lit(vec3(.80,.87,.83),vec3(.31,.28,.45))*(.62+.75*clamp(tubu-.12,0.,.6))*(.80+.25*max(dot(N,S),0.)),awa*(.38+.58*tubu)); }   // まず水中の泡の濁り、その上に水面の泡
+      float d0=t-mix(.66,.42,ko), kei=smoothstep(.05,.15,ko); C=kasa(C,lit(${V85 ? 'vec3(.54,.66,.53)' : 'vec3(.52,.70,.62)'},vec3(.27,.24,.42)),smoothstep(-.10,.10,d0)*kei*.50); float awa=smoothstep(-.02,.28,d0)*kei, tubu=n3.b*.5+textureLod(tW,q*8.3+n2.rg*.1,l+3.05).r*.5; C=kasa(C,lit(vec3(.80,.87,.83),vec3(.31,.28,.45))*(.62+.75*clamp(tubu-.12,0.,.6))*(.80+.25*max(dot(N,S),0.)),awa*(.38+.58*tubu)${V85 ? '*mix(.55,1.,night)' : ''}); }   // まず水中の泡の濁り、その上に水面の泡
       C.rgb+=pow(max(dot(R,S),0.),90.)*lit(vec3(1.5,1.4,1.2),vec3(.4,.32,.25))*(.3+fd)*step(.02,C.a); C.a*=uK*smoothstep(1.58,1.2,r); if(C.a<.01) discard; gl_FragColor=C; }` }));
   m.renderOrder = 2; m.frustumCulled = false; m.name = 'waku';
   // 湧く勢いで跳ねる小さなしぶき。1か所にスマホ14粒・PC24粒
