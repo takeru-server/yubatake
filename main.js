@@ -36,7 +36,7 @@ if (V54) { const S = THREE.ShaderChunk; S.lights_pars_begin = S.lights_pars_begi
 if ( k54 > 0. ) { float hi54 = dot( reflectedLight.directDiffuse, vec3( 1. ) ) * PI / max( dot( material.diffuseColor, vec3( 1. ) ), .003 ); irradiance *= 1. + ambientLightColor * k54 * ( 1. - smoothstep( 0., 1.2, hi54 ) ); }
 #endif
 ` + S.lights_fragment_end; }
-const S = await (await saki('./assets/scene.json')).json(), way = S.way;
+performance.mark('main0'); const S = await (await saki('./assets/scene.json')).json(), way = S.way;
 let night = Q.get('t') === 'night', toki = night ? 1 : Q.get('t') === 'asa' ? 2 : 0;   // 時間：0=昼すぎ 1=夜 2=朝
 
 // ---------- 乱数・ノイズ・図形の道具 ----------
