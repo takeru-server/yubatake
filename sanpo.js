@@ -228,8 +228,14 @@ export function agaruSaki(x, y, z, yaw, hikari, ground) { const e = [x, y + ME, 
   const q = c.p[1] - y - 1; return { p: c.p, pitch: -Math.atan2(q, c.b), D: Math.hypot(q, c.b) }; }
 
 /** 空の視点の限界。湯畑のまわりの円と高さからはみ出した分だけ、カメラと注視点を同じだけ戻す（向きは変わらない） */
-export const SORA = { c: [-10, -10], r: 125, y: 130, near: 1.5, far: 110 };
-export function modosu(p) { const x = p.x - SORA.c[0], z = p.z - SORA.c[1], l = Math.hypot(x, z), k = l > SORA.r ? SORA.r / l - 1 : 0; return [x * k, Math.min(0, SORA.y - p.y), z * k]; }
+// v117：引きすぎると、作り込んでいない町の端と板の山が見えるので狭くした（?v117=old で前の広さ）。円は湯畑のまわりと光泉寺の2つ。高さは y か足元の地面＋15m。大東舘の屋上（出典の看板）の上だけは高くまで上がれる
+const V117 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v117') !== 'old';
+export const SORA = V117 ? { c: [-6, -5], r: 94, y: 22, near: 1.5, far: 110, tera: [3, -95, 34], okujo: [-57, 34, 20, 75] } : { c: [-10, -10], r: 125, y: 130, near: 1.5, far: 110 };
+/** その場所で上がれる高さ */
+export function takasa(x, z, ground) { if (!SORA.okujo) return SORA.y; const [a, b, r, h] = SORA.okujo, k = Math.min(1, Math.max(0, 1 - (Math.hypot(x - a, z - b) - r) / 22)), y = Math.max(SORA.y, ground ? ground(x, z) + 15 : 0); return y + Math.max(0, h - y) * k * k * (3 - 2 * k); }
+export function modosu(p, ground) { const en = (a, b, r) => { const x = p.x - a, z = p.z - b, l = Math.hypot(x, z), k = l > r ? r / l - 1 : 0; return [x * k, z * k]; };
+  let m = en(...SORA.c, SORA.r); if (SORA.tera && (m[0] || m[1])) { const n = en(...SORA.tera); if (Math.hypot(...n) < Math.hypot(...m)) m = n; }
+  return [m[0], Math.min(0, takasa(p.x + m[0], p.z + m[1], ground) - p.y), m[1]]; }
 
 /** 画面に見えている所までの距離。hi(a,b) は、見たい所から横 a・縦 b（画面の縦半分を1とする）ずれた所までの距離で、空なら Infinity。T=縦の視野の半分の tan、asp=横÷縦。
  *  まわり4点と合わせた5点の真ん中の値を使い、細い枝や電線だけに当たらないようにする。kaiten=回る中心を選ぶときは、幅1.2mより細い柱などと、4m以内で画面の4割に満たない物を選ばず、その後ろに広く見えている所を使う。空なら null */
@@ -365,7 +371,7 @@ if (typeof document !== 'undefined') {
       tF += t; if (fumu && tF < .2) fumu = false; if (fumu) tF = 0; if (fumu && otoOn) window.Oto?.ashioto?.(f ? 'ki' : 'ishi', Math.min(1.25, .7 + s * .16)); const yy = YURASU ? -.012 * yure * Math.cos(2 * Math.PI * hosu) - .014 * (1 - .6 * naname) * Math.sin(Math.PI * sizumi) : 0;
       utsusu(t, x, y + sa + ME + yy, z, yaw, pitch, 5); }
     else if (agari) { utsusu(t, ...agari.p, agari.yaw, agari.pitch, agari.D); if (!utsu) { agari = null; Object.assign(home, sugata()); sora.tomeru(); app.controls.enabled = true; } }
-    else { setFov(40, 80); if (!sora2) tobu(t); const m = modosu(c.position); if (m[0] || m[1] || m[2]) { const g = app.controls.target; c.position.x += m[0]; c.position.y += m[1]; c.position.z += m[2]; g.x += m[0]; g.y += m[1]; g.z += m[2]; } }
+    else { setFov(40, 80); if (!sora2) tobu(t); const m = modosu(c.position, ground); if (V117 && (m[0] || m[1] || m[2]) && miru?.kabe) { const b = c.position, k = () => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(q => miru.kabe(b.x + m[0] + q[0], b.y + m[1], b.z + m[2] + q[1])); if (k()) { m[1] = 0; if (k()) m[0] = m[2] = 0; } }   /* 戻した先が建物の中なら、下げない・戻さない */ if (m[0] || m[1] || m[2]) { const g = app.controls.target; c.position.x += m[0]; c.position.y += m[1]; c.position.z += m[2]; g.x += m[0]; g.y += m[1]; g.z += m[2]; } }
     sora2?.tick(t);
     // 建物をよける地図 → 降りる所を選ぶ一覧 の順に、描画を止めないよう少しずつ準備する。最初の地図は急ぐ（コマが遅い機械では、1コマの1割まで使う）。遅れて読む建物のために、5秒後と20秒後にもう一度
     if ((junbiT += t) > .3 && junbiN < 3) { const ima = performance.now(), ms = junbiN ? 4 : Math.min(60, Math.max(8, (ima - junbiMae) * .1)); junbiMae = ima; if (!chizu) chizu = miru.susumu(ms) && miru.takasa(ms, ground); else if (ikeru.susumu(4)) { chizu = false; junbiT = junbiN++ ? -20 : -5; } }
