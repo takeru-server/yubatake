@@ -3,7 +3,7 @@
 // 2) 壁と木：足元の泥はね（白壁は暗く、黒い板は白っぽくなる）、木の色あせ。白壁はほぼ無地のまま
 // 3) 夜：2階から上の窓を部屋ごとに明るさと色を変え、暗い部屋もつくる。壁の明るさは街灯に近い所ほど強くする
 // 形と強さは推定（参考にした写真：1130-01 のコンクリート壁、1130-02 の熱乃湯、1128-16 の夜の窓）
-import * as THREE from 'three';
+import * as THREE from 'three'; import { V91 } from './kyotsu.js';
 export const YOGORE = typeof location === 'undefined' || new URLSearchParams(location.search).get('yogore') !== 'old';
 export const O = [-60, -96], N = [448, 640], M = .25, FAR = 4;   // 地図の範囲：端、升の数、升の大きさ(m)、いちばん遠い距離(m)
 
@@ -33,6 +33,7 @@ float yoH(vec2 i){ return fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453); }
   if(kl<42.){ vec3 p=YO_P; vec2 ab=textureLod(tYw,vec2(dot(p.xz,n.x>n.z?vec2(.37,1.):vec2(1.,.37)),p.y)*vec2(.17,.11)+.2,log2(.131*kl+.01)).rg; vec3 c=diffuseColor.rgb;
   ${mono ? '' : 'float l=dot(c,vec3(.3,.59,.11)), aka=smoothstep(1.25,1.9,c.r/max(c.b,.004))*(1.-smoothstep(.25,.45,l)); c=mix(c,vec3(l)*vec3(1.38,1.28,1.16),aka*yoK.y*(1.-smoothstep(28.,42.,kl))*(.04+.34*smoothstep(.45,.70,ab.x)));   /* 木：日と雨で色が抜けた所 */'}
   if(v>.01){ float h=yoTaka(p), f=(1.-smoothstep(.0,.20+.75*ab.y*ab.y+.30*ab.x,h))*v*step(-1.2,h); c=mix(c,vec3(.115,.100,.080),f*.50*yoK.y); }   /* 泥はね */
+  ${mono && V91 ? `if(v>.01&&kl<26.){ vec2 e=vec2(dot(p.xz,n.x>n.z?vec2(.37,1.):vec2(1.,.37)),p.y); float L=dot(c,vec3(.3,.59,.11)), z=textureLod(tYw,vec2(e.x*.8-e.y*.6,e.x*.6+e.y*.8)*1.37+ab*.5,log2(1.05*kl+.01)).g, r=textureLod(tYw,e*vec2(.71,.06)+.4,log2(.55*kl+.01)).g, s=smoothstep(.15,.45,L); c*=mix(1.,mix(.92,1.05,smoothstep(.3,.7,ab.x))*mix(.88,1.09,smoothstep(.25,.75,z))*(1.-.15*smoothstep(.50,.75,r)*smoothstep(.35,.65,ab.y)),s*v*(1.-smoothstep(14.,26.,kl))); }   /* v91：形を焼いた建物（一井・大東舘・射的など）の一色の明るい壁に、ごく弱い塗りむらと雨だれ（強さは推定）。細かい粒は、同じ模様が20cmごとに並んで見えたので入れない */` : ''}
   diffuseColor.rgb=c; } }
 #endif
 `;

@@ -1,6 +1,6 @@
 // 湯畑の周りの建物。壁の絵は CC0 写真(Aspere)を正面に直したもの(tools/make_town.py)、
 // 平面の位置は OpenStreetMap の輪郭、高さは写真の撮影位置の計算から(誤差は1〜2m見込み)。写真に写らない面は推定。
-import { saki } from './yomi.js';
+import { saki } from './yomi.js'; import { V91 } from './kyotsu.js';
 import * as THREE from 'three';
 import { KAGE, ROJI_HI, KABE_HI } from './hotel.js'; import { V63 } from './iwa.js';
 import { buildIchii } from './ichii.js'; import { ICHIIKAN, buildIchiikan } from './ichiikan.js';
@@ -77,7 +77,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
   dy = DY; if (DAITOKAN) await buildDaitokan({ frame, block, put, plain, U, C, road, scene }); else buildDaito({ frame, block, put, prism, lean, text, plane, U, C, road, scene, plain });
 
   // 1階の店をくり抜いた建物。A=店の中（omise.js）、a..b=建物の幅、D=奥行き、y0..y1=建物の高さ
-  const OK = omiseKit({ frame, put, block, plain, wallM, H, C, U }), omise = (k, f) => SHOPS[k](OK, f, ANA[k], { block }), kuri = (f, a, b, D, y0, y1, k, m, rm) => { const [s0, s1, h0, h1, d] = ANA[k], q = (s, e) => xz(f, s, e); if (h0 > y0) prism(behind(f, a, b, D), y0, h0 - .015, m, rm); prism([q(a, -.02), q(s0, -.02), q(s0, -d), q(s1, -d), q(s1, -.02), q(b, -.02), q(b, -D), q(a, -D)], h0 - .015, h1 + .01, m, rm); if (y1 > h1) prism(behind(f, a, b, D), h1 + .01, y1, m, rm); };
+  const OK = omiseKit({ frame, put, block, plain, wallM, H, C, U, yLow: scene.userData.yLow }), omise = (k, f) => SHOPS[k](OK, f, ANA[k], { block }), kuri = (f, a, b, D, y0, y1, k, m, rm) => { const [s0, s1, h0, h1, d] = ANA[k], q = (s, e) => xz(f, s, e); if (h0 > y0) prism(behind(f, a, b, D), y0, h0 - .015, m, rm); prism([q(a, -.02), q(s0, -.02), q(s0, -d), q(s1, -d), q(s1, -.02), q(b, -.02), q(b, -D), q(a, -D)], h0 - .015, h1 + .01, m, rm); if (y1 > h1) prism(behind(f, a, b, D), h1 + .01, y1, m, rm); };
   buildHira({ frame, block, put, prism, U, H: (x, z) => H(x, z) - DY, road, wallM, K: OK });
 
   buildKuro({ frame, block, put, prism, U, wallM, scene, H: (x, z) => H(x, z) }, OK); dy = 0;
@@ -241,7 +241,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     prism([[X, Z], [42.5, Z], [42.5, 12.45], [29.75, 12.4]], y0, top, dk); if (V80) { prism([[42.5, 1.6], [48, 1.6], [48, -.6], [61.2, -.6], [61.1, 12.5], [42.5, 12.45]], y0, 10.2, dk); prism([[42.5, .4], [48, .4], [48, -.6], [61.2, -.6], [61.1, 12.5], [42.5, 12.45]], 10.2, 14.6, dk, kaw); nishi(kaw, dk, wh); } else prism([[42.5, -.6], [61.2, -.6], [61.1, 12.5], [42.5, 12.45]], y0, 14.6, dk, kaw);
     const Y5 = V55 && (YD = yado55({ block, geo, U })); if (Y5) Y5.yamamoto(w, s); else { const mw = { top, w: w.L }, ms = { top, w: 7.1, s0: 4 }; rect(w, 'ym_w', mw, 0, w.L, 7.9, top, .03); rect(s, 'ym_s', ms, 4, 11.1, 7.9, top, .03); rect(s, 'ym_s', { top, w: 7.1, s0: -3.1 }, 0, 4, 7.9, top, .03); block(s, 10.6, 11.08, 7.9, 10.2, .02, .08, dk);
     for (const y of [14.05, 11.3, 8.5]) { for (const [a, b] of [[.85, 7.4], [10.3, 12.95]]) bump(w, 'ym_w', mw, a, b, y, y + .42, .32); bump(s, 'ym_s', ms, 7.2, 10.35, y, y + .42, .32); for (let k = 7.75; k < 10; k += .3) block(w, k - .06, k + .06, y - .15, y + .95, .3, .38, dk); block(w, 7.6, 10.05, y + .1, y + .2, .28, .4, dk); block(w, 7.6, 10.05, y - .2, y - .1, 0, .4, dk); } }
-    for (const y of [12.95, 10.3]) { lean(w, -1.1, 7.35, y, 1.1, kaw, .45); lean(w, 9.95, w.L + .3, y - .1, 1.1, kaw, .45); lean(s, 0, s.L + 1.1, y, 1.1, kaw, .45); } block(w, 0, w.L, 7.72, 7.9, 0, .45, dk); block(s, 0, s.L, 7.72, 7.9, 0, .45, dk); ryokan(OK, w, 0, w.L, 7.74, [6.5, 8.9], { block, H, C }); ryokan(OK, s, 0, s.L, 7.74, [4.6, 6.4], { block, H, C });
+    for (const y of [12.95, 10.3]) { lean(w, -1.1, 7.35, y, 1.1, kaw, .45); lean(w, 9.95, w.L + .3, y - .1, 1.1, kaw, .45); lean(s, 0, s.L + 1.1, y, 1.1, kaw, .45); } block(w, 0, w.L, 7.72, 7.9, 0, .45, dk); block(s, 0, s.L, 7.72, 7.9, 0, V91 ? .17 : .45, dk); /* v91：この帯は道から約1.3mの高さにあり、壁ぎわを歩くと上の面が足元の黒い床に見えていたので、出を減らす */ ryokan(OK, w, 0, w.L, 7.74, [6.5, 8.9], { block, H, C }); ryokan(OK, s, 0, s.L, 7.74, [4.6, 6.4], { block, H, C });
     // 入母屋の大屋根：棟は南北と東西の2本が交わる。三角の壁は格子
     const poly3 = (m, ...q) => { for (let i = 1; i < q.length - 1; i++) geo([...q[0], ...q[i], ...q[i + 1]], [0, 0, 1, 0, 1, 1], m); }, e = 15.97, R = 19.35, o = 1.1, xL = X - o, xR = 42.5 + o, zS = Z - o, zN = 12.4 + o, xm = 35.1, zm = 8.1, g = 17.3, k1 = 1.35, k2 = 2.6;   // 軒、棟、軒の出
     poly3(kaw, [xL, e, zS], [xL, e, zN], [xm, R, zN - 3], [xm, R, Z + 1.6]); poly3(kaw, [xR, e, zN], [xR, e, zS], [xm, R, Z + 1.6], [xm, R, zN - 3]); poly3(kaw, [xR, e, zS], [xL, e, zS], [xm - 2.9, g, Z + k1], [xm + 2.9, g, Z + k1]); poly3(kaw, [xL, e, zN], [xR, e, zN], [xm, R, zN - 3]);
