@@ -2,6 +2,8 @@
 // 座標は main.js と同じ（単位m、x=滝を正面に見て右、y=高さ、z=湯が流れる向き）。向き yaw は three.js と同じで、0 が -z 向き、増えると左へ回る（ラジアン）。
 export const ME = 1.55, HABA = .32, HAYASA = 1.4, HAYAARUKI = 4.0;   // 目の高さ、体の半径、歩く速さ、小走りの速さ
 export const START = { x: -10.3, z: 6, to: [0, 4.5] };                // 最初の立ち位置（西側の柵の外の道）と、最初に向く所（樋の下流側）
+// v118：開いてすぐ「歩く」を押したときに立つ所。滝の柵の手前で、滝の正面を向く（前は START＝西側の道の途中で、中途半端な所に見えた）。?v118=old で前。START は歩ける所を調べる起点としてそのまま使う
+export const HAJIME = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v118') === 'old' ? { ...START, pitch: -.06 } : { x: .6, z: 36.6, to: [.3, 20], pitch: .04 };
 const NAKA_ = typeof location === 'undefined' || !/(^|[?&])(naka|yuji)=old(&|$)/.test(location.search);   // 中村屋旅館（naka.js）があるときだけ、坂の上から玄関の前まで歩ける
 const V73 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v73') !== 'old';   // 光泉寺の石段・御座之湯の石段・大東舘の玄関前まで歩ける。?v73=old なら前のまま
 export const V75 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v75') !== 'old';   // まんだら堂の中と、光泉寺の山門の前まで歩ける。?v75=old なら前のまま
@@ -273,7 +275,7 @@ export function soraSousa(C, kyori, ground, kabe = () => false, dekita = () => t
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id), Qs = new URLSearchParams(location.search);
   let THREE, app, world, ground, ready = false, starting = false, walking = false, touched = false;
-  let x = START.x, y = 0, z = START.z, yaw = mukiTo(START.to[0] - START.x, START.to[1] - START.z), pitch = -.06, vx = 0, vz = 0, dan = null, yA = 0, yB = 0, yT = 1, sizumi = 1, hosu = 0, yure = 0, danH = 1, naname = 0, sa = 0, tF = 1;   // dan=いまいる段の高さ（階段の外は null）、yA→yB=段の上げ下げ、sizumi=着地で沈む動き、hosu=歩いた歩数、yure=上下の揺れの大きさ
+  let x = HAJIME.x, y = 0, z = HAJIME.z, yaw = mukiTo(HAJIME.to[0] - HAJIME.x, HAJIME.to[1] - HAJIME.z), pitch = HAJIME.pitch, vx = 0, vz = 0, dan = null, yA = 0, yB = 0, yT = 1, sizumi = 1, hosu = 0, yure = 0, danH = 1, naname = 0, sa = 0, tF = 1;   // dan=いまいる段の高さ（階段の外は null）、yA→yB=段の上げ下げ、sizumi=着地で沈む動き、hosu=歩いた歩数、yure=上下の揺れの大きさ
   const YURASU = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);   // OSの「視差効果を減らす」がオンなら揺らさない
   let base = 0, applied = -1, view0, canvas, euler, tOto = 0, otoOn = false, otoStarted = false, otoYoru = null, soraFov = 41.6;
   const key = new Set(), pad = { id: null, sx: 0, sf: 0, v: HAYASA }, look = { id: null, x: 0, y: 0 }, others = new Map(); let waiting = null;

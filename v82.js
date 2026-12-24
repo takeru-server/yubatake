@@ -9,13 +9,15 @@ const ATAMA = '\nuniform sampler2D tJ82; uniform float uJ82; float nu82=0.;';
 // 共通：px=1画素の幅(m)、ko=小石の粒（平均0）、n1〜n3=大・中・小のむら（0〜1）
 const KYOTSU = `vec2 w=vHk; float px=max(length(dFdx(w)),length(dFdy(w))); float ko=uJ82*(texture2D(tJ82,mat2(2.32,1.74,-1.74,2.32)*w).r*.6+texture2D(tJ82,mat2(.89,-1.60,1.60,.89)*w+.3).r*.6-.6);
     vec4 z1=texture2D(tKo,w*.027), z2=texture2D(tKo,w*.113+.37), z3=texture2D(tKo,w*.71+.11); float n1=z1.g, n2=z2.r, n3=z3.g;`;
-const SHADOU = `{ ${KYOTSU} float m=1.-ksM; vec3 c=diffuseColor.rgb;
-    c*=1.+ko*1.5; c*=mix(.86,1.12,smoothstep(.25,.75,n2))*mix(.93,1.07,n3);
+// v116：車道の粒。石の柵の穴の絵を2〜3cmの大きさで強く掛けていて、黒と白のごま模様に見えた。アスファルトの骨材の大きさ（約0.5〜1.3cm。推定）まで細かくし、明暗の差を弱める。?v116=old で前の姿
+const V116 = new URLSearchParams(location.search).get('v116') !== 'old', TUBU = V116 ? KYOTSU.replace('(2.32,1.74,-1.74,2.32)', '(8.4,6.3,-6.3,8.4)').replace('(.89,-1.60,1.60,.89)', '(2.9,-5.4,5.4,2.9)') : KYOTSU, KT = V116 ? '.6' : '1.5', SI = V116 ? 'smoothstep(.60,1.,' : 'smoothstep(.70,.80,', HI = V116 ? '.35' : '.62';   // SI・HI：かびのように見えた黒い点の群れ（しみとひびの縁がくっきりしすぎ）を淡くする
+const SHADOU = `{ ${TUBU} float m=1.-ksM; vec3 c=diffuseColor.rgb;
+    c*=1.+ko*${KT}; c*=mix(.86,1.12,smoothstep(.25,.75,n2))*mix(.93,1.07,n3);
     float q=z1.r*.62+n2*.32+n3*.06, d=abs(q-.5)/max(length(vec2(dFdx(q),dFdy(q))*inverse(mat2(dFdx(w),dFdy(w)))),1e-4), hi=(1.-smoothstep(.004,.010+px*.8,d))*smoothstep(.50,.62,z2.g)*(1.-smoothstep(.012,.05,px));
-    c*=1.-.62*hi*(.6+.8*n3);
+    c*=1.-${HI}*hi*(.6+.8*n3);
     float ue=0., fu=0.; for(int i=0;i<3;i++){ vec4 b=i==0?vec4(3.3,47.6,.62,4.1):i==1?vec4(-3.6,45.6,1.25,.85):vec4(-1.2,51.6,3.4,.55); vec2 r=w-b.xy; float a=i==0?-.30:i==1?.12:.07; r=vec2(r.x*cos(a)-r.y*sin(a),r.y*cos(a)+r.x*sin(a)); vec2 e=abs(r)-b.zw+(n3-.5)*.035; float k=max(e.x,e.y); ue=max(ue,1.-smoothstep(0.,.012+px,k)); fu=max(fu,1.-smoothstep(.010,.024+px,abs(k))); }
     c=mix(c,c*vec3(.70,.71,.73)*(1.+ko*.7),ue); c*=1.-.42*fu*(.45+.9*n2);
-    float si=smoothstep(.70,.80,texture2D(tKo,w*.39+.6).r)*.30;
+    float si=${SI}texture2D(tKo,w*.39+.6).r)*.30;
     c*=1.-si; diffuseColor.rgb=mix(diffuseColor.rgb,c,m); }`;
 const ISHI = `{ ${KYOTSU} float m=1.-ksM; vec3 c=diffuseColor.rgb;
     c*=1.+ko*.85; c*=mix(vec3(.80,.82,.84),vec3(1.12,1.09,1.05),smoothstep(.28,.72,n2))*mix(.92,1.08,n3);
