@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { hotelKit } from './hotel.js';
 import { photoKit, KURO } from './photo.js';
 import { photoMat } from './yama.js';
-import { asphalt } from './michi.js';
+import { asphalt } from './michi.js'; import { V88 } from './yomi.js';
 export const kuroPhoto = photoKit(KURO);
 export function buildKuro({ frame, block, put, prism, U, wallM, scene, H }, K) {
   const { nightWall, push } = hotelKit({ block, put, U, photo: new URLSearchParams(location.search).get('photo') === '0' ? null : kuroPhoto });
@@ -48,7 +48,7 @@ export function buildKuro({ frame, block, put, prism, U, wallM, scene, H }, K) {
   const mesh = (Ds, S, col, m, up) => { const p = [], uv = [], c = [], I = [], n = Ds.length; S.forEach((s, i) => Ds.forEach((d, j) => { const q = f.p(s, 0, d); p.push(q[0], H(q[0], q[2]) + up, q[2]); uv.push(s / 1.84, d / 1.84); c.push(1, 1, 1, col(s, d)); if (i && j) { const a = (i - 1) * n + j - 1, b = a + n; I.push(a, a + 1, b, b, a + 1, b + 1); } })); const g = new THREE.BufferGeometry(); for (const [k, v, z] of [['position', p, 3], ['uv', uv, 2], ['color', c, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, z)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; scene.add(o); };
   const T = (n, srgb) => { const t = new THREE.TextureLoader().load('./assets/kuro/' + n + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, G = (a, n, k) => new THREE.MeshStandardMaterial({ map: T(a, 1), normalMap: T(n), normalScale: new THREE.Vector2(k, k), roughness: .86, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const R = (a, b, st) => Array.from({ length: Math.round((b - a) / st) + 1 }, (_, i) => a + i * st), e = x => (x = Math.max(0, Math.min(1, x)), x * x * (3 - 2 * x)), ends = s => e((s + 3.2) / 1.6) * e((13 - s) / 3), Q = R(-3.2, 13, .4);
-  mesh(R(2.3, 8.3, .4), Q, (s, d) => ends(s) * e((8.3 - d) / 3.2), asphalt(G('asph', 'asphN', .7)), .035); mesh(R(-.4, 2.4, .2), Q, ends, G('ishi', 'ishiN', .9), .045);
+  if (!V88) /* v88：車道に重ねていた青灰色の面をやめた。途中から道の面の下へもぐり、大東舘の前庭の手前に角ばった境目を作っていた。実物は続いた1枚のアスファルト（ストリートビュー 2026年10月） */ mesh(R(2.3, 8.3, .4), Q, (s, d) => ends(s) * e((8.3 - d) / 3.2), asphalt(G('asph', 'asphN', .7)), .035); mesh(R(-.4, 2.4, .2), Q, ends, G('ishi', 'ishiN', .9), .045);
   mesh([2.38, 2.5], Q, s => ends(s) * .55, new THREE.MeshStandardMaterial({ color: '#b9babb', roughness: .9, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), .055);
   const ao = new THREE.MeshBasicMaterial({ color: '#0b0a0c', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }); mesh([-.1, .1, .25, .45, .75, 1.2], R(-1.9, 6.5, .2), (s, d) => .62 * Math.exp(-Math.max(d, 0) * 3.2) * e((s + 1.9) / .3) * e((6.5 - s) / .3) * (d > 1.1 ? 0 : 1), ao, .06); mesh([.2, .3, .5, .7, .95, 1.1], R(-1.7, .7, .1), (s, d) => .5 * e((d - .2) / .2) * e((1.1 - d) / .25) * e((s + 1.7) / .2) * e((.7 - s) / .2), ao, .062);
 }

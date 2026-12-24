@@ -1,5 +1,6 @@
 // 読み込みの順番と、小さく詰めた形のデータの読み方。main.js がいちばん先に読む
 import * as THREE from 'three';
+export const V88 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v88') !== 'old';   // v88：西の河原通りと光泉寺の街灯の明かり、光泉寺の手前の5段、一井の横の酒瓶、祠、車寄せの天井。?v88=old で前の姿
 /** 形のデータと一覧：index.html が先にまとめて取り始めている（window.SAKI）。無ければその場で取る */
 export const saki = u => { const p = globalThis.SAKI?.[u]; if (!p) return fetch(u); if (u.endsWith('.bin')) delete globalThis.SAKI[u]; return p.then(r => u.endsWith('.bin') ? r : r.clone(), () => fetch(u)); };   // 一覧（json）は2か所で読む物があるので写しを渡す
 /** tools/make_tsume.py が詰めた物を、元の並びに戻す。tz＝[始まり, 個数, 1個のバイト数, 差を取った間隔] */

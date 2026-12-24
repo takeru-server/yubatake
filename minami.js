@@ -1,7 +1,7 @@
 // 湯畑の南側。奥の建物（源泉閣の2階から上・山門・石段）は、写真の画素を撮影位置から見た面に貼る（tools/make_minami.py）。奥行きは推定
 // 歩いて近づける建物（白旗源泉・白旗の湯・御座之湯・道ばたの東屋・源泉閣の1階）は形で作った。輪郭は地図、高さと色はCC0写真 1130-02。
 // 写真で人に隠れている下半分、側面・裏、白旗源泉と白旗の湯の細かい形は、ネットの写真で見た特徴からの推定
-import { saki } from './yomi.js';
+import { saki, V88 } from './yomi.js'; import { KOUTOU } from './hotel.js';
 import * as THREE from 'three';
 import { photoMat } from './yama.js';
 import { hotelKit } from './hotel.js';
@@ -70,7 +70,11 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
     const f = frame([3.9, -89.9], [9.1, -109.6]), L = f.L, y0 = gy(f, 0) - .02, y1 = 17.86, n = 54, dy = (y1 - y0) / n, t = L / n, Y = s => y0 + dy * (Math.floor(s / t) + 1), dan = plain('#8b877e'), W = 1.72; for (const q of [dan]) { q.emissive.set('#1d150c'); q.emissiveIntensity = 0; q.userData.town = 1; wallM.push(q); }   // 夜は足元が見えるだけの明かり（灯の位置は推定なので、灯そのものは置かない）
     for (let i = 0; i < n; i++) { const s = i * t, y = y0 + dy * (i + 1); block(f, s, s + t + .05, y - dy - .12, y, -W, W, i % 2 ? dan : ishi2); for (const g of [-1, 1]) block(f, s, s + t, y - .16, y + .14, g < 0 ? -W - .42 : W, g < 0 ? -W : W + .42, dan); }
     for (const g of [-1, 1]) for (let i = 0; i < 16; i++) { const a = i * L / 16, b = a + L / 16, d = g * (W + .36), lo = Math.min(gy(f, a, d), gy(f, b, d)) - .4, hi = Y(a), se = g < 0 ? [-W - .32, -W] : [W, W + .32]; block(f, a, b, lo, hi - .02, ...se, ishi2); for (let y = lo, r = 0; y < hi; y += .56, r++) { const q = (Math.sin(i * 12.9 + r * 78.2 + g) * 43758.5 % 1 + 1) % 1, u = Math.max(0, a - (r % 2) * L / 32); block(f, u + .012, u + L / 16 - .012, y, Math.min(hi + .1, y + .54), g < 0 ? -W - .34 - q * .07 : W, g < 0 ? -W : W + .34 + q * .07, q < .4 ? ishi : q < .75 ? ishi2 : ki); } }
-    const gin = plain('#b3b4b0', .5); for (const d of [-W - .2, W + .2]) { for (const h of [.55, 1.0]) maru(f.p(.2, y0 + h + dy, d), f.p(L, y1 + h, d), .03, gin); for (let i = 0; i <= 14; i++) { const s = .2 + (L - .25) * i / 14, y = Math.min(y1, Y(s)); block(f, s - .03, s + .03, y, y + 1.0, d - .03, d + .03, gin); } }
+    if (V88) { // v88：石段の手前の5段と舗装の踊り場、両脇の斜めの縁石、両側の街灯。形は投稿 2025年4月の画像（見ただけ）、幅5.5m・段の寸法・灯の形は推定
+      const isi = plain('#a39f95'), asu = plain('#55534f'), kage = plain('#7d7a72'), top = 9.775, y9 = 8.8, h = (top - y9) / 5, X = i => -4.1 + i * .46; for (let i = 0; i < 5; i++) { const y = y9 + h * (i + 1), b = i === 4 ? -1.8 : X(i + 1) + .06; block(f, X(i) + .03, b, y9 - .5, y - .05, -3, 2.5, kage); for (let d = -3, j = i % 2; d < 2.49; j++) { const e = Math.min(2.5, d + (j % 2 ? 1.15 : 1.75)); block(f, X(i), b, y - .13, y, d + .006, e - .006, (i + j) % 3 ? isi : dan); d = e; } }
+      block(f, -1.82, .04, y9 - .5, top - .004, -3, 2.5, asu); for (const d of [-3.22, 2.5]) { block(f, -1.82, .04, y9 - .5, top + .16, d, d + .22, isi); const P = [[-4.3, y9 - .4], [-4.3, y9 + .14], [-1.82, top + .16], [-1.82, y9 - .4]]; for (const e of [d, d + .22]) geo([0, 1, 2, 0, 2, 3].flatMap(k => f.p(P[k][0], P[k][1], e)), Array(12).fill(0), isi); geo([[-4.3, y9 + .14, d], [-4.3, y9 + .14, d + .22], [-1.82, top + .16, d + .22], [-4.3, y9 + .14, d], [-1.82, top + .16, d + .22], [-1.82, top + .16, d]].flatMap(q => f.p(...q)), Array(12).fill(0), isi); block(f, -4.32, -4.28, y9 - .4, y9 + .14, d, d + .22, isi); }
+      const tetsu = plain('#4a4644', .5); for (const [, y, , s, d] of KOUTOU) { block(f, s - .035, s + .035, Y(s) - .1, y - .14, d - .035, d + .035, tetsu); block(f, s - .11, s + .11, y - .14, y + .16, d - .11, d + .11, scene.userData.mTou ?? shoji); block(f, s - .16, s + .16, y + .16, y + .21, d - .16, d + .16, tetsu); block(f, s - .07, s + .07, y + .21, y + .28, d - .07, d + .07, tetsu); } }
+    const gin = plain('#b3b4b0', .5); for (const d of V88 ? [.9] : [-W - .2, W + .2]) { for (const h of [.55, 1.0]) maru(f.p(.2, y0 + h + dy, d), f.p(L, y1 + h, d), .03, gin); for (let i = 0; i <= 14; i++) { const s = .2 + (L - .25) * i / 14, y = Math.min(y1, Y(s)); block(f, s - .03, s + .03, y, y + 1.0, d - .03, d + .03, gin); } }
     block(f, L, L + 1.6, 15.4, y1, -4.2, 4.0, ishi2); block(f, L, L + 1.6, y1 - .14, y1 + .01, -4.3, 4.1, dan);
     if (V75) sanmon(f, y1 + .01, dan, ishi2); }
 
