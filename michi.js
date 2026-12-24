@@ -2,8 +2,11 @@
 import * as THREE from 'three';
 import { V52 } from './yuka52.js';
 let big; const vary = () => { if (!big) { big = new THREE.TextureLoader().load('./assets/kuro/asphL.webp'); big.wrapS = big.wrapT = THREE.RepeatWrapping; big.anisotropy = 8; } return big; };
-// 実物の道（ストリートビュー、日陰）は今までの画面より暗いので、k で暗くする。同じ模様のくり返しが見えないよう、16m角のむらを重ねる
-export const asphalt = (m, k = .55) => { m.onBeforeCompile = h => { h.uniforms.tAL = { value: vary() }; h.vertexShader = 'varying vec2 vAw;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAw = ( modelMatrix * vec4( position, 1. ) ).xz;'); h.fragmentShader = 'varying vec2 vAw; uniform sampler2D tAL;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { float q = texture2D( tAL, vAw / 16. ).r * 2.; diffuseColor.rgb *= q * q * ${k.toFixed(3)}; }`); }; m.customProgramCacheKey = () => 'asph' + k; return m; };
+// 同じ模様のくり返しが見えないよう、16m角のむらを重ねる
+// v78：土台のアスファルトは、日なたの写真では隣の道と同じ明るさなのに、3Dでは約1/5だった。隣の道（main.js の road）の色（平均 .128,.126,.120）に合わせる。k＝明るさと色合い、y＝夜だけ足す明るさ（地面を明るくした分だけ減らす）。?v78=old で前の姿
+export const V78 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v78') !== 'old';
+export const JI78 = { k: { value: V78 ? new THREE.Vector3(1.78, 1.67, 1.56) : new THREE.Vector3(.55, .55, .55) }, y: { value: V78 ? .05 : .24 }, p: { value: V78 ? new THREE.Vector3(1.08, 1, .93) : new THREE.Vector3(1, 1, 1) } };
+export const asphalt = m => { m.onBeforeCompile = h => { h.uniforms.uAk = JI78.k; h.uniforms.tAL = { value: vary() }; h.vertexShader = 'varying vec2 vAw;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAw = ( modelMatrix * vec4( position, 1. ) ).xz;'); h.fragmentShader = 'varying vec2 vAw; uniform sampler2D tAL; uniform vec3 uAk;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { float q = texture2D( tAL, vAw / 16. ).r * 2.; diffuseColor.rgb *= q * q * uAk; }`); }; m.customProgramCacheKey = () => 'asph'; return m; };
 export function buildMichi({ scene, H, put, wood }) {
   // 木の車止め：位置と高さ（6本とも約83cm）はストリートビューP1から計算。太さは推定
   const con = new THREE.MeshStandardMaterial({ color: '#8b8782', roughness: .95 }); if (!V52) for (const [x, z] of [[-18.35, 10.52], [-17.85, 11.99], [-16.88, 15.32], [-16.35, 16.84], [-15.65, 19.01], [-15.08, 20.34]]) { const y = H(x, z), a = new THREE.CylinderGeometry(.105, .105, .70, 14), b = new THREE.CylinderGeometry(.11, .115, .22, 14); a.translate(x, y + .48, z); b.translate(x, y + .05, z); put(a, wood); put(b, con); }

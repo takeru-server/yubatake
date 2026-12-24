@@ -2,6 +2,14 @@
 // 模様は1130-05・1129-15 の岩（灰茶のざらつき、水ぎわのぬれた黒、白い湯の花、緑の苔）に寄せた推定
 import * as THREE from 'three';
 export const IWA = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('iwa') === 'old');
+// v79：滝の上の岩・灯籠のまわり・崖・跳ねる岩に、CC0写真 1129-07 の小石まじりの岩肌（assets/cliff/jari.webp。tools/v79/make_jari.py）を貼る。?v79=old で前の姿
+export const V79 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v79') === 'old'), JARI = { value: null };
+/** 上の岩の、20cmほどの大きなしわをならす。ty＝上の面の高さの表（書き換える）。戻り値は下げた量の表。湯の落ち口の前後は動かさない（湯が岩から浮くため） */
+export function narasu(ty, [x0, dx, nx], [z0, dz, nz]) { const d = new Float32Array(nx * nz), R = [6, 3], W = (u, v) => Math.exp(-(u * u * dx * dx + v * v * dz * dz) / .055); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (ty[k] < 3.35) continue; let a = 0, w = 0, t = 0; for (let v = -R[1]; v <= R[1]; v++) for (let u = -R[0]; u <= R[0]; u++) { const I = i + u, J = j + v, g = W(u, v); t += g; if (I < 0 || J < 0 || I >= nx || J >= nz || ty[J * nx + I] < 3.3) continue; a += g * ty[J * nx + I]; w += g; }
+    const x = x0 + i * dx, yu = Math.max(1 - stp(.45, .75, Math.abs(x - .05)), 1 - stp(.40, .70, Math.abs(x - 2.95)), 1 - stp(1.0, 1.3, Math.abs(x - 5.45))), hashi = 1 - stp(.75, .97, w / t); d[k] = Math.max(-.2, Math.min(.3, (ty[k] - a / w) * .85)) * stp(3.35, 3.6, ty[k]) * (1 - yu * hashi); } for (let k = 0; k < d.length; k++) ty[k] -= d[k]; return d; }
+/** 崖の縁（高さ3m以上）の、布のひだのような出っぱりをならす。点の格子の上で、まわりとの平均へくり返し寄せる。湯の通り道は動かさない */
+export function nadasu(pos, w, h) { const n = w * h, k = new Float32Array(n), q = new Float32Array(pos.length); for (let i = 0; i < n; i++) { const x = pos[i * 3], y = pos[i * 3 + 1]; k[i] = .8 * stp(2.9, 3.3, y) * Math.min(stp(.45, .8, Math.abs(x - .05)), stp(.40, .75, Math.abs(x - 2.95)), stp(1.0, 1.35, Math.abs(x - 5.45))); }
+  for (let t = 0; t < 4; t++) { q.set(pos); for (let j = 2; j < h - 2; j++) for (let i = 2; i < w - 2; i++) { const c = j * w + i; if (k[c] > .01) for (let d = 0; d < 3; d++) { const p = c * 3 + d; pos[p] += k[c] * ((q[p - 6] + q[p + 6] + q[p - w * 6] + q[p + w * 6]) / 4 - q[p]); } } } }
 export const chikai = (x, z) => x > -5.4 && x < 1.6 && z > 25.5 && z < 33.4;
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }, sm = t => t * t * (3 - 2 * t), lp = (a, b, t) => a + (b - a) * t;
 const vn3 = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = sm(x - i), v = sm(y - j), w = sm(z - k), f = c => lp(lp(h3(i, j, k + c), h3(i + 1, j, k + c), u), lp(h3(i, j + 1, k + c), h3(i + 1, j + 1, k + c), u), v); return lp(f(0), f(1), w) - .5; };
