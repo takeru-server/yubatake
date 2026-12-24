@@ -2,7 +2,7 @@
 // 画面が出た後に読み込み、1秒かけて入れ替える。描く回数：落ちる湯は＋1回で、入れ替え後は前の面6枚を消すので差し引き−5回。湧き出しは＋1回
 import * as THREE from 'three';
 const mae = k => typeof location !== 'undefined' && new URLSearchParams(location.search).get(k) === 'old';
-export const OCHI = !mae('ochi'), WAKU = !mae('waku'), V59 = !mae('v59'), V62 = !mae('v62'), V85 = !mae('v85');   // V85：昼の泡の白さと、波に映る空の青を抑える（写真 1130-10・12）。V62：湧き出しをゆっくり大きく膨らむ動きにする（?v62=old で前の小刻みな動き）
+export const OCHI = !mae('ochi'), WAKU = !mae('waku'), V59 = !mae('v59'), V62 = !mae('v62'), V85 = !mae('v85'), V95 = !mae('v95');   // V95：落ちる湯を、暗い岩が透ける薄い膜と細かい粒に。?v95=old で前の姿。 V85：昼の泡の白さと、波に映る空の青を抑える（写真 1130-10・12）。V62：湧き出しをゆっくり大きく膨らむ動きにする（?v62=old で前の小刻みな動き）
 
 const BURE = 1 / 230;   // 流れの向きのぶれ（秒）。模様は実際の速さ（毎秒5〜6m）で流す。1コマに約9cm動くので、ぶれが無いとちらついて見える
 export const D = './assets/ochi/'; const f1 = v => v.toFixed(5); const futatabi = f => f().catch(() => new Promise(r => setTimeout(r, 1500)).then(f));   // 読み込みに失敗したら、1.5秒後にもう一度だけ試す
@@ -46,9 +46,10 @@ export async function buildOchiru(o) {
       float al=smoothstep(.16,.86,s.r+(w0.r-.5)*.35*so-.05*so2)*smoothstep(-.02,.20,soko)*uOchi; if(al<.22) discard;
       vec2 n2=(d.y<.5?yo(tB,d.x,a,gx,gy):yo(tB,d.x+1.,c,gx,gy)).rg*2.-1.; vec3 X=vec3(${f1(sideV.x)},0.,${f1(sideV.z)})*(vI.z>.5?-1.:1.), N=normalize(vN+(X*n2.x+vG*n2.y)*.95*so), V=normalize(cameraPosition-vP), L=normalize(uSd); float ura=dot(vN,V)<0.?-1.:1.; N*=ura;
       float hi=max(dot(N,L),0.), sk=.5+.5*dot(N,vec3(0.,.80,.60)), gya=pow(max(dot(-V,L),0.),2.), sora=pow(clamp(s.g/.66,0.,1.5),mix(1.0,2.4,so2)*(.55+.9*w0.r))+((w1.g-.5)*.42+(w2.g-.5)*1.05+(w1.r-.5)*.30)*so+(w0.g-.5)*.26; sora=clamp(sora,0.,1.5)*mix(1.,.6,vI.z)${V59 ? '; sora=clamp(sora*.86+.10+n9*(.25+.75*w0.g)*.50*y9+((w1.b-.5)*1.1+(w2.r-.5)*.5)*y9-.16*smoothstep(-.25,-.6,n9)*y9,0.,1.6)' : ''};   // sk：開けた空の側（池の側）を向く面ほど明るい  sora：塊の間のすき間ほど暗い
+      ${V95 ? 'sora=mix(clamp(sora-((w2.g-.5)*.70+(w1.g-.5)*.25+((w1.b-.5)*.7+(w2.r-.5)*.3)*y9)+(n9*.50+(w0.g-.5)*.65+(w0.b-.5)*.40)*y9,0.,1.6),sora,' + (mae('v96') ? '0.' : 'night') + ');' : ''}   // v96：夜は黒い斑点が増えたので、前の濃淡に戻す　v95：等間隔の縦の傷に見えた模様を弱め、こぶし大の塊と、落ちていく大きい濃淡を強める
       vec3 col=mix(SUKIMA,KAGE,smoothstep(.12,.85,sora)); col=mix(col,AKARI,smoothstep(.75,1.4,sora+(sk-.80)*1.6+s.b*.35)*mix(.45,.85,so2)); col*=.50+.62*sk;   // 日陰の湯：すき間の暗い青灰 → 青灰 → 空を受けた明るい所
       float usu=s.b*(1.-.5*so2); col+=TOKE*usu*(.25+.75*sk)*.55; col+=HINA*(hi*sora*.55+gya*usu*(.25+.45*haji${V59 ? '*(1.-y9)' : ''})*smoothstep(.2,.8,w0.b+.25*(w1.g-.5)));   // 薄い所は後ろの光が緑がかって抜け、縁は日の逆光で光る
-      col=mix(col,AKARI*vec3(1.02,1.02,.93),${V59 ? '(1.-y9)*' : ''}haji*step(.5,vI.x*(1.-2.*vI.z)+vI.z)*.34*(1.-so2*.5));
+      col=mix(col,AKARI*vec3(1.02,1.02,.93),${V59 ? '(1.-y9)*' : ''}haji*step(.5,vI.x*(1.-2.*vI.z)+vI.z)*${V95 ? '.12' : '.34'}*(1.-so2*.5));
       float w=smoothstep(.0,${V59 ? '.055' : '.11'},vI.y-${V59 ? '.008' : '.022'}+(w0.r-.5)*.075+(w1.g-.5)*.045+(s.g-.5)*.05), fu=smoothstep(.55,.0,soko); vec2 tz=vec2((vI.x-.5)*${f1(J.w / .84)}+.5,vI.y+${f1(tCh)}-time); vec3 toi=TOI*(.93+.10*(textureLod(tW,vec2(tz.x*.09+.2,tz.y*.30),2.).r-.5)+.10*(textureLod(tW,vec2(tz.x*.34+.1,tz.y*.40),1.).b-.5)); col=mix(toi,col,w); col=mix(col,AWA,fu*fu*.55);   // 樋の端では樋の湯と同じ色から始め、まだらに青灰へ移る。下の端は水煙の色へ寄せる
       gl_FragColor=vec4(col,mix(max(al,.9*step(.05,al)),al,smoothstep(0.,.04,vI.y))); }` }));
   m.renderOrder = 9; m.frustumCulled = false; m.name = 'ochiru'; U.tO.value = at; for (const q of furui) q.material.depthWrite = false;

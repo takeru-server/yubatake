@@ -1,7 +1,7 @@
 // メインの右側の滝（右のすだれ・中央の細い滝・左の段々）。メインと同じ流体計算の絵（ochi_a・ochi_b）を2つの大きさで重ね、落ちるほど「膜→筋→塊→粒」へ崩す。色は ochiru.js の IRO を共用。?waki=old で前の描き方
 // 形は写真 1129-15（中央の細い滝・右の幅広の滝）と 1129-13・1130-05 が手本。崩れる速さ・粒の数・しぶきの高さは、見た目に合わせた推定
 // 描く回数：4つの面は入れ替えなので増えない。粒としぶき・水煙で＋1回
-import * as THREE from 'three'; import { IRO, D, V59, json } from './ochiru.js'; import { V63, V79, JARI, waru, waruMen } from './iwa.js';
+import * as THREE from 'three'; import { IRO, D, V59, json } from './ochiru.js'; const V95 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v95') === 'usui'; /* 右側の3本を薄い膜と粒にする案（suda95）。つららの形は消えたが、離れると滝が見えなくなり勢いも弱いので不採用。?v95=usui のときだけ出す */ import { V63, V79, JARI, waru, waruMen } from './iwa.js';
 export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old'), V56 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v56') === 'old'), V70 = WAKI && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v70') === 'old');
 // ---- v70：着水。池の水面の式（main.js）の中で使う。ck＝落ちる所の線分(x0,z0,x1,z1)、ca＝滝ごとの湯の量(右のすだれ・中央・左の段々)と入れ替えの値。buildWaki が滝の形から入れる。?v70=old で前の泡
 // 写真 1129-10・1129-12・1130-05：白い泡は当たる所のすぐ近くだけ、そのまわりは乳青緑の濁り、外へは細かい波が切れ切れの弧で数m広がる。当たる所そのものは湯気で見えないので、泡の濃さは推定
@@ -57,6 +57,38 @@ export const suda56 = (NG, POOL) => `void main(){ float f=vI.y, g=max(f,0.), e=a
       col=mix(col,AWA*1.15,smoothstep(.45,.0,vP.y-${f1(POOL)})*.5); al*=smoothstep(-.06,.10,vP.y-${f1(POOL)}+n1*.08); oc=vec4(col,al);
       float m=smoothstep(-.06,.12,f-ry*.16+n1*.05); up.a*=1.-smoothstep(-.02,.20,f-ry*.20); oc=vec4(mix(up.rgb,oc.rgb,m),mix(up.a,oc.a,m)); } else oc=up;
     oc.a*=uWk*smoothstep(1.,.93,e); if(oc.a<.012) discard; gl_FragColor=oc; }`;
+// v95：白い板・つらら・ろうに見えた落ちる湯を、暗い岩が透ける青灰の薄い膜と、その上を落ちる細かい粒の群れにする（写真 1129-13・1129-10・1129-15）。絵を読む回数は1回減る。速さは前と同じ。?v95=old で suda56
+export const suda95 = (NG, POOL) => `void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.x), naka=step(.85,vI.z), ura=step(.5,vI.z)*(1.-naka), t=vU.y-time; vec2 p=vP.xz, px=dFdx(p), py=dFdy(p), T=vU, Tx=dFdx(T), Ty=dFdy(T); if(ura>.5&&f<-.06) discard;
+    vec4 up=vec4(0.), oc=vec4(0.);
+    if(f<.16) up=uwa(p,px,py,min((1.-e)*mix(.95,.62,naka)+.30*smoothstep(-.25,.0,f),(f+1.)*2.6),vec2(T.x,t),Tx,Ty,.6*smoothstep(-.35,.05,f));
+    #define WT(q,kx,ky) textureGrad(tW,q,Tx*vec2(kx,ky),Ty*vec2(kx,ky))
+    if(f>-.10){ vec4 w0=WT(vec2(vU.x*.5+vI.z,t*.55),.5,.55); float x=vU.x+(w0.g-.5)*.34*g, ry=(WT(vec2(x*.55+vI.z*1.7,.37+vU.y*.05),.55,.05).g-.5)*2.3, ryo=ry+(w0.b-.5)*1.5;   // ry：岩の角で決まる動かない量 w0.b：落ちていく大きい群れ
+      float s=x*.62+vI.z*3.1, v=t*${f1(NG)}*1.35+vI.z*.37, s2=x*2.7+vI.z*5.3+.2, v2=t*${f1(NG)}*4.3+.4; vec2 q0=vec2(.62*1.32/6.,${f1(NG)}*1.35), gx=Tx*q0, gy=Ty*q0; float l=length(vec2(gx.y,gy.y)), b=max(l,.0036)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*vec2(4.35,3.19), hy=gy*vec2(4.35,3.19);
+      float st=clamp(g*7.,0.,4.99), k=floor(st); vec4 a=mix(yo(tA,k,s,v,gx,gy),yo(tA,min(k+1.,5.),s,v,gx,gy),st-k), c=yo(tA,5.,s2,v2,hx,hy); float n1=(a.g-.58)*2.2, n2=(c.g-.56)*2.3, kz=pow(g,.7);
+      float dens=.50+ryo*.42+n1*(.40+.35*g)-kz*.34+max(vI.z-1.,0.)*.45, maku=smoothstep(-.10,1.0,dens), tubu=smoothstep(.05,.62,n2+n1*.45+(dens-.5)*.7)*smoothstep(.0,.70,dens);   // maku＝岩が透ける膜 tubu＝細かい粒と細い筋。群れの濃い所ほど多い
+      float al=(maku*mix(.36,.22,g)+tubu*mix(.42,.56,g))*(1.-smoothstep(.42,1.02,e+(n1*.30+n2*.30)*(.3+g)+(w0.r-.5)*.5));
+      vec3 col=iroi(.10+.42*maku+n2*.25,c.b); col=mix(col,AKARI*1.95,tubu*smoothstep(-.1,.7,n2+.3*g)*.85); col=mix(col,up.rgb*.55+col*.5,smoothstep(.16,.0,f)*step(.01,up.a)*.6);
+      col=mix(col,AWA*1.15,smoothstep(.45,.0,vP.y-${f1(POOL)})*.5); al*=smoothstep(-.06,.10,vP.y-${f1(POOL)}+n1*.08);
+      float m=smoothstep(-.08,.07,f-ry*.05+n1*.05); up.a*=1.-smoothstep(-.05,.10,f-ry*.06+n1*.04); oc=vec4(mix(up.rgb,col,m),mix(up.a,al,m)); } else oc=up;
+    oc.a*=uWk*smoothstep(1.,.93,e); if(oc.a<.012) discard; gl_FragColor=oc; }`;
+// v96：落ちる湯の模様を、写真 1129-10・13・15 の水から抜いた「水の濃さ」の絵（tP＝ちぎれた筋、tQ＝粒と塊。tools/v96/make_mizu.py）にする。束の太さではなく、粒の多い所と少ない所で滝の形を作る。暗いぬれた岩を下に敷く。?v96=old で前の姿
+export const V96 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v96') === 'old') && !V95;
+export const suda96 = POOL => `void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.x), naka=step(.85,vI.z), ura=step(.5,vI.z)*(1.-naka), t=vU.y-time; vec2 p=vP.xz, px=dFdx(p), py=dFdy(p), T=vU, Tx=dFdx(T), Ty=dFdy(T); if(ura>.5&&f<-.06) discard;
+    vec4 up=vec4(0.), oc=vec4(0.);
+    if(f<.20) up=uwa(p,px,py,min((1.-e)*mix(.95,.62,naka)+.30*smoothstep(-.25,.0,f),(f+1.)*2.6),vec2(T.x,t),Tx,Ty,.7*smoothstep(-.35,.05,f));
+    #define WT(q,kx,ky) textureGrad(tW,q,Tx*vec2(kx,ky),Ty*vec2(kx,ky))
+    #define MZ(s,q,k) textureGrad(s,q,Tx*(k),Ty*(k)).r
+    if(f>-.12){ vec4 w0=textureLod(tW,vec2(vU.x*.5+vI.z,t*.55),4.6); float x=vU.x+(w0.g-.5)*.34*g;   // ぼけた段を読む。細かい段だと横線と動かない縦線が出る
+      float ry=(textureLod(tW,vec2(x*.55+vI.z*1.7,.37+vU.y*.30+time*.03),5.5).g-.5)*2.3+(textureLod(tW,vec2(x*1.15+vI.z,.71+vU.y*.70+time*.07),6.3).b-.5)*2.0;   // ry：横の場所ごとの湯の量。岩の角で決まるのでほとんど動かない
+      float xh=x/(1.+.30*g), A=MZ(tP,vec2(xh*1.6+vI.z*3.1,.37*vI.z-t*1.8),vec2(1.6,-1.8)), B=MZ(tQ,vec2(xh*1.8+vI.z*5.3+.2,.4-t*1.8),vec2(1.8,-1.8)), C=MZ(tQ,vec2(.7-xh*3.1+vI.z*2.3,.1-(t+time*.06)*3.1),vec2(3.1,-3.1));   // 上は筋、下は粒。Cは大きさと速さが少し違う
+      float kz=smoothstep(.02,.45,g), d=1.-(1.-A*mix(1.,.55,kz))*(1.-B*mix(.35,1.,kz))*(1.-C*mix(.45,.85,kz));
+      float mitsu=.62+.20*naka+ry*mix(.30,.16,g)+(w0.b-.5)*2.1+(w0.r-.5)*1.1+max(vI.z-1.,0.)*.12-smoothstep(mix(.62,.42,g),1.04,e+ry*.10+(w0.g-.5)*.5)*1.05-.10*kz, th=mix(.62,.08,clamp(mitsu,0.,1.));   // mitsu：粒の多さ。少ない所は濃い粒だけが残る（縁も同じ決まりで、ぎざぎざの粒になる）
+      float mizu=smoothstep(th,th+.36,d), kasumi=smoothstep(.15,.95,mitsu), nure=.42*smoothstep(1.,.70,e)*smoothstep(-.02,.10,f);
+      float al=clamp(mizu*mix(.80,.90,d)+kasumi*.17,0.,.93);
+      vec3 col=iroi(.24+.80*d*mizu,.35); col=mix(col,AKARI*2.05,smoothstep(.45,.95,d)*mizu*.75); col=mix(col,col*vec3(1.15,1.14,.95)+up.rgb*.18,smoothstep(.30,.02,g));
+      col=mix(col,AWA*1.15,smoothstep(.45,.0,vP.y-${f1(POOL)})*.5); float ao=nure*(1.-al); oc=vec4((col*al+vec3(.012,.016,.017)*ao)/max(al+ao,1e-3),al+ao); oc.a*=smoothstep(-.06,.10,vP.y-${f1(POOL)}+(d-.35)*.12);
+      float m=smoothstep(-.05,.09,f-ry*.035+(d-.35)*.12); up.a*=1.-smoothstep(-.02,.14,f-ry*.05+(.35-d)*.16); oc=vec4(mix(up.rgb,oc.rgb,m),mix(up.a,oc.a,m)); } else oc=up;
+    oc.a*=uWk*smoothstep(1.,.93,e); if(oc.a<.012) discard; gl_FragColor=oc; }`;
 // 左と中央の上の面（崖の上を流れる浅い湯）。岩の絵に付けた薄黄緑の通り道（x=2.85 と .05）に合わせる
 export const IWA56 = `{ vec2 p=vP.xz, px=dFdx(p), py=dFdy(p), T=vU, Tx=dFdx(T), Ty=dFdy(T); if(vI.z<.5){ float na=min(abs(p.x-2.85),abs(p.x-.05)*.8); vec4 o=uwa(p,px,py,.56-na*1.35,vec2(T.x,T.y*.42-time*.5),Tx,Ty*.6,0.); o.a*=.9*smoothstep(17.4,18.2,p.y)*uWk; if(o.a<.012) discard; gl_FragColor=o; return; } }`;
 // 岩に沿う所（左の段々・中央の上のほう）は、崖の形の上を湯が下る計算（tools/make_iwanagare.py → assets/ochi/nagare.*）の道筋・時刻・厚み・泡立ち・岩から離れた距離で描く
@@ -70,9 +102,11 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
     float ori(float x){ return .17+.66*abs(fract(x)*2.-1.); }   // 絵の左右の端（メインの滝の縁）を使わないよう、折り返して使う
     vec4 yo(sampler2D t,float k,float x,float v,vec2 gx,vec2 gy){ return textureGrad(t,vec2((k+ori(x))/6.,v),gx,gy); }
     vec3 iroi(float sora,float usu){ vec3 V=normalize(vP-cameraPosition); float gya=pow(max(dot(V,normalize(uSd)),0.),2.); vec3 c=mix(SUKIMA,KAGE,smoothstep(.05,.55,sora)); c=mix(c,AKARI*1.35,smoothstep(.45,1.05,sora)); return c+TOKE*usu*.6+HINA*gya*(.05+.13*smoothstep(.5,1.1,sora)); }`;
-  const mat = fs => new THREE.ShaderMaterial({ uniforms: { ...U0, tA: { value: tA }, tB: { value: tB }, ...(N56 ? { tY } : {}) }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: HD + fs });
+  const MZ = V96 && N56 ? await Promise.all(['suji', 'tubu'].map(n => new THREE.TextureLoader().loadAsync(`./assets/v96/${n}.webp`))).catch(() => null) : null;   // 読めなければ前の姿
+  if (MZ) for (const x of MZ) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.format = THREE.RedFormat; x.anisotropy = 4; x.needsUpdate = true; }
+  const mat = fs => new THREE.ShaderMaterial({ uniforms: { ...U0, ...(MZ ? { tP: { value: MZ[0] }, tQ: { value: MZ[1] } } : { tA: { value: tA }, tB: { value: tB } }), ...(N56 ? { tY } : {}) }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: (MZ ? HD.replace('tA,tB,tW', 'tP,tQ,tW') : HD) + fs });
   // すだれ：vU.x=幅(m) vU.y=落ち始めからの秒数（肩の上は負） vI: x=左右-1..1 y=落ちた割合（肩の上は負） z=面ごとの違い（.85以上＝中央の細い滝）
-  const mS = mat(N56 ? UWA + suda56(NG, POOL) : `void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.x), naka=step(.85,vI.z), t=vU.y-time; vec4 w0=texture2D(tW,vec2(vU.x*.5+vI.z,t*.55)); float x=vU.x+(w0.g-.5)*.30*g;
+  const mS = mat(N56 ? UWA + (MZ ? suda96(POOL) : (V95 ? suda95 : suda56)(NG, POOL)) : `void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.x), naka=step(.85,vI.z), t=vU.y-time; vec4 w0=texture2D(tW,vec2(vU.x*.5+vI.z,t*.55)); float x=vU.x+(w0.g-.5)*.30*g;
       float s=x*.62+vI.z*3.1, v=t*${f1(NG)}*1.35+vI.z*.37, s2=x*1.55+vI.z*5.3+.2, v2=t*${f1(NG)}*2.9+.4; vec2 q=vec2(s*1.32/6.,vU.y*${f1(NG)}*1.35), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,.0042)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*vec2(2.5,2.15), hy=gy*vec2(2.5,2.15);
       float st=clamp(g*7.,0.,4.99), k=floor(st); vec4 a=mix(yo(tA,k,s,v,gx,gy),yo(tA,min(k+1.,5.),s,v,gx,gy),st-k), c=yo(tA,5.,s2,v2,hx,hy); float h=yo(tB,5.,s+.13,v+.21,gx,gy).b, n1=(a.g-.58)*2.2, n2=(c.g-.56)*2.3, nh=(h-.67)*2.4;
       float lane=(texture2D(tW,vec2(x*.42+vI.z,.37)).g*.55+W(vec2(x*1.1,time*.03+vI.z))*.45-.5)*2.4, kz=pow(g,.75);
@@ -85,11 +119,16 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
   const DAN = 'float yy=(vP.y+(W(vec2(vP.x*.9,.31))-.5)*.6+(W(vP.xy*.6)-.5)*.35)*1.9, id=floor(yy), fd=yy-id; da=smoothstep(.62,1.,fd)*smoothstep(1.02,.95,fd); float ln=mix(W(vec2(vP.x*1.5+id*.37,id*.23+.1)),W(vec2(vP.x*1.5+(id+1.)*.37,(id+1.)*.23+.1)),smoothstep(.5,1.,fd)); x+=(ln-.5)*.35; t=(vU.y-time)*2.6; on*=mix(.12,1.,smoothstep(.42,.60,ln+.20*da+(d0-.5)*.25+(W(vP.xy*2.9+.3)-.5)*.35)); on*=1.-.55*smoothstep(.16,.02,fd);';
   const mI = mat((N56 ? UWA : '') + `void main(){ ${N56 ? IWA56 : ''} float da=0., kao=step(.9,vI.z), hn=clamp((vI.z-1.)*2.2,0.,1.), d0=vI.x, x, t, on, fall;
       if(kao<.5){ x=vU.x+(W(vec2(vU.x*.5,vU.y*.45))-.5)*.5; t=(vU.y-time*1.15)*.24; on=smoothstep(.25,.95,vI.x); fall=.1; } else { x=vU.x+(W(vec2(vU.x*1.1,vU.y*.8-time*.35))-.5)*.16; t=(vU.y-time)*1.15; on=smoothstep(.24,.72,d0+(W(vP.xy*1.7)-.5)*.35); fall=1.; ${V49 ? DAN : ''} }
+      ${MZ ? `{ vec2 Tx=dFdx(vU), Ty=dFdy(vU); float w0=W(vec2(x*.7,t*.9))-.5, awa=kao*clamp(vI.y*1.15+hn*.5+da*.45,0.,1.), t6=vU.y-time;
+        float A=textureGrad(tP,vec2(x*1.7,-t6*2.),Tx*vec2(1.7,-2.),Ty*vec2(1.7,-2.)).r, C=textureGrad(tQ,vec2(.3-x*2.4,.4-t6*2.7),Tx*vec2(2.4,-2.7),Ty*vec2(2.4,-2.7)).r, d=1.-(1.-A)*(1.-C*mix(.45,1.,awa));
+        float th=mix(.66,.06,clamp(.34+.42*d0+awa*.42+w0*.9+(texture2D(tW,vec2(vU.x*1.7,vU.y*1.1+.6)).g-.5)*.8,0.,1.)), mizu=smoothstep(th,th+.38,d)*on, ao, al=clamp(on*(.07+.10*d0)*(1.-hn)+mizu*mix(.66,.88,awa),0.,.92);
+        vec3 col=iroi(.24+.80*d*mizu,.35); col=mix(col,AKARI*2.05,smoothstep(.45,.95,d)*mizu*.7); ao=.40*on*(1.-al)*(1.-hn); col=(col*al+vec3(.012,.016,.017)*ao)/max(al+ao,1e-3); al=(al+ao)*smoothstep(-.05,.08,vP.y-${f1(POOL)})*uWk; if(al<.01) discard; gl_FragColor=vec4(col,al); }
+#ifdef MAE` : ''}
       float s=x*1.05, s2=x*3.1+.3, st=mix(3.,5.,max(vI.y*kao,hn)); vec2 q=vec2(x*1.39/6.,mix(vU.y*.24,vU.y*${V49 ? '2.6' : '1.15'},kao)), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,.0035)/max(l,1e-6); gx.y*=b; gy.y*=b; vec2 hx=gx*2.9, hy=gy*2.9; float k=floor(st);
       vec4 a=yo(tA,k,s,t,gx,gy), c=yo(tA,5.,s2,t*2.7+.4,hx,hy); float n1=(a.g-.57)*2.2, n2=(c.g-.56)*2.3, suji=texture2D(tW,vec2(x*1.9,t*.35+.2)).b-.5, w0=W(vec2(x*.7,t*.9))-.5;
       float awa=kao*clamp(vI.y*1.15+hn*.5+da*.45,0.,1.), dn=on*(.16+.40*d0)+awa*.34+suji*${V49 ? '.30' : '.75'}+n1*.55+n2*.80+w0*.60+(texture2D(tW,vec2(vU.x*1.7,vU.y*${V49 ? '1.1' : '.22'}+.6)).g-.5)*.9, siro=on*smoothstep(.50,.98,dn), tubu=on*smoothstep(.24,.50,n2*.75+n1*.45+suji*.3)*max(awa,.25*kao);   // siro＝白く泡立つ筋  tubu＝粒
-      float film=on*mix(.06,.15,d0)*(1.-hn)*mix(.25,1.,kao), al=clamp(film+siro*mix(.62,.86,awa)+tubu*.5,0.,.93); if(kao<.5) al*=smoothstep(.05,.3,vI.x)*.75; al*=smoothstep(-.05,.08,vP.y-${f1(POOL)})*uWk; if(al<.01) discard;   // ゆるい所は薄い膜だけにして、ぬれた岩の色を見せる
-      vec3 col=iroi(.30+n1*.6+n2*.55+siro*.45,c.b); col=mix(TOKE*1.6+KAGE*.45,col,clamp((siro+tubu)*1.5,0.,1.)); gl_FragColor=vec4(col,al); }`);
+      float film=on*mix(.06,.15,d0)*(1.-hn)*mix(.25,1.,kao), al=clamp(film+siro*mix(.62,.86,awa)+tubu*.5,0.,.93); ${V95 ? 'al=mix(al,min(on*(.16+.24*d0)+siro*.30*smoothstep(-.1,.7,n2)+tubu*.34,.74),kao);' : ''} if(kao<.5) al*=smoothstep(.05,.3,vI.x)*.75; al*=smoothstep(-.05,.08,vP.y-${f1(POOL)})*uWk; if(al<.01) discard;   // ゆるい所は薄い膜だけにして、ぬれた岩の色を見せる
+      vec3 col=iroi(.30+n1*.6+n2*.55+siro*.45,c.b); col=mix(TOKE*1.6+KAGE*.45,col,clamp((siro+tubu)*1.5,0.,1.)); gl_FragColor=vec4(col,al);${MZ ? '\n#endif\n' : ''} }`);
   // 中央の細い滝：肩の上の行は前の形のまま、崖の行を計算した道筋（位置・幅・離れた距離・時刻）に置き換える
   let hane = null; const naka = suda[2].geometry, nN = 9, R0 = (() => { const f = naka.attributes.info; let j = 0; while (f.getY(j * nN) < 0) j++; return j; })(), geo = (P, T, I, ix) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('info', new THREE.Float32BufferAttribute(I, 3)); g.setIndex(ix); return g; };
   { const cut = (k, n) => [...naka.attributes[k].array.slice(0, R0 * nN * n)], P = cut('position', 3), T = cut('uv', 2), I = cut('info', 3), ix = [], t0 = J.michi[0][4]; let zc = 0; const lx = P[(R0 * nN - 5) * 3], M = J.michi; M.forEach(([y, x, sd, h, t], j) => { const u = Math.min(1, j / 5), c = lx + (x - lx) * u, hw = .19 + (Math.max(.17, Math.min(.27, sd * 1.7)) - .19) * u, zz = cliffZ(c, y) + .05 + h; zc = Math.max(zc, zz); for (let i = 0; i < nN; i++) { const X = c + (i / 4 - 1) * hw, zg = cliffZ(X, y) + .035, soi = Math.max(0, 1 - h / .10); P.push(X, y, Math.max(zg, zc - .03 + (zg - zc) * soi * .7)); T.push(i / 8 * .42, t - t0 + .02); I.push(i / 4 - 1, Math.min(1, .02 + Math.min(1, h / .5) * .55 + (t - t0) * .42), .9); } });
