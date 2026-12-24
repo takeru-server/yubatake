@@ -5,6 +5,7 @@
 // 描く回数：全部で1回
 import * as THREE from 'three';
 import { YUKA_GLSL } from './yuka52.js'; import { V64 } from './hiroba58.js';
+const V67 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v67') !== 'old';
 export const V57 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v57') !== 'old';
 const F32 = THREE.Float32BufferAttribute, L0 = [.62, 42.3], R0 = [3.5, 41.22];   // 入口の左右の太い柱の真ん中
 const HIDARI = [L0, [-.36, 42.54], [-2.83, 42.71], [-4.53, 42.36], [-6.39, 41.37], [-7.74, 39.29], [-10.97, 33.41], [-11.25, 30.32]], MIGI = [R0, [5.3, 40.25], [6.93, 39.11], [8.41, 37.42], [9.17, 35.23], [9.53, 32.95]];
@@ -33,6 +34,9 @@ function moji() {
   g.fillStyle = '#29292c'; g.fillRect(664, 0, 232, 256); g.save(); g.beginPath(); g.arc(780, 88, 56, 0, 7); g.clip(); g.fillStyle = '#9a9a98'; g.fillRect(700, 0, 160, 160); g.strokeStyle = '#29292c'; g.lineWidth = 9;
   for (const k of [-36, -13, 10, 33]) { g.beginPath(); g.moveTo(780 + k - 62, 88 + k * .9 + 50); g.quadraticCurveTo(780 + k + 6, 88 + k * .9 + 8, 780 + k + 62, 88 + k * .9 - 52); g.stroke(); } g.restore();
   g.fillStyle = '#a5a4a1'; g.font = '600 40px "Times New Roman","Hiragino Mincho ProN",serif'; [...'TIGRE'].forEach((s, i) => g.fillText(s, 696 + i * 42, 204));
+  if (V67) { // 記念の石の広場の側：黒い文字板と、黒い四角の模様。字は読めないので細い線の並びに、模様は作品の写しにならないよう、無関係な弧の寄せ集めにした
+    g.fillStyle = '#17181b'; g.fillRect(900, 0, 124, 256); g.fillStyle = 'rgba(196,194,186,.62)'; for (let i = 0; i < 13; i++) for (let x = 912; x < 1010 - (i % 4 === 3 ? 40 : 0);) { const w = 3 + (i * 7 + x * 3) % 6; g.fillRect(x, 12 + i * 8.3, w, 3.6); x += w + 2.5; }
+    g.strokeStyle = '#c9c7bf'; g.lineCap = 'round'; for (const [x, y, r, a, b, w] of [[944, 176, 17, .4, 3.9, 5], [976, 200, 24, 3.4, 5.6, 6], [958, 222, 14, 5.2, 8.4, 5], [992, 168, 10, 1.2, 4.6, 4], [986, 228, 12, 2.6, 5.0, 4]]) { g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const E_KYO = [0, 0, 648, 224], E_TIG = [664, 0, 232, 256];
@@ -40,7 +44,7 @@ const E_KYO = [0, 0, 648, 224], E_TIG = [664, 0, 232, 256];
 export function buildKado57({ scene, ground, H, U, hikari }) {
   if (!V57) return;
   const P = [], N = [], T = [], K = [], CL = [], co = new THREE.Color(), rs = i => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1; let no = 0;
-  // 種類 K：0=苔のつく切り石 1=柱・笠石 2=御影石 3=波の床 4=段の立ち上がり 5=字の絵 6=網目の鉄ぶた 7=丸い鉄ぶた 8=セメント 9=白線 10=黒い板 11=色つきの丸ぶた
+  // 種類 K：0=苔のつく切り石 1=柱・笠石 2=御影石 3=波の床 4=段の立ち上がり 5=字の絵 6=網目の鉄ぶた 7=丸い鉄ぶた 8=セメント 9=白線 10=黒い板 11=色つきの丸ぶた 12=壁ぎわの波の帯（v67）
   const tri = (a, b, c, ta, tb, tc, k, col, nn) => { co.set(col); const q = nn || (() => { const e = b.map((v, i) => v - a[i]), f = c.map((v, i) => v - a[i]), r = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...r) || 1; return r.map(v => v / l); })(); for (const [p, t] of [[a, ta], [b, tb], [c, tc]]) { P.push(...p); N.push(...q); T.push(...t); K.push(k); CL.push(co.r, co.g, co.b); } };
   const yon = (a, b, c, d, ta, tb, tc, td, k, col, nn) => { tri(a, b, c, ta, tb, tc, k, col, nn); tri(a, c, d, ta, tc, td, k, col, nn); };
   // 箱：真ん中の底 O=[x,y,z]、e=長さの向き。y は端ごとの高さ y0,y1（坂）。hh=高さ、ue=上の面の奥（広場の側）を下げる量
@@ -65,6 +69,7 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
   // 記念の石：灰白の御影石。頭は広場の側へ下がる
   { const [a, b] = ISHI, l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], y = ground(...a) - .05, V = (q, s) => [q[0] + e[0] * s, y, q[1] + e[1] * s], G = '#dcd8cc';
     hako(V(a, .14), V(a, -.14), .28, 1.85, 2, G, { ue: -.11 }); hako(V(b, .15), V(b, -.15), .30, 2.45, 2, G, { ue: -.21 });
+    if (V67) { const o = [a[0] + e[0] * l / 2, a[1] + e[1] * l / 2], ita = (y0, h, w, r, [X, Y, Wd, Hh]) => { const q = (s, v, d) => [o[0] + e[0] * s + e[1] * d, y + v, o[1] + e[1] * s - e[0] * d], u0 = X / 1024, u1 = (X + Wd) / 1024, v0 = 1 - (Y + Hh) / 256, v1 = 1 - Y / 256; hako(q(w / 2, y0, r), q(-w / 2, y0, r), .05, h, 10, '#1b1c1f'); const d = r + .027; yon(q(w / 2 - .012, y0 + .012, d), q(-w / 2 + .012, y0 + .012, d), q(-w / 2 + .012, y0 + h - .012, d), q(w / 2 - .012, y0 + h - .012, d), [u0, v0], [u1, v0], [u1, v1], [u0, v1], 5, '#fff'); }; ita(1.12, .76, .58, .10, [902, 4, 120, 116]); ita(.36, .58, .54, .185, [902, 132, 120, 120]); }
     const M = 12, w = l - .29, m = [-e[1], e[0]], o = [a[0] + e[0] * .14, a[1] + e[1] * .14], q = (s, h, r) => [o[0] + e[0] * s + m[0] * r, y + h, o[1] + e[1] * s + m[1] * r], top = s => 1.94 + .14 * Math.sin(Math.PI * s / w); hako(q(0, 0, 0), q(w, 0, 0), .34, .98, 2, '#cbc7bb');
     for (let i = 0; i < M; i++) { const s = w * i / M, t = w * (i + 1) / M; for (const r of [.08, -.08]) { const A = [q(s, 1.10, r), q(t, 1.10, r), q(t, top(t), r), q(s, top(s), r)], B = [[s, 0], [t, 0], [t, top(t)], [s, top(s)]]; r > 0 ? yon(...A, ...B, 2, G) : yon(A[1], A[0], A[3], A[2], B[1], B[0], B[3], B[2], 2, G); } yon(q(s, top(s), .08), q(t, top(t), .08), q(t, top(t), -.08), q(s, top(s), -.08), [s, 0], [t, 0], [t, .16], [s, .16], 2, G); yon(q(t, 1.10, .08), q(s, 1.10, .08), q(s, 1.10, -.08), q(t, 1.10, -.08), [t, 0], [s, 0], [s, .16], [t, .16], 2, G); } }
 
@@ -80,6 +85,9 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
   const soto = (m, s, d, kr) => { const a = m.at(s - .15), b = m.at(s + .15), c = m.at(s), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [c[0] + (b[1] - a[1]) / l * d * kr, c[1] - (b[0] - a[0]) / l * d * kr]; };
   sen.forEach((m, i) => { const kr = i ? -1 : 1, S0 = i ? .5 : .5, S1 = i ? m.L - 3.5 : 9.2, k = Math.round((S1 - S0) / .2); yuka((a, b) => soto(m, mix(S0, S1, a), mix(.2, .78, b), kr), 0, 0, k, 3, 3, '#fff'); yuka((a, b) => { const s = mix(i ? .1 : .3, S1, a); return [...soto(m, s, mix(.78, .92, b), kr), s, b]; }, 0, 0, k, 1, 9, '#c9c8c2', .012, 1); });
   yuka((a, b) => { const p = soto(sen[0], .3, mix(.78, .92, b), 1), q = [1.72, mix(42.62, 42.76, b)]; return [mix(p[0], q[0], a), mix(p[1], q[1], a), a * 1.2, b]; }, 0, 0, 6, 1, 9, '#c9c8c2', .012, 1); yuka((a, b) => { const p = [2.62, mix(42.24, 42.38, b)], q = soto(sen[1], .1, mix(.78, .92, b), -1); return [mix(p[0], q[0], a), mix(p[1], q[1], a), a, b]; }, 0, 0, 6, 1, 9, '#c9c8c2', .012, 1);
+  if (V67) { // 大東舘の壁ぎわ：波の模様の帯と、車道との境の白線。白線の場所はストリートビュー（2026年10月）の1地点から計算、帯の壁の側は3Dの壁に合わせた
+    const S = michi([[-9.95, 45.2], [-9.85, 44.1], [-11.1, 41.2], [-12.4, 38.5], [-13.6, 35.9], [-14.9, 33.6]]), K = michi([[-11.3, 44.6], [-11.62, 43.7], [-12.9, 40.5], [-13.8, 38.2], [-14.55, 36.3], [-16.0, 34.4]]), q = (a, b) => { const p = S.at(S.L * a), r = K.at(K.L * a); return [mix(p[0], r[0], b), mix(p[1], r[1], b)]; }, w = .13 / 1.4;
+    yuka((a, b) => [...q(a, b), a * S.L, b * 1.4], 0, 0, 48, 5, 12, '#fff', .004, 1); yuka((a, b) => [...q(a, -b * w), a * S.L, b], 0, 0, 48, 1, 9, '#c9c8c2', .012, 1); }
   // ふた
   const shikaku = (c, e, w, l, k, col, up, m = 6) => { const q = [-e[1], e[0]]; yuka((a, b) => { const s = (a - .5) * w, t = (b - .5) * l; return [c[0] + q[0] * s + e[0] * t, c[1] + q[1] * s + e[1] * t, s, t]; }, 0, 0, m, m, k, col, up, 1); }, maru = (c, r, k, col, up, kado = 28) => { for (let i = 0; i < kado; i++) { const a = i / kado * 6.28319, b = (i + 1) / kado * 6.28319, p = (w, h) => { const x = c[0] + Math.cos(w) * r * h, z = c[1] + Math.sin(w) * r * h; return [[x, men(x, z) + up, z], [Math.cos(w) * h, Math.sin(w) * h]]; }, O = p(0, 0), A = p(a, .5), B = p(b, .5), D = p(a, 1), F = p(b, 1); tri(O[0], B[0], A[0], O[1], B[1], A[1], k, col); yon(A[0], B[0], F[0], D[0], A[1], B[1], F[1], D[1], k, col); } };
   const e1 = [.54, .84]; shikaku([2.85, 44.0], e1, 1.04, 1.52, 8, '#6f6d68', .004); for (const s of [-.34, .34]) shikaku([2.85 + e1[0] * s, 44 + e1[1] * s], e1, .86, .67, 6, '#5b514a', .012);
@@ -111,6 +119,7 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
     else if(k<8.5){ diffuseColor.rgb*=mix(.72,1.18,a.r*.5+b.g*.5); }
     else if(k<9.5){ float w=texture2D(t57,vHk*3.7).r*.5+texture2D(t57,vHk*9.1).g*.5; diffuseColor.rgb*=mix(.38,1.,smoothstep(.26,.50,w)); }
     else if(k<10.5){ diffuseColor.rgb*=mix(.85,1.15,a.r); }
+    else if(k>11.5){ float ph=(vT.y+.06*sin(vT.x*5.)+.03*sin(vT.x*11.+vT.y*4.))/.075, s=mix(.6,smoothstep(.10,.26,abs(fract(ph)-.5)),smoothstep(.6,.2,px/.075)); diffuseColor.rgb=vec3(.21,.205,.20)*mix(.40,1.15,s)*mix(.75,1.2,a.r*.5+b.g*.5); }
     else { float w=atan(vT.y,vT.x), h=smoothstep(.2,.35,abs(fract(w*2.865)-.5)*2.); vec3 c=r>.92?vec3(.10):r>.62?mix(vec3(.42,.33,.26),vec3(.30,.045,.04),h):r>.56?vec3(.10):mix(vec3(.40,.33,.25),vec3(.10,.20,.27),smoothstep(.45,.55,texture2D(t57,vT*.6+.1).r)); diffuseColor.rgb=c*mix(.8,1.1,b.r); } }`); if (V64) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(abs(vS-5.)<.5&&vT.x<.64) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.86)*.36*hkN;');   // 夜の「東京 軽井沢」の字：この板の夜の写真は無い。夜の写真 1128-16 の別の標識の白い矢印（約130/255）と同じくらいに見える明るさ
   }; m.customProgramCacheKey = () => 'kado57';
   const o = new THREE.Mesh(g, hikari ? hikari(m, 'k57') : m); o.name = 'kado57'; o.castShadow = o.receiveShadow = true; scene.add(o);

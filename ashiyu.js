@@ -2,7 +2,9 @@
 // 特徴（石の縁、木の腰かけ、平たい石の底、黒っぽいタイル張りの湯口、弧に沿った板、黒い石碑）は実物の写真から。寸法・湯の深さ・湯口のある端・石碑の位置は推定
 import * as THREE from 'three';
 import { yubune, TAKI, YUKE } from './sanpo.js';
-export function buildAshiyu({ put, box, scene, U, COM, stone, wood, H }) {
+// v67：滝の湯のそばの黒い石碑は、ストリートビュー（2026年10月）のこの場所には無い。文字板と模様の板は、湯船の奥の灰色の石（kado57.js の記念の石）の広場の側に付いている。当たりの線も、その石の中へ移す
+export const V67 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v67') !== 'old'; if (V67) Object.assign(TAKI.hi, { x: 4.525, z: 39.975, w: .1 });
+export function buildAshiyu({ hai, put, box, scene, U, COM, stone, wood, H }) {
   const F32 = THREE.Float32BufferAttribute; let s0 = 7; const rnd = () => (s0 = s0 * 16807 % 2147483647) / 2147483647;
   const canvas = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   // 底：不ぞろいの平たい石を張った模様
@@ -47,7 +49,11 @@ export function buildAshiyu({ put, box, scene, U, COM, stone, wood, H }) {
     const { y, rim, r, a0, a1, c } = TAKI, I = yubune(0), O = yubune(rim), wy = y - .13, by = y - .33; strip(I, y, O, y, mS); strip(O, y, yubune(rim + .02), .1, mS); strip(I, y, I, by, mS); flat(I, by, mB, 1 / 1.7); water(I, wy, .12, [-99, -99, 0]);
     // 弧に沿って並べた腰かけの板（両側。端の丸い所は石のまま）と、その下の受け木
     const n = I.length / 2; for (const [i0, g] of [[0, 1], [n, -1]]) { let l = 0, st = .145; const Q = I.slice(i0, i0 + n), T = O.slice(i0, i0 + n); for (let i = 1; i < n; i++) { const p = Q[i - 1], s = Q[i], o = T[i - 1], t = T[i], L = Math.hypot(s[0] - p[0], s[1] - p[1]); for (; l < L; l += st) { const k = l / L, x = p[0] + (s[0] - p[0]) * k, z = p[1] + (s[1] - p[1]) * k, X = o[0] + (t[0] - o[0]) * k, Z = o[1] + (t[1] - o[1]) * k, an = Math.atan2(z - c[1], x - c[0]); if (an < a0 + .17 || an > a1 - .17) continue; const W = Math.hypot(X - x, Z - z) + .05; box(.128, .04, W, mW, (x + X) / 2 - (X - x) / W * .03, y + .045, (z + Z) / 2 - (Z - z) / W * .03, Math.atan2(X - x, Z - z)); } l -= L; } }
-    const { x, z, w } = TAKI.hi, an = Math.atan2(c[0] - x, c[1] - z), h = .55; box(w * 2, .62, .5, mStep, x, h + .02, z, an); box(w * 1.7, 1.15, .2, mHi, x, h + .9, z, an); }   // 黒い石碑（文字は読めないので入れていない）
+    if (V67) { // 縦板の囲い：道の側の端に立つ。場所・大きさ・高さはストリートビュー 2026年10月の2地点の計算が合った所（差 約0.1m）。奥の端は、3Dの石の柵に当たらないよう約0.3m広場の側へ寄せた
+      const A = [8.66, 34.12], B = [8.24, 36.32], l = Math.hypot(B[0] - A[0], B[1] - A[1]), e = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], ry = Math.atan2(e[0], e[1]), hw = .30, y1 = 2.40, b = (s, d, ws, wd, y0, yy, m) => box(wd, yy - y0, ws, m, A[0] + e[0] * s - e[1] * d, (y0 + yy) / 2, A[1] + e[1] * s + e[0] * d, ry);
+      b(l / 2, 0, l - .12, hw * 2 - .12, .2, y1 - .16, mW2); for (let i = 0, n = 15; i < n; i++) b(.05 + (l - .1) * (i + .5) / n, 0, (l - .1) / n - .012, hw * 2 - .07, y1 - .15, y1 - .11 + .008 * (i % 3), mW2);   // 中の暗い箱と、ふたの板
+      const n = Math.round(l / .092); for (const d of [-hw, hw]) for (let i = 0; i <= n; i++) b(l * i / n, d, .046, .05, .2, y1 - .006 * (i * 7 % 3), hai); for (const s of [0, l]) for (let i = 1; i < 7; i++) b(s, -hw + hw * 2 * i / 7, .05, .046, .2, y1 - .006 * (i * 5 % 3), hai); for (const d of [-hw, hw]) b(l, d, .10, .12, .2, y1 + .01, hai); }
+    else { const { x, z, w } = TAKI.hi, an = Math.atan2(c[0] - x, c[1] - z), h = .55; box(w * 2, .62, .5, mStep, x, h + .02, z, an); box(w * 1.7, 1.15, .2, mHi, x, h + .9, z, an); } }   // 黒い石碑（文字は読めないので入れていない）
   // 薄い湯気を出す所 [x, y, z, 幅, 高さ, 濃さ]
   return [[-12.1, 6.0, -1.3, 2.6, 1.7, .22], [-12.3, 6.0, 1.6, 2.8, 1.4, .17], [4.9, .85, 37.4, 3.2, 1.5, .17]];
 }

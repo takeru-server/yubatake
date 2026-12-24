@@ -5,6 +5,7 @@ import { daiHaba } from './ichiba.js';
 import { V58 } from './hiroba58.js';
 import { V52, yuka52, buildYuka52, v52Kabe } from './yuka52.js';
 const Q = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
+const V67 = Q.get('v67') !== 'old';
 export const MICHI2 = Q.get('michi2') !== 'old';
 const F32 = THREE.Float32BufferAttribute, len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 // 線を横へ off だけずらす（正＝進む向きの右手、x と z の平面で (-dz, dx)）。角は2辺の向きを平均する
@@ -33,6 +34,7 @@ export const HYOSHIKI = [
   { c: [-17.9, -30.3], y: 2.75, ita: [['n20', [.26, .965], .43, .43, 0], ['chu', [.26, .965], .43, .43, .44]] },                                        // うまいもの処と月乃井の間【1方向＋推定】
   { c: [30.0, -5.3], y: 3.1, ita: [['n20', [-.97, .26], .43, .43, 0], ['chu', [-.97, .26], .43, .43, .44]] },                                           // 一井の角【1方向＋推定】
   { c: [26.5, -1.3], y: 3.35, ita: [['ippo', [-.675, -.738], .72, .38, 0], ['jiten', [-.675, -.738], .46, .23, .32]] }];                                // 西の河原通りの一方通行【1方向＋推定】
+if (V67) HYOSHIKI.push({ c: [-8.36, 47.31], y: 3.3, hashira: 0, ita: [['hidari', [.55, .835], .62, .62, 0, [-.24, .16]], ['ue', [.55, .835], .40, .76, .02, [.22, -.14]], ['ue', [-.2, -.98], .40, .76, .02, [.22, -.14]]] });   // 大東舘の角の街灯に付いた青い札2枚【場所と高さは計算：ストリートビュー 2026年10月の2地点。丸い札の矢印の形は読めず推定】。柱は街灯（main.js）
 const ROMA = { c: [-13.19, 15.06], y: 3.23, n: [.995, -.095], u: [.095, .995] };   // ロマンティック街道の案内標識【計算：1130-11 と 1130-12 の交わる所。2枚の高さの差は約0.2m】。u=写真で左の腕の向き
 // 丸いふた2つ（大東舘_実物メモ 5節の計算。茶色で放射の模様）と、滝下通りの奥へ続く縦の溝ぶた（始まりは計算、奥の向きと長さは道の線に沿わせた推定）
 const MARUF = [[-8.5, 43.95, .18], [-3.4, 47.6, .14]], OKU = V52 ? null : [[-2.45, 55.85], [-3.0, 59.3], [-5.0, 64.0]];   // OKU は実物に無い（ストリートビュー2026年10月。台帳114）ので、?v52=old のときだけ描く
@@ -93,8 +95,11 @@ export function buildMichi2({ scene, put, H, ground, U, woodMat, kiM, wallM, hik
     const kage = plain('#4a3a32', .7), ura = plain('#8c8d8c', .6), aka = plain('#8c5a4b', .8), gin = plain('#85827d', .4, .35), tetu = plain('#4b2f25', .7), Y = new THREE.Vector3(0, 1, 0);
     const uv = (g, k) => { const [x, y, w, h] = E_[k], u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (x + 1 + u.getX(i) * (w - 2)) / 1024, 1 - (y + 1 + (1 - u.getY(i)) * (h - 2)) / 768); return g; };
     const cyl = (r, a, b, mt, n = 10) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), n); put(g, mt, new T4().compose(a.clone().add(b).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(Y, d.normalize()), new THREE.Vector3(1, 1, 1))); };
-    for (const { c: [x, z], y, ita } of HYOSHIKI) { const g0 = ground(x, z), top = g0 + y; cyl(.032, new THREE.Vector3(x, g0 - .1, z), new THREE.Vector3(x, top + ita[0][3] / 2 + .03, z), kage, karui ? 7 : 10);
+    for (const { c: [x, z], y, ita, hashira } of HYOSHIKI) { const g0 = ground(x, z), top = g0 + y; if (hashira !== 0) cyl(.032, new THREE.Vector3(x, g0 - .1, z), new THREE.Vector3(x, top + ita[0][3] / 2 + .03, z), kage, karui ? 7 : 10);
       for (const [k, [nx, nz], w, h, sg, [ox, oz] = [0, 0]] of ita) { if (ox && w === h) cyl(.016, new THREE.Vector3(x, top - sg, z), new THREE.Vector3(x + ox, top - sg, z + oz), kage, 6); const maru = w === h, M = new T4().makeTranslation(x + ox + nx * .048, top - sg, z + oz + nz * .048).multiply(new T4().makeRotationY(Math.atan2(nx, nz))), g = maru ? new THREE.CircleGeometry(w / 2, karui ? 20 : 32) : new THREE.PlaneGeometry(w, h); put(uv(g, k), m, M); const b = maru ? new THREE.CircleGeometry(w / 2, karui ? 20 : 32) : new THREE.PlaneGeometry(w, h); b.rotateY(Math.PI); b.translate(0, 0, -.006); put(b, ura, M); } }
+    if (V67) { // 養神堂の横の青い旗（高さ約1.9m）。大きさはストリートビュー 2026年10月の1地点の計算。計算した場所 (-4.85, 52.85) は3Dの湯元館の壁の中になるので、滝の側の壁の前へ約1.5m動かした
+      const x = -4.9, z = 51.35, y = ground(x, z), n = [.8, -.6], s = [n[1], -n[0]], p = (d, h) => new THREE.Vector3(x + s[0] * d, y + h, z + s[1] * d), M = new T4().makeRotationY(Math.atan2(n[0], n[1])), e = p(0, 1.13); cyl(.012, p(-.235, .06), p(-.235, 2.03), ura, 6); cyl(.008, p(-.235, 1.99), p(.215, 1.99), ura, 5); cyl(.15, p(-.235, 0), p(-.235, .07), ura, 12);
+      for (const k of [0, Math.PI]) put(uv(new THREE.PlaneGeometry(.44, 1.68), 'hata'), m, M.clone().multiply(new T4().makeRotationY(k)).setPosition(e.x, e.y, e.z)); }
     { const { c: [x, z], y, n: [nx, nz], u: [ux, uz] } = ROMA, g0 = ground(x, z), p = (s, h, d = 0) => new THREE.Vector3(x + ux * s + nx * d, g0 + h, z + uz * s + nz * d), r = Math.atan2(nx, nz), q = karui ? 16 : 24;   // 銀色の十字の柱に、赤茶の厚い丸い札3枚と、鉄の飾りで下げた板
       cyl(.05, p(0, -.1), p(0, y + .42), gin, 12); cyl(.042, p(-.4, y), p(1.18, y), gin, 12); for (let k = 0; k < 4; k++) { const g = new THREE.TorusGeometry(.13, .045, 6, 6, Math.PI / 2), a = k * Math.PI / 2; g.translate(-.13, -.13, 0); g.rotateZ(a); const e = p(0, y); put(g, gin, new T4().makeTranslation(e.x, e.y, e.z).multiply(new T4().makeRotationY(r))); }   // 腕の付け根は丸く広がる（写真 1130-11）
      
@@ -103,7 +108,7 @@ export function buildMichi2({ scene, put, H, ground, U, woodMat, kiM, wallM, hik
       bd(.62, .018, .02, tetu, .52, y - .205); for (const s of [.30, .45, .60, .75]) { const e = p(s, y - .125), g = new THREE.TorusGeometry(.062, .009, 4, karui ? 9 : 14); put(g, tetu, new T4().makeTranslation(e.x, e.y, e.z).multiply(new T4().makeRotationY(r))); } for (const h of [-.32, -.47]) { const e = p(.14, y + h), g = new THREE.TorusGeometry(.062, .009, 4, karui ? 9 : 14); put(g, tetu, new T4().makeTranslation(e.x, e.y, e.z).multiply(new T4().makeRotationY(r))); } } }
 }
 // 絵の中の場所 [左, 上, 幅, 高さ]
-const E_ = { shin: [0, 0, 256, 256], n20: [256, 0, 256, 256], chu: [512, 0, 256, 256], ao: [768, 0, 256, 256], ippo: [0, 256, 512, 270], jiten: [512, 256, 256, 112], roma: [512, 384, 384, 264], kusatsu: [0, 528, 240, 240], nikko: [240, 528, 240, 240], muji: [912, 400, 100, 100] };
+const E_ = { shin: [0, 0, 256, 256], n20: [256, 0, 256, 256], chu: [512, 0, 256, 256], ao: [768, 0, 256, 256], ippo: [0, 256, 512, 270], jiten: [512, 256, 256, 112], roma: [512, 384, 384, 264], kusatsu: [0, 528, 240, 240], nikko: [240, 528, 240, 240], muji: [912, 400, 100, 100], ue: [500, 652, 60, 114], hidari: [600, 652, 114, 114], hata: [914, 504, 108, 262] };
 /** 標識の絵。字は写真で読めた物だけ：「自転車を除く」（1128-08）、「20」、「草津」「日光」「ロマンティッシェ シュトラーセ」（1130-11 と点検台帳）。右の丸い札と、一方通行の補助板の2行目は読めないので入れていない */
 function hyoshikiE(c) { const ji = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif', maru = (k, r, f) => { const [x, y, w] = E_[k]; c.fillStyle = f; c.beginPath(); c.arc(x + w / 2, y + w / 2, r, 0, 7); c.fill(); }, moji = (t, x, y, px, f, haba, w = 700) => { c.font = `${w} ${px}px ${ji}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = f; c.fillText(t, x, y, haba); };
   const shiro = '#d9d8d2', aka = '#a8262a', ao = '#1d4f9e'; c.fillStyle = '#7d7d7b'; c.fillRect(0, 0, 1024, 768);
@@ -116,6 +121,9 @@ function hyoshikiE(c) { const ji = '"Hiragino Sans","Yu Gothic UI","Meiryo","Not
   const nuri = (x, y, w, h) => { c.fillStyle = '#8c5a4b'; c.fillRect(x, y, w, h); }, hori = (t, x, y, px, haba) => { moji(t, x + 2, y + 3, px, '#c98f78', haba); moji(t, x, y, px, '#53241b', haba); };   // 彫った字：下に明るい縁
   nuri(512, 384, 384, 264); c.strokeStyle = '#6b3428'; c.lineWidth = 5; c.strokeRect(520, 392, 368, 248); hori('ロマンティッシェ', 704, 486, 46, 330); hori('シュトラーセ', 704, 556, 46, 260);
   for (const [k, t] of [['kusatsu', '草津'], ['nikko', '日光'], ['muji', '']]) { const [x, y, w] = E_[k]; nuri(x, y, w, w); c.strokeStyle = '#6b3428'; c.lineWidth = w * .02; c.beginPath(); c.arc(x + w / 2, y + w / 2, w * .44, 0, 7); c.stroke(); if (t) hori(t, x + w / 2, y + w / 2 + 6, 84, 176); }
+  if (V67) { c.fillStyle = shiro; c.fillRect(500, 652, 60, 114); c.fillStyle = ao; c.fillRect(503, 655, 54, 108); c.fillStyle = shiro; c.fillRect(524, 690, 12, 62); c.beginPath(); c.moveTo(530, 664); c.lineTo(548, 696); c.lineTo(512, 696); c.fill();
+    maru('hidari', 57, shiro); maru('hidari', 53, ao); c.strokeStyle = shiro; c.lineWidth = 11; c.beginPath(); c.moveTo(676, 746); c.lineTo(676, 716); c.quadraticCurveTo(676, 698, 656, 698); c.lineTo(640, 698); c.stroke(); c.fillStyle = shiro; c.beginPath(); c.moveTo(616, 698); c.lineTo(644, 678); c.lineTo(644, 718); c.fill();
+    c.fillStyle = '#c9d6e6'; c.fillRect(914, 504, 108, 262); c.fillStyle = '#2452a8'; c.fillRect(914, 504, 108, 16); c.fillRect(914, 676, 108, 90); [...'ロキソニン'].forEach((t, i) => moji(t, 988, 540 + i * 29, 30, '#2452a8', 34)); [...'痛みに速効'].forEach((t, i) => moji(t, 940, 536 + i * 20, 17, '#2452a8', 20)); c.fillStyle = '#e4e8ee'; c.fillRect(930, 694, 76, 28); }
   c.fillStyle = 'rgba(60,52,44,.05)'; for (let i = 0; i < 260; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12543.21, f = v => v - Math.floor(v); c.fillRect(f(a) * 1024, f(b) * 768, 3 + f(a * 3) * 10, 12 + f(b * 7) * 50); } }   // 雨の筋の汚れ
 /** 溝ぶた（gU.x=長さ方向, gU.y=幅方向。gD=見る向き）。板は4cmおき・厚み8mm・高さ38mm、長さ方向の棒は10cmおき、1mごとに継ぎ目【推定】 */
 export const MIZO_GLSL = `{ vec2 q=gU; float w=gD.w, n=textureLod(m2W,q*vec2(.31,.9)+.17,2.).r, n2=textureLod(m2W,q*vec2(2.3,3.1),1.).g; vec3 sabi=mix(vec3(.056,.035,.024),vec3(.165,.096,.060),smoothstep(.25,.75,n))*(.72+.56*n2);
