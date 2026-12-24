@@ -13,7 +13,7 @@ import { ROJI_HI } from './hotel.js';
 import { loadSora, kyotsu } from './kyotsu.js'; import { yoseru, sakuin } from './yose.js'; import { yogore } from './yogore.js';
 import { GOJU, buildGoju, sukasu } from './goju.js'; import { GOZA } from './goza.js'; import { NAKA_KESU } from './naka.js';
 import { TAKI, buildTaki } from './taki.js'; import { OCHI, WAKU, V59, V62, IRO, buildOchiru, buildWaku } from './ochiru.js'; import { SHIBUKI, buildShibuki } from './shibuki.js'; import { WAKI, V70, CHAKU, chaku, buildWaki } from './waki.js'; import { OKI, V51, TORO, buildOkimono } from './okimono.js'; import { IWA, V63, V79, JARI, narasu, nadasu, toru, iwaKatachi, iwaMat, kakuGake } from './iwa.js';
-import { daitoPhoto } from './daito.js';
+import { HI82, jimen82 } from './v82.js'; import { daitoPhoto } from './daito.js';
 import { hiraPhoto } from './hira.js';
 import { kuroPhoto } from './kuro.js';
 import { asphalt, V78, JI78 } from './michi.js'; import { sebunKabe } from './sebun.js'; import { MICHI2, buildMichi2, michi2Kabe } from './michi2.js'; import { buildSebunmichi } from './sebunmichi.js';
@@ -722,7 +722,7 @@ if (town) buildSebunmichi({ scene, H, U, hikari, karui: window.KARUI });   // �
 if (town && MICHI2) buildMichi2({ scene, put, H, ground, U, woodMat, kiM: KI && kiMat('hai', [1.25, 1.22, 1.14], { r: .92 }), wallM, hikari, pave: mPave, saku: SAKU.concat(way['912422980'].slice(1)), karui: window.KARUI });   // 建物の汚れをかける相手には入れない
 { const f = mPave.onBeforeCompile, k = mPave.customProgramCacheKey(); mPave.onBeforeCompile = (s, r) => { f.call(mPave, s, r); s.uniforms.uPv = JI78.p; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uPv;').replace('#include <alphamap_fragment>', 'diffuseColor.rgb*=mix(uPv,vec3(1.),smoothstep(-32.5,-40.,vHk.y));\n#include <alphamap_fragment>'); }; mPave.customProgramCacheKey = () => k + 'v78'; }   // v78：石畳の青みを減らす。南の広場（写真に合わせ済み）は変えない
 if (V78) scene.traverse(({ material: m }) => { if (m?.isMeshStandardMaterial && m.transparent && m.vertexColors && m.normalMap && m.roughness === .86 && m.customProgramCacheKey() !== 'asph') m.color.setRGB(1.28, 1.14, .98); });   // 山びこ〜草菴の前の石畳（kuro.js の ishi）：写真の日陰より青いので、青みを減らす
-hiroba58([mPave, mAsph], U, SAKU); if (town) buildHiroba58({ scene, ground, U, hikari, wallM });   // 源泉池の南の広場の床と置物（hiroba58.js）。?v58=old で前の姿
+hiroba58([mPave, mAsph], U, SAKU); jimen82(mPave, mAsph, U); if (town) buildHiroba58({ scene, ground, U, hikari, wallM });   // 源泉池の南の広場の床と置物（hiroba58.js）。?v58=old で前の姿
 flush(); if (V60) { performance.mark('yose0'); window.__yose = [yoseru(scene, tatemono, nozokuM)]; performance.mark('yose1'); }   // v60：描く回数を減らす（yose.js）
 performance.mark('sora0'); const sora = Q.get('sora') === '0' ? null : await loadSora().catch(() => null); performance.mark('sora1'); if (sora) { const ky = scene.userData.ky = kyotsu({ scene, U, H, sora, tatemono }); yogore({ scene, U, ky, tatemono }); }
 const m54 = V54 ? [...tatemono].filter(m => m.isMeshStandardMaterial && m.map) : []; m54.forEach(kabe54); const awase54 = () => m54.forEach(m => { m.userData.k54.value = /\/(ym|nr)_\w+\.\w+$/.test(m.map.image?.src || '') ? 1 : 0; }); performance.mark('sora2');
@@ -735,7 +735,7 @@ const m54 = V54 ? [...tatemono].filter(m => m.isMeshStandardMaterial && m.map) :
 // 日の向き：方位200度・高さ27度（11月末の13時前）。CC0写真は朝（1130-02 方位153度・高さ27度）と午後（1130-11・12 方位225度・高さ16度）で違うので、その間に置いた
 const HI_ = (az, al) => { const a = (az - 30) * Math.PI / 180, b = al * Math.PI / 180; return new V3(-Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); }, SUNS = [HI_(212, 22), HI_(200, 27), HI_(153, 27)], SUN = SUNS[0], SG = 'uSd';
 const skyM = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new C() }, b: { value: new C() }, k: { value: 0 }, tW: U.tW, uSd: U.uSd }, vertexShader: `varying vec3 d; void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `uniform vec3 a,b,uSd; uniform float k; uniform sampler2D tW; varying vec3 d; void main(){ vec3 e=normalize(d), c=mix(a,b,smoothstep(-.02,.34,e.y));
-    if(k>.5){ float s=max(dot(e,${SG}),0.), h=max(e.y,0.); vec3 q=mix(vec3(.62,.80,.95),vec3(.31,.58,.88),smoothstep(-.02,.24,h)); q=mix(q,vec3(.15,.37,.70),smoothstep(.2,.95,h)); q=mix(q,vec3(.985,.985,.97),clamp(pow(s,24.)*.22+pow(s,220.)*.35+pow(s,2500.)*1.5,0.,1.));
+    if(k>.5){ float s=max(dot(e,${SG}),0.), h=max(e.y,0.); vec3 q=mix(vec3(.62,.80,.95),vec3(.31,.58,.88),smoothstep(-.02,.24,h)); q=mix(q,vec3(.15,.37,.70),smoothstep(.2,.95,h)); q=mix(q,vec3(.985,.985,.97),${HI82});
       vec2 w=e.xz/(h+.22); float n=texture2D(tW,w*.05).r*.6+texture2D(tW,w*vec2(.17,.11)+.3).g*.4; q=mix(q,vec3(.97,.975,.98),smoothstep(.60,.82,n)*.16*smoothstep(.02,.2,h));
       vec3 y=min(pow(q,vec3(2.2)),vec3(.955)), A=2.51-2.43*y, B=.03-.59*y; c=(-B+sqrt(B*B+.56*A*y))/(2.*A)/1.22; }
     gl_FragColor=vec4(c,1.); }` }), sky = new THREE.Mesh(new THREE.SphereGeometry(390, 24, 16), skyM); sky.renderOrder = -1; scene.add(sky);
@@ -791,9 +791,25 @@ const GO = `uniform sampler2D o,s,b,dz; uniform vec2 op,nf; uniform float night;
 const rg = window.KARUI ? new THREE.WebGLRenderTarget(4, 4, HF) : null, mGo = rg && post(`uniform sampler2D t; ${GO} void main(){ gl_FragColor=vec4(go(texture2D(t,u).rgb,u),1.); }`, { t: { value: rt.texture }, ...goU });   // スマホ：湯気と陰を重ねてから輪郭をならす
 const mFin = post(`uniform sampler2D t; uniform float time; ${window.KARUI ? 'uniform vec2 op; uniform float night;' : GO} vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);} ${window.KARUI ? `vec3 tm(vec2 q){vec3 c=texture2D(t,q).rgb; return sqrt(c/(1.+max(c.r,max(c.g,c.b))));}
   vec3 nar(vec2 q){ vec2 e=op*.5; vec3 m=tm(q),a=tm(q+vec2(-e.x,-e.y)),b_=tm(q+vec2(e.x,-e.y)),c=tm(q+vec2(-e.x,e.y)),d=tm(q+e); const vec3 k=vec3(.3,.59,.11); float M=dot(m,k),A=dot(a,k),B=dot(b_,k),C=dot(c,k),D=dot(d,k),lo=min(M,min(min(A,B),min(C,D))),hi=max(M,max(max(A,B),max(C,D))); if(hi-lo<max(.035,hi*.10)) return texture2D(t,q).rgb; { float mx=max(max(A,B),max(C,D)); if(M>mx*1.12){ m*=mx/M; m*=m; return m/max(1.-max(m.r,max(m.g,m.b)),.02); } }
-    vec2 g=vec2(-((A+B)-(C+D)),(A+C)-(B+D)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((A+B+C+D)*.03125,.0078)),-8.,8.)*e; vec3 r1=.5*(tm(q+g*(1./3.-.5))+tm(q+g*(2./3.-.5))), r2=r1*.5+.25*(tm(q-g*.5)+tm(q+g*.5)); float l=dot(r2,k); vec3 r=(l<lo||l>hi)?r1:r2; r*=r; return r/max(1.-max(r.r,max(r.g,r.b)),.02); }` : 'vec3 nar(vec2 q){return texture2D(t,q).rgb;}'} void main(){vec3 c=nar(u); ${window.KARUI ? '' : 'c=go(c,u);'} c*=mix(1.22,1.12,night);c=aces(c);c=pow(c,vec3(1./2.2));{ float y=dot(c,vec3(.3,.59,.11)); c=mix(c,mix(vec3(y),c,1.06),1.-night); }vec2 v=u-.5;c*=1.-dot(v,v)*mix(.10,.35,night);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/200.;gl_FragColor=vec4(c,1.);}`, { t: { value: (rg ?? rt).texture }, time: U.time, ...goU });
+    ${Q.get('v81') !== 'old' ? 'float kk=smoothstep(.10,.22,hi-lo); if(kk<.01) return texture2D(t,q).rgb; ' : ''}vec2 g=vec2(-((A+B)-(C+D)),(A+C)-(B+D)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((A+B+C+D)*.03125,.0078)),-8.,8.)*e; vec3 r1=.5*(tm(q+g*(1./3.-.5))+tm(q+g*(2./3.-.5))), r2=r1*.5+.25*(tm(q-g*.5)+tm(q+g*.5)); float l=dot(r2,k); vec3 r=(l<lo||l>hi)?r1:r2; ${Q.get('v81') !== 'old' ? 'r=mix(m,r,kk); ' : ''}r*=r; return r/max(1.-max(r.r,max(r.g,r.b)),.02); }` : 'vec3 nar(vec2 q){return texture2D(t,q).rgb;}'} void main(){vec3 c=nar(u); ${window.KARUI ? '' : 'c=go(c,u);'} c*=mix(1.22,1.12,night);c=aces(c);c=pow(c,vec3(1./2.2));{ float y=dot(c,vec3(.3,.59,.11)); c=mix(c,mix(vec3(y),c,1.06),1.-night); }vec2 v=u-.5;c*=1.-dot(v,v)*mix(.10,.35,night);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/200.;gl_FragColor=vec4(c,1.);}`, { t: { value: (rg ?? rt).texture }, time: U.time, ...goU });
 // スマホ：3D は今までの細かさで描き、最後にこの処理で画面の点の細かさへ引き伸ばす。まわり12点の明るさから輪郭の向きを出し、輪郭に沿った方向は広く、横切る方向は狭く混ぜるので、ぼけずに縁が立つ（まわりの明るさの幅を少し超える所までで止め、白い縁取りを出さない）
-const rf = window.KARUI && Q.get('nobasi') !== '0' ? new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }) : null, mUp = rf && post(`uniform sampler2D t; uniform float sh; float Y(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
+const rf = window.KARUI && Q.get('nobasi') !== '0' ? new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }) : null, mUp = rf && post(Q.get('v81') !== 'old' ? `uniform sampler2D t; uniform float sh; 
+  void main(){ vec2 R=vec2(textureSize(t,0)), q=u*R-.5, f=fract(q); R=1./R; q=(floor(q)+.5)*R;
+  #define T(x,y) textureLod(t,q+vec2(x,y)*R,0.).rgb
+    vec3 a=T(0,0),b=T(1,0),c=T(0,1),d=T(1,1), lo=min(min(a,b),min(c,d)), hi=max(max(a,b),max(c,d)); vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); float no=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;
+    if(max(hi.r-lo.r,max(hi.g-lo.g,hi.b-lo.b))<.03){ gl_FragColor=vec4(a*w.x+b*w.y+c*w.z+d*w.w+no,1.); return; }   // 平らな所は4点だけで済ませる
+    vec3 e=T(0,-1),g=T(1,-1),h=T(-1,0),j=T(2,0),k=T(-1,1),l=T(2,1),m=T(0,2),n=T(1,2);
+    float A=a.g,B=b.g,C=c.g,D=d.g;
+    vec2 g1=vec2(B-h.g,C-e.g),g2=vec2(j.g-A,D-g.g),g3=vec2(D-k.g,m.g-A),g4=vec2(l.g-C,n.g-B), G=w.x*g1+w.y*g2+w.z*g3+w.w*g4; float s=length(G);
+    vec3 J=w.x*vec3(g1*g1,g1.x*g1.y)+w.y*vec3(g2*g2,g2.x*g2.y)+w.z*vec3(g3*g3,g3.x*g3.y)+w.w*vec3(g4*g4,g4.x*g4.y);   // まわりの向きがそろっている所か、強い輪郭（字・屋根の線）だけを輪郭として伸ばす。岩のざらつきは丸く混ぜる
+    float z=smoothstep(.03,.22,s)*max(smoothstep(.36,.85,((J.x-J.y)*(J.x-J.y)+4.*J.z*J.z)/((J.x+J.y)*(J.x+J.y)+1e-9)),smoothstep(.25,.5,s)), al=1.-.58*z, sn=mix(.9,sh,z);
+    vec2 v=G/max(s,1e-4)*sqrt(z*(1.4-.322*z)); al*=al;   // 12点の重み：横4×縦4の表から足し算で出す
+    vec4 X=vec4(-1.,0.,1.,2.)-f.x, V=vec4(-1.,0.,1.,2.)-f.y, ax=X*X*(al+v.x*v.x), ay=V*V*(al+v.y*v.y), cx=X*(2.*v.x*v.y), r, p;
+  #define K(o) r=ay.o+cx*V.o+ax
+  #define F p=max(vec4(0.),1.-.25*r); r=(1.-sn*r)*p*p*p
+    K(y); F; vec3 S=h*r.x+a*r.y+b*r.z+j*r.w; vec4 W=r; K(z); F; S+=k*r.x+c*r.y+d*r.z+l*r.w; W+=r;
+    r=vec4(ax.yz+cx.yz*V.x+ay.x,ax.yz+cx.yz*V.w+ay.w); F; S+=e*r.x+g*r.y+m*r.z+n*r.w; W+=r;
+    S/=dot(W,vec4(1.)); vec3 x=(hi-lo)*.10+.006; gl_FragColor=vec4(clamp(S,lo-x,hi+x)+no,1.); }` : `uniform sampler2D t; uniform float sh; float Y(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
   void main(){ vec2 R=vec2(textureSize(t,0)), q=u*R-.5, f=fract(q); ivec2 i=ivec2(floor(q)), M=ivec2(R)-1;
   #define T(x,y) texelFetch(t,clamp(i+ivec2(x,y),ivec2(0),M),0).rgb
     vec3 a=T(0,0),b=T(1,0),c=T(0,1),d=T(1,1), lo=min(min(a,b),min(c,d)), hi=max(max(a,b),max(c,d)); vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); float no=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;
