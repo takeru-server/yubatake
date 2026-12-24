@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { yomu } from './goza.js';
 import { SHA } from './sanpo.js';
+const V75 = SHA.NKO;   // 店の中へ入れる形（v75）：左の引き戸を開け、撃つ台を奥へずらす。?v75=old で前の姿
 export { SHATEKI } from './sanpo.js';
 // まんだら堂の店の中（v72）。写真（射的の店_実物メモ.md の8）に合わせ、入って右の壁に沿う長い的の棚、左に撃つ台。?v72=old で、正面の奥に棚がある前の姿
 const V72 = !/[?&]v72=old/.test(location.search);
@@ -86,16 +87,26 @@ function mandara(scene) {
     if (t === 'hyotan') k = .145, w = .11, c = [.95, .95, .92]; else if (t === 'kinoko') k = rnd(.06, .08), w = .10, c = pick(SMALL); else if (t === 'neko') k = rnd(.10, .13), w = .12, c = pick(NEKO); else if (t === 'kaiju') k = rnd(.12, .155), w = .185, c = pick(KAI); else k = rnd(.095, .125), w = .215, c = pick(KYO);
     const yoko = w > .15, m = rnd() < .5 ? 0 : Math.PI, o = oku(a + .075, y + .002, z + w / 2 - .05, k, yoko ? m + rnd(-.45, .45) : 1.57 + rnd(-.3, .3)); KATA[t](o, c, mul(c, t === 'kaiju' ? 2.2 : 1.5)); z += w + rnd(.0, .035); } }
   // 撃つ台とコルク銃。台は棚と向き合って長く伸び、銃は棚へ向けて置く
-  const C0 = .88, C1 = 1.44, Q0 = .55, Q1 = 4.75, DAI = [2.8, 4.4, 4.0];
-  box('ki', C0, C1, .80, .85, Q0, Q1, DAI, 'aAYyzZ'); box('ki', C0 + .06, C1 - .06, 0, .80, Q0 + .06, Q1 - .06, mul(DAI, .8), 'aAz', .5, .9);
-  for (let i = 0; i < 6; i++) { const z = Q0 + .38 + i * .68, t = rnd(-.10, .10), P = (a, y, w) => [1.02 + a, .885 + y, z + a * t + w], ju = (m, a0, a1, h0, h1, r, c) => { for (const [U, V, n] of [[r, 0, [0, 1, 0]], [0, 1, [0, 0, -1]], [0, -1, [0, 0, 1]]]) { const s = V ? -V * r : 0, p = V ? P(a0, -h0, s) : P(a0, h0, -r), e = V ? P(a1, -h1, s) : P(a1, h1, -r), W2 = V ? [0, h0 * 2, 0] : [0, 0, 2 * r]; quad(m, p, e.map((q, j) => q - p[j]), W2, n, m === 'ki' ? [.1, .55, .4, .6] : null, c, V ? .75 : 1, 1); } };
-    ju('ki', -.10, .34, .036, .022, .02, [1.5, 2.0, 2.0]); ju('mono', .34, .72, .011, .010, .010, [.45, .45, .47]); if (i % 2) quad('mono', [.98, .852, z + .16], [0, 0, .28], [.2, 0, 0], [0, 1, 0], KAMI, [1, 1, 1]); else box('mono', .96, 1.08, .85, .89, z + .2, z + .32, [.72, .50, .26], 'aAYz'); }
+  const C0 = V75 ? .96 : .88, C1 = V75 ? 1.50 : 1.44, Q0 = V75 ? 1.45 : .55, Q1 = V75 ? 5.0 : 4.75, DAI = [2.8, 4.4, 4.0];
+  box('ki', C0, C1, .80, .85, Q0, Q1, DAI, 'aAYyzZ'); box('ki', C0 + .06, C1 - .06, 0, .80, Q0 + .06, Q1 - .06, mul(DAI, .8), V75 ? 'aAzZ' : 'aAz', .5, .9);
+  for (let i = 0; i < 6; i++) { const z = Q0 + .38 + i * (V75 ? .57 : .68), t = rnd(-.10, .10), P = (a, y, w) => [C0 + .14 + a, .885 + y, z + a * t + w], ju = (m, a0, a1, h0, h1, r, c) => { for (const [U, V, n] of [[r, 0, [0, 1, 0]], [0, 1, [0, 0, -1]], [0, -1, [0, 0, 1]]]) { const s = V ? -V * r : 0, p = V ? P(a0, -h0, s) : P(a0, h0, -r), e = V ? P(a1, -h1, s) : P(a1, h1, -r), W2 = V ? [0, h0 * 2, 0] : [0, 0, 2 * r]; quad(m, p, e.map((q, j) => q - p[j]), W2, n, m === 'ki' ? [.1, .55, .4, .6] : null, c, V ? .75 : 1, 1); } };
+    if (V75) quad('ki', P(-.10, -.036, -.02), [0, 0, .04], [0, .072, 0], [-1, 0, 0], [.1, .55, .12, .6], [1.2, 1.6, 1.6]);   // 銃の尻：台の左に立つと見える
+    ju('ki', -.10, .34, .036, .022, .02, [1.5, 2.0, 2.0]); ju('mono', .34, .72, .011, .010, .010, [.45, .45, .47]); if (i % 2) quad('mono', [C0 + .10, .852, z + .16], [0, 0, .28], [.2, 0, 0], [0, 1, 0], KAMI, [1, 1, 1]); else box('mono', C0 + .08, C0 + .20, .85, .89, z + .2, z + .32, [.72, .50, .26], 'aAYz'); }
+
+  if (V75) {   // 店の中から戸口をふり返ったとき：戸の上の壁、縁、引き戸の裏の下の板（高さは今の戸に合わせた。色は推定）
+    haru([.35, 1.83, .012], [2.54, 0, 0], [0, H - 1.83, 0], [0, 0, 1], KABE, cr, 3, 1, t => .62 + .25 * t); box('ki', .35, 2.89, 1.83, 1.90, .012, .05, cha, 'yYZ'); box('ki', 0, W, H - .06, H, .012, .04, cha, 'Zy');
+    for (const s of [.35, 2.82]) box('ki', s, s + .07, 0, 1.83, .012, .03, cha, 'aAZ'); }
 
   // 前の棚・台・壁を外し、上で作った形をつなぐ。描く回数も材質も増えない
-  for (const m in g) { const o = scene.getObjectByName('shateki_' + m); if (!o) continue; const G = o.geometry, p = G.attributes.position.array, n0 = p.length / 3, B = g[m], ix = G.index.array, keep = [];
+  for (const m in g) { const o = scene.getObjectByName('shateki_' + m); if (!o) continue; const G = o.geometry, p = G.attributes.position.array; if (V75) hiku(m, p); const n0 = p.length / 3, B = g[m], ix = G.index.array, keep = [];
     const s = new Float32Array(n0); for (let i = 0; i < n0; i++) { const x = p[i * 3] + 14.47, z = p[i * 3 + 2] + 53.12, a = -.93564 * x - .35296 * z, d = .35296 * x - .93564 * z, y = p[i * 3 + 1]; s[i] = a > 18.81 && a < 22.09 && y > 11.2 && y < 13.8 && d < -2.15 && d > -6.95 ? d : 9; }
     for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [s[ix[i]], s[ix[i + 1]], s[ix[i + 2]]]; if (!(Math.max(a, b, c) < 0 && Math.min(a, b, c) < -2.6)) keep.push(ix[i], ix[i + 1], ix[i + 2]); }
     const nn = N[m], cat = (k, f) => { const A = G.attributes[k], T = A.array.constructor, a = new T(A.array.length + nn * A.itemSize); a.set(A.array); f(a, A.array.length); G.setAttribute(k, new THREE.BufferAttribute(a, A.itemSize, A.normalized)); };
     cat('position', (a, i) => a.set(B.p, i)); cat('normal', (a, i) => { for (let j = 0; j < nn; j++) { const l = 127 / (Math.hypot(B.n[j * 3], B.n[j * 3 + 1], B.n[j * 3 + 2]) || 1); for (let q = 0; q < 3; q++) a[i + j * 3 + q] = Math.round(B.n[j * 3 + q] * l); } }); cat('uv', (a, i) => a.set(B.t, i)); cat('color', (a, i) => a.set(B.c, i)); cat('aL', (a, i) => { for (let j = 0; j < nn; j++) { a[i + j * 2] = HIKARI[0] * 65535; a[i + j * 2 + 1] = HIKARI[1] * 65535; } }); cat('aG', () => {});
     for (const q of B.i) keep.push(q + n0); G.setIndex(new THREE.BufferAttribute(new (n0 + nn > 65535 ? Uint32Array : Uint16Array)(keep), 1)); G.boundingSphere = G.boundingBox = null; console.log('v72', m, '点', n0, '→', n0 + nn, '面', ix.length / 3, '→', keep.length / 3); }
 }
+
+/** 左の引き戸（下の板・右の縁・貼り紙）を、真ん中の戸の後ろへ93cm引く。焼いた光は元の場所の物のまま */
+function hiku(m, p) { let n = 0; for (let i = 0; i < p.length; i += 3) { const x = p[i] + 14.47, z = p[i + 2] + 53.12, s = -.93564 * x - .35296 * z - 19.18, d = .35296 * x - .93564 * z + 2.07, y = p[i + 1] - F, e = .004;
+  const ok = m === 'ki' ? d > -.15 && d < -.03 && (y > .02 && y < 1.85 && s > .85 - e && s < .92 + e && d > -.145 && d < -.055 || y > .03 && y < .27 && s > -e && s < .9 + e && d > -.105 && d < -.055) : y > 1.2 && y < 1.73 && s > .12 && s < .52 && d > -.065 && d < -.035;
+  if (ok) { p[i] -= .93564 * .93; p[i + 2] -= .35296 * .93; n++; } } console.log('v75 戸', m, n); }

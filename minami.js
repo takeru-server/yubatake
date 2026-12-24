@@ -5,7 +5,7 @@ import { saki } from './yomi.js';
 import * as THREE from 'three';
 import { photoMat } from './yama.js';
 import { hotelKit } from './hotel.js';
-import { MINAMI } from './sanpo.js';
+import { MINAMI, V75 } from './sanpo.js';
 import { kit } from './kanban.js';
 import { GOZA, buildGoza } from './goza.js'; import { SHATEKI, buildShateki } from './shateki.js'; import { YUJI, buildYuji } from './yuji.js'; import { NAKA, buildNaka } from './naka.js'; import { teri } from './teri.js';
 const F32 = THREE.Float32BufferAttribute;
@@ -20,7 +20,7 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
   const m = photoMat(U, wallM)(t, [.19, .135, .085]), { nightWall } = hotelKit({ block, put, U, photo: null }), K = {};
   const geo = (P, V, mt) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('uv', new F32(V, 2)); g.computeVertexNormals(); put(g, mt); };
   const TSUKURU = /^(覆い屋|御座之湯|小さい屋根|白旗の湯の塔|白黒の棟|入口の棟|東屋の小屋|紅葉|石段)/;   // 形で作るので、写真の切り抜きは使わない（白黒の棟は草津館で、town.js に形がある）
-  for (const o of J) { if (TSUKURU.test(o.n)) continue; const v = o.v, T = THREE.ShapeUtils.triangulateShape(v.map(q => new THREE.Vector2(q[3] * 3.8, q[4])), []), ix = T.flat(); geo(ix.flatMap(i => v[i].slice(0, 3)), ix.flatMap(i => v[i].slice(3)), m); if (!o.d) continue;
+  for (const o of J) { if (TSUKURU.test(o.n) || V75 && o.n === '山門') continue; const v = o.v, T = THREE.ShapeUtils.triangulateShape(v.map(q => new THREE.Vector2(q[3] * 3.8, q[4])), []), ix = T.flat(); geo(ix.flatMap(i => v[i].slice(0, 3)), ix.flatMap(i => v[i].slice(3)), m); if (!o.d) continue;
     const c = K[o.c] ??= nightWall(new THREE.MeshStandardMaterial({ color: o.c, roughness: .9, side: THREE.DoubleSide })), P = []; const mx = v.reduce((s, q) => s + q[0], 0) / v.length + 8.15, mz = v[0][2] - 6.55, l = Math.hypot(mx, mz), dx = mx / l * o.d, dz = mz / l * o.d; v.forEach((a, i) => { const b = v[(i + 1) % v.length]; P.push(a[0], a[1], a[2], b[0], b[1], b[2], b[0] + dx, b[1], b[2] + dz, a[0], a[1], a[2], b[0] + dx, b[1], b[2] + dz, a[0] + dx, a[1], a[2] + dz); });   // 奥行きは撮影位置から遠ざかる向きへ
     geo(P, Array(P.length / 3 * 2).fill(0), c); }
   const ki = plain('#57504a'), usu = plain('#7b6048'), cha = plain('#6b3f26'), koi = plain('#2c2420'), ishi = plain('#87837a'), ishi2 = plain('#746f66'), shiro = plain('#d9d5c8'), kiiro = plain('#d8bd7c'), eM = fudeMat(wallM), KT = kit({ put, U });
@@ -37,12 +37,42 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
   const chochin = (f, s, y, d, r = .17) => { const g = new THREE.SphereGeometry(r, 14, 9).toNonIndexed(); g.scale(1, 1.05, 1); g.rotateY(f.ry); g.translate(...f.p(s, y, d)); put(...KT.kutsu(g, 'chochin', KT.mC)); block(f, s - .05, s + .05, y + r, y + r + .05, d - .05, d + .05, koi); block(f, s - .008, s + .008, y + r, y + r + .3, d - .008, d + .008, koi); };
   const hikari = [];   // 夜、地面に落ちる明かり [frame, s0, s1, 手前の長さ, 強さ]
 
+  /** 光泉寺の山門（v75）。柱4本・3つの間・切妻の屋根。形と色はストリートビュー（2025年4月、投稿者 柳条休月。見ただけ）、柱の間隔と高さはCC0写真 1130-02 から計算。奥行き3.6m・部材の太さ・彫り物の形は推定。奥の境内は作っていない
+   *  g の座標：s=左の端から右へ（真ん中が3）、d=石段の側へ。柱の真ん中の列の線が d=0 */
+  function sanmon(f, y, dan, ishi2) {
+    const g = frame(xy(f, 21.55, -3), xy(f, 21.55, 3)), aka = plain('#8a1c20'), siro = shiro, X = [.765, 1.92, 4.08, 5.235], D = 3.6, b = (s0, s1, y0, y1, d0, d1, m) => block(g, s0, s1, y + y0, y + y1, d0, d1, m);
+    b(-.6, 6.6, -2.6, -.005, -D - .7, -.42, ishi2); b(-.6, 6.6, -.1, .004, -D - .7, -.42, dan);   // 門の下の石の床
+    for (const d of [0, -D / 2, -D]) for (const s of X) { b(s - .12, s + .12, .06, 3.1, d - .12, d + .12, aka); b(s - .19, s + .19, -.02, .07, d - .19, d + .19, ishi2); }
+    // 正面と裏の横の木、まん中の間の上の彫り物の代わりの白い筋、軒下の暗い板
+    for (const [d, k] of [[0, 1], [-D, -1]]) { b(.55, 5.45, 2.30, 2.54, d - .08, d + .08, aka); b(.5, 5.5, 3.0, 3.2, d - .1, d + .1, aka); b(.765, 5.235, 2.54, 3.0, d - .06, d - .02, koi); if (k < 0) continue;
+      b(2.04, 3.96, 2.265, 2.30, .05, .09, siro); for (const q of [-1, 1]) for (let i = 0; i < 4; i++) b(3 + q * (.62 + i * .1) - .035, 3 + q * (.62 + i * .1) + .035, 2.36 + (i % 2) * .05, 2.41 + (i % 2) * .05, .08, .092, siro);
+      b(2.18, 3.82, 2.60, 2.95, -.02, .03, koi); b(2.12, 3.88, 2.95, 2.99, -.02, .06, aka); for (const s of [2.12, 3.82]) b(s, s + .06, 2.56, 2.97, -.02, .06, aka); }
+    // 柱の上の白い組み物（正面だけ2段）と、両端へ出る木の鼻
+    for (const s of X) { b(s - .17, s + .17, 2.44, 2.55, .06, .30, siro); b(s - .09, s + .09, 2.26, 2.44, .10, .24, siro); b(s - .10, s + .10, 2.88, 3.0, .08, .34, siro); b(s - .06, s + .06, 2.70, 2.88, .08, .22, aka); }
+    for (const q of [-1, 1]) for (const d of [0, -D]) { b(3 + q * 2.60 - .13, 3 + q * 2.60 + .13, 2.36, 2.48, d - .05, d + .05, siro); b(3 + q * 2.52 - .10, 3 + q * 2.52 + .10, 2.88, 3.0, d - .05, d + .05, siro); }
+    // 両わきの間：下は赤い縦の柵、上は白い枠と網の奥の暗がり（中の像は見えないので作っていない）
+    for (const s0 of [X[0] + .12, X[2] + .12]) { const s1 = s0 + X[1] - X[0] - .24, n = 6; b(s0, s1, .0, .16, -.09, .07, aka); b(s0, s1, .74, .82, -.02, .05, aka); for (let i = 0; i < n; i++) { const c = s0 + (s1 - s0) * (i + .5) / n; b(c - .045, c + .045, .16, .98, .0, .035, aka); b(c - .025, c + .025, .98, 1.04, .0, .035, aka); }
+      b(s0, s1, .16, 2.30, -.16, -.13, koi); for (const s of [s0, s1 - .035]) b(s, s + .035, 1.0, 2.28, -.12, -.07, siro); for (const h of [1.62, 2.25]) b(s0, s1, h, h + .035, -.12, -.07, siro); }
+    // 通り抜けの両わきと、外側の壁
+    for (const s of X) { const w = s === X[1] || s === X[2]; b(s - .04, s + .04, .1, w ? 3.0 : 3.1, -D + .1, -.1, aka); for (const h of [.12, 1.05, 2.36]) b(s - .075, s + .075, h, h + .14, -D + .1, -.1, aka); }
+    b(X[1], X[2], 2.86, 2.92, -D + .06, -.08, koi); for (let i = 0; i < 6; i++) b(X[1], X[2], 2.76, 2.86, -.45 - i * .54 - .04, -.45 - i * .54 + .04, aka); for (let i = 1; i < 5; i++) b(X[1] + i * .432 - .03, X[1] + i * .432 + .03, 2.79, 2.86, -D + .1, -.1, aka);   // 格子の天井
+    // 屋根：棟が正面と平行な切妻。瓦は今ある材質
+    const R = frame(xy(g, X[3], 0), xy(g, X[3], -D)), W = X[3] - X[0], ye = y + 3.62, yr = y + 4.74, ov = 1.02, k = (yr - ye) / (D / 2); roof(R, 0, D, ye, yr, W + .66, { ov, fo: .66, th: .2, edge: aka });
+    for (const d of [.02, -W - .02]) { bai(R, [[-.1, ye - .5], [D + .1, ye - .5], [D + .1, ye], [D / 2, yr], [-.1, ye]], d, aka); block(R, D / 2 - .07, D / 2 + .07, ye - .2, yr, d - .05, d + .05, aka); block(R, 0, D, ye - .06, ye + .08, d - .06, d + .06, aka); }
+    { const o = new THREE.Object3D(), bo = (p, q, w, h, m) => { const A = new THREE.Vector3(...p), B = new THREE.Vector3(...q); o.position.copy(A).lerp(B, .5); o.lookAt(B); o.updateMatrix(); put(new THREE.BoxGeometry(w, h, A.distanceTo(B)), m, o.matrix); };   // 垂木：先が白い。手前だけ2段
+      const n = 27, yy = (d, o) => ye - k * d - o; for (let i = 0; i < n; i++) { const s = X[0] - .56 + (W + 1.12) * i / (n - 1), T = (d0, d1, o, w, h, m) => bo(g.p(s, yy(d0, o), d0), g.p(s, yy(d1, o), d1), w, h, m); T(-.05, .93, .06, .07, .08, aka); T(.93, .955, .06, .075, .085, siro); T(-.05, .60, .17, .07, .08, aka); T(.60, .625, .17, .075, .085, siro); }
+      for (const q of [-1, 1]) for (const [d0, d1] of [[-D / 2, 1.0], [-D / 2, -D - 1.0]]) { const s = 3 + q * (W / 2 + .67), h = d => yr - k * Math.abs(d + D / 2) + .02; bo(g.p(s, h(d0), d0), g.p(s, h(d1), d1), .045, .2, aka); bo(g.p(s, h(d0) + .115, d0), g.p(s, h(d1) + .115, d1), .055, .04, siro); } }   // 破風板と、その上の白い縁
+    // 両わきの黄土色の低い塀と、黒い手すり
+    for (const [a, c] of [[-1.2, .5], [5.5, 6.95]]) { b(a, c, -.1, .42, -.34, -.2, C.yellow); b(a, c, .42, .48, -.37, -.17, koi); for (const h of [.72, .98]) b(a, c, h, h + .05, -.30, -.25, koi); for (const s of [a, (a + c) / 2, c - .05]) b(s, s + .05, .45, 1.03, -.30, -.25, koi); }
+  }
+
   { // ---- 山門へ上がる石段 ---- 石の段、両脇の石垣と笠石、手すり。上下の端はCC0写真 1130-02 から計算、段の数・石垣の高さは推定
     const f = frame([3.9, -89.9], [9.1, -109.6]), L = f.L, y0 = gy(f, 0) - .02, y1 = 17.86, n = 54, dy = (y1 - y0) / n, t = L / n, Y = s => y0 + dy * (Math.floor(s / t) + 1), dan = plain('#8b877e'), W = 1.72; for (const q of [dan]) { q.emissive.set('#1d150c'); q.emissiveIntensity = 0; q.userData.town = 1; wallM.push(q); }   // 夜は足元が見えるだけの明かり（灯の位置は推定なので、灯そのものは置かない）
     for (let i = 0; i < n; i++) { const s = i * t, y = y0 + dy * (i + 1); block(f, s, s + t + .05, y - dy - .12, y, -W, W, i % 2 ? dan : ishi2); for (const g of [-1, 1]) block(f, s, s + t, y - .16, y + .14, g < 0 ? -W - .42 : W, g < 0 ? -W : W + .42, dan); }
     for (const g of [-1, 1]) for (let i = 0; i < 16; i++) { const a = i * L / 16, b = a + L / 16, d = g * (W + .36), lo = Math.min(gy(f, a, d), gy(f, b, d)) - .4, hi = Y(a), se = g < 0 ? [-W - .32, -W] : [W, W + .32]; block(f, a, b, lo, hi - .02, ...se, ishi2); for (let y = lo, r = 0; y < hi; y += .56, r++) { const q = (Math.sin(i * 12.9 + r * 78.2 + g) * 43758.5 % 1 + 1) % 1, u = Math.max(0, a - (r % 2) * L / 32); block(f, u + .012, u + L / 16 - .012, y, Math.min(hi + .1, y + .54), g < 0 ? -W - .34 - q * .07 : W, g < 0 ? -W : W + .34 + q * .07, q < .4 ? ishi : q < .75 ? ishi2 : ki); } }
     const gin = plain('#b3b4b0', .5); for (const d of [-W - .2, W + .2]) { for (const h of [.55, 1.0]) maru(f.p(.2, y0 + h + dy, d), f.p(L, y1 + h, d), .03, gin); for (let i = 0; i <= 14; i++) { const s = .2 + (L - .25) * i / 14, y = Math.min(y1, Y(s)); block(f, s - .03, s + .03, y, y + 1.0, d - .03, d + .03, gin); } }
-    block(f, L, L + 1.6, 15.4, y1, -4.2, 4.0, ishi2); block(f, L, L + 1.6, y1 - .14, y1 + .01, -4.3, 4.1, dan); }
+    block(f, L, L + 1.6, 15.4, y1, -4.2, 4.0, ishi2); block(f, L, L + 1.6, y1 - .14, y1 + .01, -4.3, 4.1, dan);
+    if (V75) sanmon(f, y1 + .01, dan, ishi2); }
 
   { // ---- 白旗源泉 ---- 丸太と角材の、壁のない切妻の小屋。中に石で囲った源泉
     const f = GOZA ? frame([5.53, -83.88], [11.31, -80.06]) : frame([6.5, -83.0], [12.7, -78.9]), L = f.L, D = 3.95, G = Math.min(gy(f, 0), gy(f, L), gy(f, 0, -D), gy(f, L, -D)), g = Math.max(gy(f, 0), gy(f, L)), ey = 11.05, ry = 12.75, B = 10.98;
