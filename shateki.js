@@ -1,7 +1,7 @@
 // 射的の店の並び（1階 繕、2階 そばきち・SORAN・まんだら堂・ともえやの階段口）。Blender で作った形（tools/make_shateki.py → assets/shateki/）を、御座之湯と同じ読み方で描く。?shateki=old で前の形（town.js・komono.js・omise.js の teki）に戻る
 import * as THREE from 'three';
 import { yomu } from './goza.js';
-import { SHA } from './sanpo.js';
+import { SHA, TOMO } from './sanpo.js';
 const V75 = SHA.NKO;   // 店の中へ入れる形（v75）：左の引き戸を開け、撃つ台を奥へずらす。?v75=old で前の姿
 export { SHATEKI } from './sanpo.js';
 // まんだら堂の店の中（v72）。写真（射的の店_実物メモ.md の8）に合わせ、入って右の壁に沿う長い的の棚、左に撃つ台。?v72=old で、正面の奥に棚がある前の姿
@@ -97,14 +97,27 @@ function mandara(scene) {
     haru([.35, 1.83, .012], [2.54, 0, 0], [0, H - 1.83, 0], [0, 0, 1], KABE, cr, 3, 1, t => .62 + .25 * t); box('ki', .35, 2.89, 1.83, 1.90, .012, .05, cha, 'yYZ'); box('ki', 0, W, H - .06, H, .012, .04, cha, 'Zy');
     for (const s of [.35, 2.82]) box('ki', s, s + .07, 0, 1.83, .012, .03, cha, 'aAZ'); }
 
+  let SOTO = null;   // ここから後の点は店の外。焼いた光は、いちばん近い外の壁の点の物を使う
+  if (TOMO) {   // ともえやの右端の石段（v80）：左に自然石の積み、右に赤れんがの壁。形はストリートビュー 2026年10月、段の数と奥行きは推定
+    SOTO = { mono: N.mono, ki: N.ki }; const { s0, s1, d1, n, y0 } = TOMO, A = s => s - IA, G = y0 - F, K = [.235, .23, .235], q = d1 / n;
+    for (let i = 0; i < n; i++) { const y = G + (0 - G) * (i + 1) / n, z = -d1 + i * q + D0, k = rnd(.88, 1.08); box('mono', A(s0), A(s1), y - .30, y, z, D0 + .02, mul(K, k), 'zY', .62, .8); box('mono', A(s0), A(s1), y - .05, y + .002, z - .025, z + .03, mul(K, k * 1.12), 'zY', .9, 1); }   // 段の縁は少し明るい
+    for (const a of [s0 - .02, s1 + .02]) quad('mono', [A(a), G - .3, D0 - d1], [0, 0, d1], [0, .3 - G, 0], [a < s1 ? -1 : 1, 0, 0], null, mul(K, .7), .6, 1);
+    const IS = [[.20, .165, .145], [.26, .235, .225], [.155, .145, .15], [.28, .22, .185]]; for (let y = G - .25, j = 0; y < .02; j++) { const h = Math.min(rnd(.16, .27), .08 - y); for (let d = -.05; d < .62 - Math.max(0, y + .45) * .5;) { const l = rnd(.2, .34), o = rnd(0, .06); box('mono', A(s0 - .50 - o), A(s0 - .015), y + .012, y + h, D0 - d - l, D0 - d - .015, pick(IS), 'aAzYZ', .6, 1); d += l; } y += h; }
+    { const U = s1 + .12, L = .95, wh = [.62, .61, .60]; box('mono', A(U), A(U + L), G - .1, G + .62, D0 - .72, D0 - .16, wh, 'aAzZ', .6, 1); quad('mono', [A(U), G + .57, D0 - .72], [L, 0, 0], [0, 0, .56], [0, 1, 0], null, [.09, .07, .05]);   // 右の白い植木鉢と、低い針葉樹（左右の位置は±0.5m）
+      const c = [A(U + L / 2), 0, D0 - .44]; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const t = i * .698 + j * .5, r = .50 * (1 - j / 9.5), y = G + .62 + j * .125, x = Math.cos(t), z = Math.sin(t), g = rnd(.7, 1.3), n = [x * .6, .7, z * .6], T = [c[0], y + .16, c[2]], B = [c[0] + x * r - z * .09, y - .05, c[2] + z * r + x * .09], E = [c[0] + x * r + z * .09, y - .05, c[2] + z * r - x * .09], v = [T, B, E].map(p => vert('mono', p, n, SIRO, mul([.055, .085, .035], g))); tri('mono', ...v, n); tri('mono', ...[T, B, E].map(p => vert('mono', p, [-n[0], n[1], -n[2]], SIRO, mul([.04, .06, .028], g))), [-n[0], -.7, -n[2]]); } }
+    const P = (s, w, y1) => box('ki', A(s - w), A(s + w), -.02, y1, D0 + .06 - w, D0 + .06 + w, [1.0, 1.05, 1.1], 'aAzZY'); P(s0 - .10, .07, 1.21); }
+
   // 前の棚・台・壁を外し、上で作った形をつなぐ。描く回数も材質も増えない
-  for (const m in g) { const o = scene.getObjectByName('shateki_' + m); if (!o) continue; const G = o.geometry, p = G.attributes.position.array; if (V75) hiku(m, p); const n0 = p.length / 3, B = g[m], ix = G.index.array, keep = [];
+  for (const m in g) { const o = scene.getObjectByName('shateki_' + m); if (!o) continue; const G = o.geometry, p = G.attributes.position.array; if (V75) hiku(m, p); if (TOMO) saku(m, p); const n0 = p.length / 3, B = g[m], ix = G.index.array, keep = [];
     const s = new Float32Array(n0); for (let i = 0; i < n0; i++) { const x = p[i * 3] + 14.47, z = p[i * 3 + 2] + 53.12, a = -.93564 * x - .35296 * z, d = .35296 * x - .93564 * z, y = p[i * 3 + 1]; s[i] = a > 18.81 && a < 22.09 && y > 11.2 && y < 13.8 && d < -2.15 && d > -6.95 ? d : 9; }
     for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [s[ix[i]], s[ix[i + 1]], s[ix[i + 2]]]; if (!(Math.max(a, b, c) < 0 && Math.min(a, b, c) < -2.6)) keep.push(ix[i], ix[i + 1], ix[i + 2]); }
     const nn = N[m], cat = (k, f) => { const A = G.attributes[k], T = A.array.constructor, a = new T(A.array.length + nn * A.itemSize); a.set(A.array); f(a, A.array.length); G.setAttribute(k, new THREE.BufferAttribute(a, A.itemSize, A.normalized)); };
-    cat('position', (a, i) => a.set(B.p, i)); cat('normal', (a, i) => { for (let j = 0; j < nn; j++) { const l = 127 / (Math.hypot(B.n[j * 3], B.n[j * 3 + 1], B.n[j * 3 + 2]) || 1); for (let q = 0; q < 3; q++) a[i + j * 3 + q] = Math.round(B.n[j * 3 + q] * l); } }); cat('uv', (a, i) => a.set(B.t, i)); cat('color', (a, i) => a.set(B.c, i)); cat('aL', (a, i) => { for (let j = 0; j < nn; j++) { a[i + j * 2] = HIKARI[0] * 65535; a[i + j * 2 + 1] = HIKARI[1] * 65535; } }); cat('aG', () => {});
+    cat('position', (a, i) => a.set(B.p, i)); cat('normal', (a, i) => { for (let j = 0; j < nn; j++) { const l = 127 / (Math.hypot(B.n[j * 3], B.n[j * 3 + 1], B.n[j * 3 + 2]) || 1); for (let q = 0; q < 3; q++) a[i + j * 3 + q] = Math.round(B.n[j * 3 + q] * l); } }); cat('uv', (a, i) => a.set(B.t, i)); cat('color', (a, i) => a.set(B.c, i)); cat('aL', (a, i) => { let q = 0, best = 1e9; if (SOTO) for (let j = 0; j < n0; j++) { const x = p[j * 3] + 14.47, z = p[j * 3 + 2] + 53.12, e = Math.abs(-.93564 * x - .35296 * z - 21) + 6 * Math.abs(.35296 * x - .93564 * z - .02) + 2 * Math.abs(p[j * 3 + 1] - 10); if (e < best) best = e, q = j; } for (let j = 0; j < nn; j++) if (SOTO && j >= SOTO[m]) { a[i + j * 2] = a[q * 2]; a[i + j * 2 + 1] = a[q * 2 + 1]; } else { a[i + j * 2] = HIKARI[0] * 65535; a[i + j * 2 + 1] = HIKARI[1] * 65535; } }); cat('aG', () => {});
     for (const q of B.i) keep.push(q + n0); G.setIndex(new THREE.BufferAttribute(new (n0 + nn > 65535 ? Uint32Array : Uint16Array)(keep), 1)); G.boundingSphere = G.boundingBox = null; console.log('v72', m, '点', n0, '→', n0 + nn, '面', ix.length / 3, '→', keep.length / 3); }
 }
+
+/** 通路の柵のうち、石段の口にかかる所を、口の左の柱まで縮める（v80） */
+function saku(m, p) { if (m !== 'ki') return; const e = TOMO.s0 - .10; let n = 0; for (let i = 0; i < p.length; i += 3) { const x = p[i] + 14.47, z = p[i + 2] + 53.12, s = -.93564 * x - .35296 * z, d = .35296 * x - .93564 * z, y = p[i + 1] - F; if (s > e && s < 25 && d > -.2 && d < .06 && y > -.05 && y < 1.3) { p[i] += .93564 * (s - e); p[i + 2] += .35296 * (s - e); n++; } } console.log('v80 柵', n); }
 
 /** 左の引き戸（下の板・右の縁・貼り紙）を、真ん中の戸の後ろへ93cm引く。焼いた光は元の場所の物のまま */
 function hiku(m, p) { let n = 0; for (let i = 0; i < p.length; i += 3) { const x = p[i] + 14.47, z = p[i + 2] + 53.12, s = -.93564 * x - .35296 * z - 19.18, d = .35296 * x - .93564 * z + 2.07, y = p[i + 1] - F, e = .004;
