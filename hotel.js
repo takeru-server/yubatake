@@ -1,8 +1,8 @@
 // ホテル2棟（一井・大東舘）で共通に使う部品：壁・ガラス・窓枠・庇・管
 import * as THREE from 'three';
-import { V88 } from './yomi.js';
+import { V88, V103, ODORI } from './yomi.js';
 // v88：夜、街灯の近くの壁・歩道・石段に届く光。[x, y, z, 強さ]。西の河原通りの2本と、光泉寺の石段の6本（KOUTOU は minami.js が石段に沿って立てる。本数は投稿 2025年4月の画像、間隔と高さは推定）
-export const KOUTOU = [1.4, 8.6, 15.8].flatMap(s => [-1.93, 1.93].map(d => [3.9 + .2552 * s + .9669 * d, 9.74 + .3985 * s + 2.65, -89.9 - .9669 * s + .2552 * d, s, d]));
+export const KOUTOU = V103 ? [1.2, 7.1, 13].flatMap(s => [-1.93, 1.93].map(d => { const a = s + ODORI.s0; return [3.9 + .2552 * a + .9669 * d, 10.06 + .4754 * s + 2.65, -89.9 - .9669 * a + .2552 * d, s, d]; })) : [1.4, 8.6, 15.8].flatMap(s => [-1.93, 1.93].map(d => [3.9 + .2552 * s + .9669 * d, 9.74 + .3985 * s + 2.65, -89.9 - .9669 * s + .2552 * d, s, d]));
 const HI88 = V88 ? `if(uNt>.5&&(q.x>31.||q.z<-85.)){ float k=0.; vec3 a; ${[[41.9, 10.6, -5.05, 1], [57.7, 10.9, -5.8, 1], ...KOUTOU.map(([x, y, z]) => [x, y, z, .55])].map(([x, y, z, s]) => `a=vec3(${[x, y, z].map(v => v.toFixed(2))})-q; k+=${s.toFixed(2)}*pow(9./(9.+dot(a,a)),1.5)*(.3+.7*max(dot(normal,normalize((viewMatrix*vec4(a,0.)).xyz)),0.));`).join(' ')} totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,.60,.27)*1.5*k; }` : '';
 // 時間に合わせて、貼った絵の明るさを日なた・日陰で変える（k=日の当たる向きか。倍率は main.js の setMode）
 export const TOKI = 'uniform vec3 uSd,uHi,uKg; uniform float uAsa; vec3 toki(vec3 c,vec3 n){ return c*mix(uKg,uHi,smoothstep(-.05,.25,dot(n,(viewMatrix*vec4(uSd,0.)).xyz))); }\n', TOKI_U = U => ({ uSd: U.uSd, uHi: U.uHi, uKg: U.uKg, uAsa: U.asa });

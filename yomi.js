@@ -1,6 +1,10 @@
 // 読み込みの順番と、小さく詰めた形のデータの読み方。main.js がいちばん先に読む
 import * as THREE from 'three';
 export const V88 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v88') !== 'old';   // v88：西の河原通りと光泉寺の街灯の明かり、光泉寺の手前の5段、一井の横の酒瓶、祠、車寄せの天井。?v88=old で前の姿
+export const V103 = V88 && (typeof location === 'undefined' || new URLSearchParams(location.search).get('v103') !== 'old');   // v103：光泉寺の石段の下端を約6.3m、山門を約2.6m奥へ動かし、手前を石畳の踊り場にする。sanpo.js の KOSEN と組。?v103=old で前の姿
+/** v103：光泉寺の踊り場。s0=長い石段の下端、y=高さ、l・r=左右の縁（s は前の石段の下端から奥へ、d は真ん中から右へ）。奥行きと高さは標高データ、縁の形は投稿 2025年4月の画像（見ただけ）からの推定 */
+const k103 = (s, a, b) => Math.min(1, Math.max(0, (s - a) / (b - a)));
+export const ODORI = { s0: 6.3, s1: 23, y: s => 9.775 + .285 * k103(s, -1.8, 3), l: s => -3 + 1.08 * k103(s, 1.6, 4.1), r: s => 2.5 - .58 * k103(s, 2.6, 5.1) };
 /** 形のデータと一覧：index.html が先にまとめて取り始めている（window.SAKI）。無ければその場で取る */
 export const saki = u => { const p = globalThis.SAKI?.[u]; if (!p) return fetch(u); if (u.endsWith('.bin')) delete globalThis.SAKI[u]; return p.then(r => u.endsWith('.bin') ? r : r.clone(), () => fetch(u)); };   // 一覧（json）は2か所で読む物があるので写しを渡す
 /** tools/make_tsume.py が詰めた物を、元の並びに戻す。tz＝[始まり, 個数, 1個のバイト数, 差を取った間隔] */
