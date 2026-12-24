@@ -5,6 +5,7 @@ const mae = k => typeof location !== 'undefined' && new URLSearchParams(location
 export const OCHI = !mae('ochi'), WAKU = !mae('waku'), V59 = !mae('v59'), V62 = !mae('v62'), V85 = !mae('v85'), V95 = !mae('v95');   // V95：落ちる湯を、暗い岩が透ける薄い膜と細かい粒に。?v95=old で前の姿。 V85：昼の泡の白さと、波に映る空の青を抑える（写真 1130-10・12）。V62：湧き出しをゆっくり大きく膨らむ動きにする（?v62=old で前の小刻みな動き）
 
 export const V97 = !mae('v97') && V95 && !mae('v96');   // V97：樋の先の滝を、写真 1129-13 のこの滝そのものから作った泡の模様（assets/v97/awa.webp。tools/v97/make_awa.py）で描く。?v97=old で前の姿
+export const V99 = !mae('v99') && V97;   // V99：着水の泡・池の波・左の細い滝を写真 1129-15・1129-13 に寄せる（taki.js・waki.js・main.js の池の水面・shibuki.js）。?v99=old で前の姿
 const BURE = 1 / 230;  // 流れの向きのぶれ（秒）。模様は実際の速さ（毎秒5〜6m）で流す。1コマに約9cm動くので、ぶれが無いとちらついて見える
 export const D = './assets/ochi/'; const f1 = v => v.toFixed(5); const futatabi = f => f().catch(() => new Promise(r => setTimeout(r, 1500)).then(f));   // 読み込みに失敗したら、1.5秒後にもう一度だけ試す
 export const json = async (n, d = D) => { const r = await futatabi(() => fetch(d + n)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };

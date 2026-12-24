@@ -1,20 +1,24 @@
 // メインの右側の滝（右のすだれ・中央の細い滝・左の段々）。メインと同じ流体計算の絵（ochi_a・ochi_b）を2つの大きさで重ね、落ちるほど「膜→筋→塊→粒」へ崩す。色は ochiru.js の IRO を共用。?waki=old で前の描き方
 // 形は写真 1129-15（中央の細い滝・右の幅広の滝）と 1129-13・1130-05 が手本。崩れる速さ・粒の数・しぶきの高さは、見た目に合わせた推定
 // 描く回数：4つの面は入れ替えなので増えない。粒としぶき・水煙で＋1回
-import * as THREE from 'three'; import { IRO, D, V59, json } from './ochiru.js'; const V95 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v95') === 'usui'; /* 右側の3本を薄い膜と粒にする案（suda95）。つららの形は消えたが、離れると滝が見えなくなり勢いも弱いので不採用。?v95=usui のときだけ出す */ import { V63, V79, JARI, waru, waruMen } from './iwa.js';
+import * as THREE from 'three'; import { IRO, D, V59, V99, json } from './ochiru.js'; const V95 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v95') === 'usui'; /* 右側の3本を薄い膜と粒にする案（suda95）。つららの形は消えたが、離れると滝が見えなくなり勢いも弱いので不採用。?v95=usui のときだけ出す */ import { V63, V79, JARI, waru, waruMen } from './iwa.js';
 export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old'), V56 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v56') === 'old'), V70 = WAKI && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v70') === 'old');
 // ---- v70：着水。池の水面の式（main.js）の中で使う。ck＝落ちる所の線分(x0,z0,x1,z1)、ca＝滝ごとの湯の量(右のすだれ・中央・左の段々)と入れ替えの値。buildWaki が滝の形から入れる。?v70=old で前の泡
 // 写真 1129-10・1129-12・1130-05：白い泡は当たる所のすぐ近くだけ、そのまわりは乳青緑の濁り、外へは細かい波が切れ切れの弧で数m広がる。当たる所そのものは湯気で見えないので、泡の濃さは推定
 export const chaku = { ck: { value: [0, 1, 2].map(() => new THREE.Vector4(0, -99, 0, -99)) }, ca: { value: new THREE.Vector4() } };
 export const CHAKU = `uniform float asa; uniform vec4 ck[3]; uniform vec4 ca; ${IRO}
   vec4 aw70(vec2 q,float l){ vec4 a=textureLod(tW,q*.95,max(l,4.2)), b=textureLod(tW,mat2(.8,.6,-.6,.8)*q*2.5+a.rg*.14,max(l+1.32,4.4)), c=textureLod(tW,q.yx*5.6+b.gr*.12,l+2.49); return vec4(a.g*.42+b.b*.38+c.r*.20,abs(b.r*.55+c.g*.25+a.b*.20-.5),(b.g-.5)*.95+(c.b-.5)*.45,a.r); }
-  // g：波の傾き  A：x=泡の濃さ y=濁り  ve：泡の流れる速さ(m/秒)
+${V99 ? `  // v99：池の波。写真 1129-15 のように、短く切れた峰が滝から離れる向きへ進む。c＝滝への近さ（近いほど細かく荒れ、離れるほどなめらか）
+  vec2 nami99(vec2 p,float l,float c,vec4 n){ vec2 u=vec2(.24,.97), v=vec2(-.34,.94), w=vec2(.62,.78), q=p+(n.rg-.5)*.5; float b=mix(5.4,3.6,c);
+    float A=textureLod(tW,vec2(dot(q,u)*.62-time*.21,dot(q,vec2(u.y,-u.x))*.42),max(l-.7,b)).b-.5, B=textureLod(tW,vec2(dot(q,v)*.83-time*.25+.3,dot(q,vec2(v.y,-v.x))*.55),max(l-.3,b)).b-.5, C=textureLod(tW,vec2(dot(q,w)*1.5-time*.52,dot(q,vec2(w.y,-w.x))*1.1+.4),max(l+.6,b)).b-.5;
+    float k=mix(.5,1.35,smoothstep(.40,.62,n.r*.6+n.b*.4)); return (u*A*1.5+v*B*1.5+w*C*2.2*c)*k*(.55+1.15*c); }
+` : ''}  // g：波の傾き  A：x=泡の濃さ y=濁り  ve：泡の流れる速さ(m/秒)
   void naka70(vec2 p,float px,out vec2 g,out vec2 A,out vec2 ve){ g=vec2(0.); A=vec2(0.); ve=vec2(.02,.10); if(ca.w<.001) return; float l0=log2(max(px*1024.,1.)); vec4 n=textureLod(tW,p*.21+vec2(.004,-.009)*time,max(l0-2.2,5.5)), m=textureLod(tW,p*.47+vec2(-.011,.017)*time+.3,max(l0-1.1,4.6)); float hosoi=1.-smoothstep(${V79 ? '.022,.065' : '.035,.11'},px);
-    for(int i=0;i<3;i++){ float s=float(i), k=i==0?ca.x:i==1?ca.y:ca.z; vec2 e=ck[i].zw-ck[i].xy, q=p-ck[i].xy; q-=e*clamp(dot(q,e)/max(dot(e,e),1e-4),0.,1.); float d=length(q); if(d>5.5) continue; vec2 o=q/max(d,.06);
-      float r=d+(n.r-.5)*.55+(m.b-.5)*.10, kire=smoothstep(.42,.58,(i==1?m.r:m.g)*.65+n.b*.35), f=r*(${V79 ? '34.+s*4.' : '20.+s*2.6'})-time*(5.6+s*.7)+(n.g-.5)*${V79 ? '7.+(m.g-.5)*5.' : '4.'};   // kire：波の弧を切れ切れにする
-      g+=o*(cos(f)*${V79 ? '1.25' : '1.5'}*hosoi+cos(f*.46+s*2.)*${V79 ? '.60' : '1.1'})*sqrt(k)*kire*exp(-d*.42)*smoothstep(.10,.55,d);
+    ${V99 ? 'float c99=exp(-length(p-hit.xz)*.42);' : ''} for(int i=0;i<3;i++){ float s=float(i), k=i==0?ca.x:i==1?ca.y:ca.z; vec2 e=ck[i].zw-ck[i].xy, q=p-ck[i].xy; q-=e*clamp(dot(q,e)/max(dot(e,e),1e-4),0.,1.); float d=length(q); if(d>5.5) continue; vec2 o=q/max(d,.06);
+${V99 ? '      c99=max(c99,sqrt(k)*exp(-d*.75)*.9);' : `      float r=d+(n.r-.5)*.55+(m.b-.5)*.10, kire=smoothstep(.42,.58,(i==1?m.r:m.g)*.65+n.b*.35), f=r*(${V79 ? '34.+s*4.' : '20.+s*2.6'})-time*(5.6+s*.7)+(n.g-.5)*${V79 ? '7.+(m.g-.5)*5.' : '4.'};   // kire：波の弧を切れ切れにする
+      g+=o*(cos(f)*${V79 ? '1.25' : '1.5'}*hosoi+cos(f*.46+s*2.)*${V79 ? '.60' : '1.1'})*sqrt(k)*kire*exp(-d*.42)*smoothstep(.10,.55,d);`}
       float u=d+(m.r-.5)*.62+(n.b-.5)*.35, R=.36+.50*k; A.x=max(A.x,k*exp(-u*abs(u)/(R*R))); A.y=max(A.y,k*exp(-d*d/(1.1+2.2*k))); ve+=o*k*.62*exp(-d*1.1)*smoothstep(0.,.12,d); }
-    A*=ca.w; g*=ca.w; }
+    ${V99 ? 'g=nami99(p,l0,c99,n);' : ''} A*=ca.w; g*=ca.w; }
   vec3 awa70(vec3 col,vec2 p,float px,vec2 A,vec2 ve,vec2 g){ float kt=dot(g,normalize(cameraPosition.xz-p)); col=mix(col,iro3(vec3(.17,.30,.31),vec3(.42,.60,.60),vec3(.27,.36,.25)),smoothstep(.10,.75,-kt)*.55); col*=1.-.24*smoothstep(.10,.75,kt); if(A.y<.015) return col;   // 波の向こうの面は空を、手前の面は湯の暗さを映す
     float l=log2(max(px*1024.,1.)), T=2.3, ph=time/T+textureLod(tW,p*.33,3.).b*2.3, f1=fract(ph), f2=fract(ph+.5), ha=abs(f1*2.-1.);   // 泡の模様は外と下流へ流し、2つの位相をなだらかに入れ替える。場所ごとに時刻をずらし、全体が一度に明滅しない
     vec4 a=mix(aw70(p-ve*(f1-.5)*T+floor(ph)*vec2(.37,.61),l),aw70(p-ve*(f2-.5)*T+floor(ph+.5)*vec2(.53,.29)+.4,l),ha);
@@ -80,10 +84,11 @@ export const suda96 = POOL => `void main(){ float f=vI.y, g=max(f,0.), e=abs(vI.
     #define MZ(s,q,k) textureGrad(s,q,Tx*(k),Ty*(k)).r
     if(f>-.12){ vec4 w0=textureLod(tW,vec2(vU.x*.5+vI.z,t*.55),4.6); float x=vU.x+(w0.g-.5)*.34*g;   // ぼけた段を読む。細かい段だと横線と動かない縦線が出る
       float ry=(textureLod(tW,vec2(x*.55+vI.z*1.7,.37+vU.y*.30+time*.03),5.5).g-.5)*2.3+(textureLod(tW,vec2(x*1.15+vI.z,.71+vU.y*.70+time*.07),6.3).b-.5)*2.0;   // ry：横の場所ごとの湯の量。岩の角で決まるのでほとんど動かない
-      float xh=x/(1.+.30*g), A=MZ(tP,vec2(xh*1.6+vI.z*3.1,.37*vI.z-t*1.8),vec2(1.6,-1.8)), B=MZ(tQ,vec2(xh*1.8+vI.z*5.3+.2,.4-t*1.8),vec2(1.8,-1.8)), C=MZ(tQ,vec2(.7-xh*3.1+vI.z*2.3,.1-(t+time*.06)*3.1),vec2(3.1,-3.1));   // 上は筋、下は粒。Cは大きさと速さが少し違う
+      ${V99 ? 'float h99=step(1.1,vI.z); x+=h99*(w0.b-.5)*.22;' : ''}   // h99：左の滝の、岩に当たって跳ねる所だけ1
+      float xh=x/(1.+.30*g)${V99 ? '*(1.+.55*h99)' : ''}, A=MZ(tP,vec2(xh*1.6+vI.z*3.1,.37*vI.z-t*1.8),vec2(1.6,-1.8)), B=MZ(tQ,vec2(xh*1.8+vI.z*5.3+.2,.4-t*1.8),vec2(1.8,-1.8)), C=MZ(tQ,vec2(.7-xh*3.1+vI.z*2.3,.1-(t+time*.06)*3.1),vec2(3.1,-3.1));   // 上は筋、下は粒。Cは大きさと速さが少し違う
       float kz=smoothstep(.02,.45,g), d=1.-(1.-A*mix(1.,.55,kz))*(1.-B*mix(.35,1.,kz))*(1.-C*mix(.45,.85,kz));
-      float mitsu=.62+.20*naka+ry*mix(.30,.16,g)+(w0.b-.5)*2.1+(w0.r-.5)*1.1+max(vI.z-1.,0.)*.12-smoothstep(mix(.62,.42,g),1.04,e+ry*.10+(w0.g-.5)*.5)*1.05-.10*kz, th=mix(.62,.08,clamp(mitsu,0.,1.));   // mitsu：粒の多さ。少ない所は濃い粒だけが残る（縁も同じ決まりで、ぎざぎざの粒になる）
-      float mizu=smoothstep(th,th+.36,d), kasumi=smoothstep(.15,.95,mitsu), nure=.42*smoothstep(1.,.70,e)*smoothstep(-.02,.10,f);
+      float mitsu=.62+.20*naka+ry*mix(.30,.16,g)+(w0.b-.5)*2.1+(w0.r-.5)*1.1+max(vI.z-1.,0.)*.12-smoothstep(mix(.62,.42,g),1.04,e+ry*.10+(w0.g-.5)*.5)*1.05-.10*kz${V99 ? '-h99*(.10+smoothstep(.10,1.,e+(w0.g-.5)*1.1)*.62-.22*smoothstep(.12,.0,abs(f-.62)))' : ''}, th=mix(.62,.08,clamp(mitsu,0.,1.));   // mitsu：粒の多さ。少ない所は濃い粒だけが残る（縁も同じ決まりで、ぎざぎざの粒になる）
+      float mizu=smoothstep(th,th+.36,d), kasumi=smoothstep(.15,.95,mitsu), nure=${V99 ? '(1.-h99)*' : ''}.42*smoothstep(1.,.70,e)*smoothstep(-.02,.10,f);
       float al=clamp(mizu*mix(.80,.90,d)+kasumi*.17,0.,.93);
       vec3 col=iroi(.24+.80*d*mizu,.35); col=mix(col,AKARI*2.05,smoothstep(.45,.95,d)*mizu*.75); col=mix(col,col*vec3(1.15,1.14,.95)+up.rgb*.18,smoothstep(.30,.02,g));
       col=mix(col,AWA*1.15,smoothstep(.45,.0,vP.y-${f1(POOL)})*.5); float ao=nure*(1.-al); oc=vec4((col*al+vec3(.012,.016,.017)*ao)/max(al+ao,1e-3),al+ao); oc.a*=smoothstep(-.06,.10,vP.y-${f1(POOL)}+(d-.35)*.12);
@@ -137,7 +142,7 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
     const mid = [...Array(J.ny)].map((_, j) => { let a = 0, b = 1e-6; for (let i = 0; i < J.nx; i++) { const w = bd[j * J.nx + i] ** 3; a += w * i; b += w; } return J.x[0] + (J.x[1] - J.x[0]) * a / b / (J.nx - 1); }), naka_ = j => { let a = 0, n = 0; for (let d = -4; d <= 4; d++) if (mid[j + d] !== undefined) { a += mid[j + d]; n++; } return a / n; };   // 段ごとの、流れの真ん中の位置
     const st = karui ? 2 : 1, xs = [], ys = []; for (let i = 0; i < J.nx; i += st) xs.push(i); for (let j = 0; j < J.ny; j += st) ys.push(j); ys.forEach((j, jj) => xs.forEach((i, ii) => { const x = J.x[0] + (J.x[1] - J.x[0]) * i / (J.nx - 1), y = J.y[0] + (J.y[1] - J.y[0]) * j / (J.ny - 1), k = j * J.nx + i, h = bh[k] / 255 * J.h, us = V70 ? .22 + .78 * sst(1.70, 1.98, y) : 1; P.push(x, y, cliffZ(x, y) + .03 + h); T.push((x - naka_(j)) + (bl[k] / 255 - .5) * .12, bT[k] / 65535 * J.T); I.push(bd[k] / 255 * us, bf[k] / 255, 1 + h);
       if (ii && jj) { const w = xs.length, v = nU + jj * w + ii, q = [v, v - 1, v - w, v - w - 1]; if (q.some(e => I[e * 3] > .04)) ix.push(v - w - 1, v - 1, v - w, v - 1, v, v - w); } })); iwa = { geometry: geo(P, T, I, ix), renderOrder: 4, moto: iwa }; if (V70) hane = haneru((y => naka_(Math.round((y - J.y[0]) / (J.y[1] - J.y[0]) * (J.ny - 1)))), cliffZ, POOL); }
-  if (N56) suda = suda.map((m, k) => { if (k > 1) return m; const g = m.geometry.clone(), p = g.attributes.position, f = g.attributes.info; for (let i = 0; i < p.count; i++) { const x = p.getX(i), F = f.getY(i), w = Math.min(1, Math.max(0, F * 2.2 + 1)), d = .045 * Math.sin(x * 7.1 + 1.6 * Math.sin(x * 3.3)) + .035 * Math.sin(x * 15.7 + 2) + .012; p.setY(i, p.getY(i) + (F < -.05 ? Math.max(d, .03) : d) * w); p.setZ(i, p.getZ(i) + (d * 1.1 + .03 * Math.sin(x * 11.3 + 1)) * w); } return { geometry: g, renderOrder: m.renderOrder, moto: m }; });   // 岩の角の高い所・低い所に合わせ、落ち口の線を不ぞろいにする（湯の面だけ。岩は動かさない）
+  if (N56) suda = suda.map((m, k) => { if (k > 1) return m; const g = m.geometry.clone(), p = g.attributes.position, f = g.attributes.info; for (let i = 0; i < p.count; i++) { const x = p.getX(i), F = f.getY(i), w = Math.min(1, Math.max(0, F * 2.2 + 1)), d = .045 * Math.sin(x * 7.1 + 1.6 * Math.sin(x * 3.3)) + .035 * Math.sin(x * 15.7 + 2) + .012; p.setY(i, p.getY(i) + (F < -.05 ? Math.max(d, .03) : d) * w); p.setZ(i, p.getZ(i) + (d * 1.1 + .03 * Math.sin(x * 11.3 + 1)) * w); } if (V99) nameraka(p, f); return { geometry: g, renderOrder: m.renderOrder, moto: m }; });   // 岩の角の高い所・低い所に合わせ、落ち口の線を不ぞろいにする（湯の面だけ。岩は動かさない）
   const L = [...suda.map((m, k) => [k === 2 && hane ? { geometry: awaseru(m.geometry, hane, geo), renderOrder: 5 } : m, mS]), [iwa, mI]].map(([m, k]) => { const o = new THREE.Mesh(m.geometry, k); o.renderOrder = m.renderOrder; o.frustumCulled = false; o.name = 'waki'; return o; });
   // ---- 粒（面から離れて落ちる）・着水のはね・水煙：面の形から出る所と速さを取り出し、まとめて1回で描く
   let sd = 4711; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, P = [], V = [], K = [], add = (p, v, T, k) => { P.push(...p); V.push(...v, T); K.push(k, r(), r(), r()); }, M = karui ? .3 : 1, kc = new THREE.Vector4(), MH = V70 ? M * 1.7 : M, HN = V70 ? .72 : 1;
@@ -173,12 +178,19 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
 // v70：左の滝（写真 1129-13・1129-10）。上から3分の2の所で張り出した岩に当たり、細くまとまって右下へ飛び出し、次の岩の角で砕け、あとは細い筋と粒で落ちる
 // 高さの割合（張り出し62%・砕ける所80%）と右へ飛ぶ距離（約0.45m）は写真 1129-13 で測った。岩から離れる向きの速さは、横から見た写真が無いので推定
 const sst = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+// v99：右のすだれの面は、崖のでこぼこに沿って前後に折れていて、上から見ると折れ目が動かない暗い縦線に見えた。落ちる所だけ、となり4列の一番手前に合わせてからなだらかにする（岩にはもぐらない）
+function nameraka(p, f, h = 4) { let n = 1; while (f.getX(n) > f.getX(n - 1)) n++; for (let j = 0; j < p.count / n; j++) { const w = Math.min(1, Math.max(0, f.getY(j * n) * 5)); if (!w) continue; const at = i => Math.max(0, Math.min(n - 1, i)), z = [...Array(n)].map((_, i) => p.getZ(j * n + i)), m = z.map((_, i) => { let a = -99; for (let d = -h; d <= h; d++) a = Math.max(a, z[at(i + d)]); return a; });
+  for (let i = 0; i < n; i++) { let a = 0, s = 0; for (let d = -h; d <= h; d++) { const q = h + 1 - Math.abs(d); a += m[at(i + d)] * q; s += q; } p.setZ(j * n + i, z[i] + (a / s - z[i]) * w); } } }
 function haneru(xm, cz, POOL) {
   const yA = 1.88, xA = xm(yA) + .10, zA = cz(xA, yA) + .24, v0 = [1.45, -1.15, .75], tB = .285, at = (p, v, t) => [p[0] + v[0] * t, p[1] + v[1] * t - 4.9 * t * t, p[2] + v[2] * t], A = [xA, yA, zA], B = at(A, v0, tB); B[2] = Math.max(B[2], cz(B[0], B[1]) + .16);
   v0[2] = (B[2] - zA) / tB; const v1 = [-.04, -.25, .30], tC = (v1[1] + Math.sqrt(v1[1] ** 2 + 19.6 * (B[1] - POOL + .04))) / 9.8, C = at(B, v1, tC); C[1] = POOL;
   const P = [], T = [], I = [], ix = [], n = 7, obi = (R, z, x0) => { R.forEach(([p, a, w, t, f], j) => { for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; P.push(p[0] + a[0] * u * w, p[1] + a[1] * u * w, p[2] + a[2] * u * w); T.push(x0 + u * w, t); I.push(u, f, z); if (i && j) { const c = P.length / 3 - 1, b = c - n; ix.push(b - 1, c - 1, b, c - 1, c, b); } } }); };
   const nor = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); }, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], wa = (v, d) => { const a = nor(X([0, 0, 1], v)); return d ? nor(X(v, a)) : a[0] < 0 ? a.map(c => -c) : a; };
-  for (const d of [0, 1]) { const R = [], W = d ? .55 : 1;   // d=1：横から見ても厚みが見えるよう、直角にもう1枚
+  if (V99) { const R = [], Q = [], z0 = 1.58, hiro = u => .17 + .15 * u;   // v99：直角の面をやめて（ねじれたひもに見えた）、岩に沿う幅の広い1枚にする。縁は suda96 の h99 で大きくちぎる。幅は写真 1129-13 の見かけ（滝の高さの約1/5）
+    for (let j = 0; j < 12; j++) { const u = j / 12, y = 2.95 + (yA - 2.95) * u, x = xm(y) + (xA - xm(yA)) * u * u; R.push([[x, y, cz(x, y) + .05 + .19 * sst(.55, 1, u)], [1, 0, 0], (.26 - .07 * u) * sst(-.08, .45, u), .24 * u - .24, .33 + .10 * u]); }
+    for (let j = 0; j <= 10; j++) { const t = tB * j / 10, u = j / 10; R.push([at(A, v0, t), [.93, .36, 0], .19 + .04 * u, t, .43 + .22 * u]); } obi(R, z0, .3);
+    for (let j = 0; j <= 9; j++) { const t = tC * j / 9; Q.push([at(B, v1, t), [1, 0, 0], hiro(j / 9), tB + t, .72 + .25 * j / 9]); } obi(Q, 1.42, 1.7); }
+  else for (const d of [0, 1]) { const R = [], W = d ? .55 : 1;  // d=1：横から見ても厚みが見えるよう、直角にもう1枚
     if (!d) for (let j = 0; j < 12; j++) { const u = j / 12, y = 2.95 + (yA - 2.95) * u, x = xm(y) + (xA - xm(yA)) * u * u; R.push([[x, y, cz(x, y) + .05 + .19 * sst(.55, 1, u)], [1, 0, 0], (.20 - .09 * u) * sst(-.08, .45, u), .24 * u - .24, .33 + .10 * u]); }
     for (let j = 0; j <= 10; j++) { const t = tB * j / 10, v = [v0[0], v0[1] - 9.8 * t, v0[2]], u = j / 10; R.push([at(A, v0, t), wa(v, d), (.11 + .05 * u * u) * W, t, .43 + .22 * u]); } obi(R, 1.58, .3 + d * .7);
     const Q = []; for (let j = 0; j <= 9; j++) { const t = tC * j / 9, v = [v1[0], v1[1] - 9.8 * t, v1[2]]; Q.push([at(B, v1, t), wa(v, d), (.15 + .05 * j / 9) * W, tB + t, .72 + .25 * j / 9]); } obi(Q, 1.42, 1.7 + d * .5); }
