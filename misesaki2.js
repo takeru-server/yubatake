@@ -62,6 +62,7 @@ export function yamaMise(f, o) {
   owari();
 }
 
+const V74 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v74') !== 'old';
 // ==== 右隣（張り出しの下の店と、水色の傘） ====
 export function hexMise(f, w, bays, o) {
   const D = dougu(f, o), { sE, sS, sL, tri, uv, men, yoko, yuka, hako, bou, mawasi, q4, garaS, isu, owari } = D, gy = (s, d) => { const p = f.p(s, 0, d); return o.H(p[0], p[2]); };
@@ -85,6 +86,8 @@ export function hexMise(f, w, bays, o) {
   // ---- 立て看板：写真のポスターが入った黒い枠。1枚の看板と、2枚並びの看板 ----
   const tate = (s, d, L, w, y0, y1, k) => { const g = gy(s, d), u = [.44, .898], v = [-.898, .44], p = (a, y, z) => [s + u[0] * a + v[0] * z, g + y, d + u[1] * a + v[1] * z], n = L.length, W = n * w; for (let i = 0; i < n; i++) { const a = -W / 2 + i * w; q4(sE, L[i], [p(a + .015, y0, .15), p(a + w - .015, y0, .15), p(a + w - .015, y1, .02), p(a + .015, y1, .02)]); } q4(sS, k, [p(W / 2, y0, .135), p(-W / 2, y0, .135), p(-W / 2, y1, .005), p(W / 2, y1, .005)]); for (let i = 0; i <= n; i++) { const a = -W / 2 + i * w; bou(sS, k, p(a, 0, .185), p(a, y1 + .03, .015), .026); if (i % n === 0) bou(sS, k, p(a, 0, -.26), p(a, y1, 0), .022); } for (const [y, z] of [[y0 - .02, .15], [y1 + .02, .015], [.12, .165]]) bou(sS, k, p(-W / 2, y, z), p(W / 2, y, z), .024); };
   tate(3.02, 1.0, ['tate2', 'tate3'], .3, .2, 1.02, ':kuro'); tate(2.72, .58, ['tate1'], .34, .3, 1.04, ':tetu');
+  if (V74) { const W2 = dougu(w, o); for (const [a, r] of [[2.45, [0, .52, 1, 1]], [3.13, [1, .52, 0, 1]]]) { W2.hako(W2.sS, ':kuro', a - .02, a + .64, 6.96, 7.46, .95, .975); W2.men(W2.sE, 'hina', a, a + .62, 6.98, 7.44, .98, r); } W2.hako(W2.sS, ':aka', 2.15, 2.28, 6.50, 6.88, .95, 1.0); for (let i = 0; i < 6; i++) W2.men(W2.sE, ':siro', 2.19, 2.24, 6.55 + i * .05, 6.58 + i * .05, 1.004); W2.owari();
+    { const s = 9.0, d = .66, g = gy(s, d), p = (a, y, z) => [s + a, g + y, d + z], u = .21; for (const [y0, z0, y1, z1] of [[.12, .16, .52, .095], [.52, .095, .92, .03]]) q4(sE, 'hina', [p(-u, y0, z0), p(u, y0, z0), p(u, y1, z1), p(-u, y1, z1)], [0, .52, 1, 1]); q4(sS, 'kiA', [p(u, .1, .14), p(-u, .1, .14), p(-u, .94, .01), p(u, .94, .01)]); for (const a of [-u - .02, u + .02]) { bou(sS, ':daidai', p(a, 0, .18), p(a, 1.0, .015), .045); bou(sS, 'kiA', p(a, 0, -.2), p(a, .95, 0), .03); } for (const [y, z] of [[.97, .02], [.09, .165]]) bou(sS, ':daidai', p(-u - .04, y, z), p(u + .04, y, z), .045); } }   // 写真 1129-03・1130-12。品書きの料理の絵は平の家の絵の使い回し、赤い札の字は確かめられないので筋だけ
   owari();
   // ---- 店の中：戸と窓の奥。奥行きは建物の作りの都合で約0.7mしか取れない。棚・びん・灯は推定（写真では白い筒形の灯2つと、机の上のびんだけが見える） ----
   { const E = dougu(w, o), { sN } = E; for (const [a, b, y0, dr] of bays) { const T = 7.4, F = dr ? 5.66 : 5.66; E.men(sN, 'kiA', a, b, F, T, .03); E.yuka(sN, ':cha', a, b, .02, .78, F); E.q4(sN, ':cha', [[a, T, .78], [b, T, .78], [b, T, .02], [a, T, .02]]); E.yoko(sN, ':cha', a, .02, .78, F, T, 1); E.yoko(sN, ':cha', b, .02, .78, F, T, -1); E.garaS(a, b, y0, T, .8);

@@ -41,7 +41,9 @@ export async function buildIchiikan({ frame, block, put, U, scene, plain }) {
   kaeru('ichiikan', 'mono', kae => { onaji(kae); kae('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv,.6);');   // 遠くの縦みぞのちらつきを減らす
     kae('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gN*diffuseColor.rgb*vec3(.050,.040,.034);'); });   // 夜の壁：ほかの建物と同じ弱い街明かり（一井だけの灯りがあるかは未確認）
   // 店の中は、昼も灯りが点いている（写真 1130-02 で、昼に電球色の点の灯りが見える）。昼の強さは推定
-  const hiru = kae => { kae('totalEmissiveRadiance+=gN*yo*', 'totalEmissiveRadiance+=max(gN,.36)*yo*'); };
+  // v74：カフェ（z=-27.5 より南）だけ昼の灯りを強くする。写真に中は写らないので、強さは「外から机といすが分かる」ことで決めた推定
+  const V74 = Q.get('v74') !== 'old', CAFE = V74 ? '((vec4(-vViewPosition,0.)*viewMatrix).z+cameraPosition.z<-27.5?.85:.36)' : '.36';
+  const hiru = kae => { kae('totalEmissiveRadiance+=gN*yo*', `totalEmissiveRadiance+=max(gN,${CAFE})*yo*`); };
   kaeru('ichiimise', 'mono', kae => { hiru(kae); kae('1.35*vec3(1.,.80,.56)', '1.35*vec3(1.,.95,.84)');   // 店の灯りは白い（夜の写真 1128-16）
-    kae('totalEmissiveRadiance+=gN*vG.x', 'totalEmissiveRadiance+=max(gN,.45)*vG.x'); onaji(kae); }); kaeru('ichiimise', 'ki', hiru);
+    kae('totalEmissiveRadiance+=gN*vG.x', `totalEmissiveRadiance+=max(gN,${CAFE.replace('.36', '.45')})*vG.x`); onaji(kae); }); kaeru('ichiimise', 'ki', hiru);
 }

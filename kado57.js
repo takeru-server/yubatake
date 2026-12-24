@@ -10,7 +10,9 @@ export const V57 = typeof location === 'undefined' || new URLSearchParams(locati
 const F32 = THREE.Float32BufferAttribute, L0 = [.62, 42.3], R0 = [3.5, 41.22];   // 入口の左右の太い柱の真ん中
 const HIDARI = [L0, [-.36, 42.54], [-2.83, 42.71], [-4.53, 42.36], [-6.39, 41.37], [-7.74, 39.29], [-10.97, 33.41], [-11.25, 30.32]], MIGI = [R0, [5.3, 40.25], [6.93, 39.11], [8.41, 37.42], [9.17, 35.23], [9.53, 32.95]];
 const ISHI = [[4.1, 40.2], [4.95, 39.75]];   // 記念の石の柱（低い方、高い方）
-export const v57Kabe = () => !V57 ? [] : [{ p: [L0, HIDARI[1]], w: .2 }, { p: [R0, [3.66, 41.13]], w: .2 }, { p: MIGI.slice(-2), w: .21 }, { p: ISHI, w: .17 }, { p: [[-22.96, -5.12], [-23.14, -4.38]], w: .08 }];
+/** v74：写真 1130-12 とストリートビュー2026年10月の2つの向きから、TIGRE の板は山びこのすぐ右（前の場所は約6m南だった） */
+const TIG = (typeof location === 'undefined' || new URLSearchParams(location.search).get('v74') !== 'old') ? [-23.775, 1.69] : [-23.05, -4.75];
+export const v57Kabe = () => !V57 ? [] : [{ p: [L0, HIDARI[1]], w: .2 }, { p: [R0, [3.66, 41.13]], w: .2 }, { p: MIGI.slice(-2), w: .21 }, { p: ISHI, w: .17 }, { p: [[TIG[0] + .09, TIG[1] - .374], [TIG[0] - .09, TIG[1] + .374]], w: .08 }];
 
 // ---- 入口の3段：t=入口の幅の向き、d=広場の側へ
 const W = Math.hypot(R0[0] - L0[0], R0[1] - L0[1]), u = [(R0[0] - L0[0]) / W, (R0[1] - L0[1]) / W], n = [u[1], -u[0]], C = [(L0[0] + R0[0]) / 2, (L0[1] + R0[1]) / 2], HW = W / 2 - .17;
@@ -102,7 +104,7 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
     maru([-5.78, -45.45], .19, 7, '#8b8780', .010, 20);
     const e2 = [.31, -.951]; shikaku([-7.63, -47.36], e2, .82, 1.04, 8, '#a8a297', .012); for (const s of [-.255, .255]) shikaku([-7.63 + e2[0] * s, -47.36 + e2[1] * s], e2, .74, .47, 6, '#8d7a6c', .017); }
   // TIGRE の板：山びこの右の建物の脇、生け垣の端の手前。道の側を向く
-  { const f = [.2335, -.9723], c = [-23.05, -4.75], y = H(...c) - .04, v = s => [c[0] + f[0] * s, y, c[1] + f[1] * s], w = .385; hako(v(w), v(-w), .07, 2.0, 10, '#141416'); const o = [.9723 * .037, .2335 * .037], q = (s, h) => [c[0] + f[0] * s + o[0], y + h, c[1] + f[1] * s + o[1]], [X, Y, Wd, Hh] = E_TIG, a = X / 1024, b = (X + Wd) / 1024, d = 1 - (Y + Hh) / 256; yon(q(-.31, 1.25), q(.31, 1.25), q(.31, 1.93), q(-.31, 1.93), [a, d], [b, d], [b, 1], [a, 1], 5, '#fff'); }
+  { const f = [.2335, -.9723], c = TIG, y = H(...c) - .04, v = s => [c[0] + f[0] * s, y, c[1] + f[1] * s], w = .385; hako(v(w), v(-w), .07, 2.0, 10, '#141416'); const o = [.9723 * .037, .2335 * .037], q = (s, h) => [c[0] + f[0] * s + o[0], y + h, c[1] + f[1] * s + o[1]], [X, Y, Wd, Hh] = E_TIG, a = X / 1024, b = (X + Wd) / 1024, d = 1 - (Y + Hh) / 256; yon(q(-.31, 1.25), q(.31, 1.25), q(.31, 1.93), q(-.31, 1.93), [a, d], [b, d], [b, 1], [a, 1], 5, '#fff'); }
 
   const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', CL, 3], ['shu', K, 1]]) g.setAttribute(k, new F32(a, s));
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .86, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), tM = moji(); m.onBeforeCompile = s => { s.uniforms.t57 = U.tW; s.uniforms.m57 = { value: tM }; s.vertexShader = 'attribute float shu; varying float vS; varying vec2 vT; varying float vYy;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS=shu; vT=uv; vYy=normal.y;');
