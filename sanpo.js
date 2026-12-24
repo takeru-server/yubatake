@@ -78,6 +78,16 @@ const GENKAN2 = { ishi: [[-54.58, -78.25, 13.63], [-55.26, -77.64, 13.73], [-55.
     [[[-49.46, -76.5], [-48.34, -76.55], [-46.5, -74.5]], .06], [[[-51.16, -78.0], [-51.97, -77.95]], .06], [[[-52.29, -66.63], [-51.18, -65.96]], .06],   // 旅館と平屋・通路の間のすき間、坂の北の建物の間のすき間（見えない止め）
     [[[-57.39, -68.59], [-62, -70.4]], .06], [[[-58.2, -94.5], [-58.2, -82]], .06], [[[-58.2, -66.6], [-58.2, 62]], .06]] };   // 坂の奥の横道（見えない止め）と、前からの西の端
 const YUKA2 = NAKA_ ? [...YUKA, ...GENKAN2.ishi.slice(1).map((b, i) => ({ a: GENKAN2.ishi[i], b, w: .95 }))] : YUKA;
+// 平の家の前の道と、大東舘の平屋の前の坂：見えている路面（hira.js・daitokan.js が描く面）と同じ高さの床。?v76=old なら前のまま（地面の高さで、最大0.7m低い）
+// 表は tools/v76/men.mjs が画面の形から取り出す。行=正面に沿った位置、列=手前への距離
+const HIRAMEN = (() => { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('v76') === 'old') return [];
+  const S = [-7, -5, -3, -1.2, 1, 3.2, 5.4, 7.4, 8.6, 10.5], D = [.2, 2.1, 3.6, 5.6, 8, 10.5], Y = [[4.611, 4.599, 4.58, 4.633, 4.698, 4.662], [4.737, 4.737, 4.725, 4.697, 4.744, 4.721], [4.946, 4.935, 4.908, 4.829, 4.707, 4.638], [5.02, 5.02, 4.993, 4.89, 4.713, 4.48], [5.02, 5.02, 4.999, 4.908, 4.709, 4.471], [5.02, 5.02, 5.004, 4.942, 4.776, 4.577], [5.02, 5.02, 5.012, 4.965, 4.874, 4.737], [5.02, 5.02, 5.018, 4.99, 4.947, 4.843], [5.02, 5.038, 5.03, 5.005, 4.956, 4.93], [5.069, 5.112, 5.108, 5.075, 5.045, 5.023]];
+  const at = (i, j) => [-27.93 + .21232 * S[i] + .9772 * D[j], Y[i][j], 25.65 - .9772 * S[i] + .21232 * D[j]], T = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) T.push([at(i, j), at(i, j + 1), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i + 1, j)]); const y0 = [4.615, 4.738, 4.951, 5.04], ura = i => [-27.93 + .21232 * S[i] - .9772 * 3.6, y0[i], 25.65 - .9772 * S[i] - .21232 * 3.6]; for (let i = 0; i < 3; i++) T.push([ura(i), at(i, 0), at(i + 1, 0)], [ura(i), at(i + 1, 0), ura(i + 1)]);   // 平の家の左の横
+  const h = 4.92, E = [[-15.05, h, 33.8], [-15.35, h, 32.4], [-16.3, h, 31.2], [-21, h, 30.5], [-21.4, h, 33.5]], O = [[-14.6, 3.3, 33.6], [-14.2, 3.6, 31], [-15.6, 4.23, 27.4], [-21.5, 4.68, 26.4], [-25.5, 4.63, 31.5]];
+  for (let i = 0; i < 4; i++) T.push([E[i], O[i], O[i + 1]], [E[i], O[i + 1], E[i + 1]]); for (let i = 1; i < 4; i++) T.push([E[0], E[i], E[i + 1]]);   // 坂と、坂の上の平らな所
+  return T.map(([a, b, c]) => { const q = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]); return { a, b, c, q }; }); })();
+/** その場所の路面の高さ。面の外なら -99 */
+const hiraY = (x, z) => { let y = -99; if (x > -34 && x < -14 && z > 13 && z < 36) for (const { a, b, c, q } of HIRAMEN) { const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / q, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / q; if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])); } return y; };
 /** 通れない線を集めて、歩く・滑る計算をする。S=scene.json、saku=湯畑の石の柵の線（main.js の SAKU）、kabe=[{p:[[x,z],...],w:厚みの半分}] で追加できる */
 export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA2, hani = HANI } = {}) {
   const W = S.way, seg = [], poly = [], cell = new Map(), C = 2, r = HABA;
@@ -113,6 +123,7 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA2, hani = HAN
   for (const { c: [x, z], a, L, W = 1, B = 0 } of ICHIBA.dai) { const u = Math.sin(a), v = Math.cos(a), P = []; for (let t = -1; t <= 1.01; t += .5) { const q = t * (L - .5 * W), m = B * (Math.cos(q / L * 2.2) - .4); P.push([x + u * q + v * m, z + v * q - u * m]); } line(P, .6 * W); }   // 波形の木の台
   line([[-6.5, 59.2], [-3.4, 55.7]], .35); line([[29.6, 45.0], [44, 48.5]], .15);   // 養神堂薬局のタイルの段、玉屋商店の自動販売機と段
   for (const [a, b] of [[[10.7, -58.3], [11.1, -54.65]], [[11.02, -53.45], [11.5, -49.35]]]) { const u = b[0] - a[0], v = b[1] - a[1], l = Math.hypot(u, v), p = (s, d) => [a[0] + u / l * s - v / l * d, a[1] + v / l * s + u / l * d]; line([p(.6, 0), p(.6, .72), p(l - .6, .72), p(l - .6, 0)], .05); }   // 白旗の湯の玄関の段と手すり
+  if (HIRAMEN.length) line([[-17.6, 33.3], [-14.8, 33.5], [-14.68, 32.6], [-14.55, 31.6]], .06), line([[-14.8, 33.5], [-14.8, 34.4], [-14.1, 36.7]], .06);   // 坂の東と北の端は約1.3mの崖なので、落ちないように止める（見えない止め。実物に柵があるかは未確認）
   if (DAITO) { line([[-43.42, 43.17], [-40.12, 43.09], [-38.44, 42.64], [-38.68, 33.35]], .06); line([[-38.21, 55.51], [-41.16, 51.42], [-42.51, 51.45], [-42.58, 48.45], [-43.28, 48.47], [-43.42, 43.17]], .12); line([[-31.88, 50.0], [-30.9, 48.02]], .16); line([[-34.07, 48.91], [-33.1, 46.94]], .16); line([[-31.86, 49.67], [-33.83, 48.69]], .05); }   // 大東舘の玄関まわり
   for (const k of kabe) line(k.p, k.w ?? .1, k.close);
   const [x0, x1, z0, z1] = hani; line([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, true);
@@ -132,7 +143,7 @@ export function makeWorld(S, { saku = SAKU0, kabe = [], yuka = YUKA2, hani = HAN
   /** 通れない所を指定されたとき、いちばん近い通れる所を返す */
   function nearest(x, z) { if (free(x, z)) return [x, z]; for (let d = .25; d < 40; d += .25) for (let i = 0, n = Math.ceil(d * 12); i < n; i++) { const a = i / n * 2 * Math.PI, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(X, Z)) return [X, Z]; } return [START.x, START.z]; }
   /** 足元の高さ。階段とあずまやの床は、地面より高い所だけ使う */
-  const yukaAt = (x, z, y) => { let r = null; for (const { a, b, w, dan } of yuka) { const u = b[0] - a[0], v = b[1] - a[1], q = u * u + v * v, t = ((x - a[0]) * u + (z - a[1]) * v) / q; if (t >= 0 && t <= 1 && Math.abs((x - a[0]) * v - (z - a[1]) * u) / Math.sqrt(q) <= w) { const i = dan ? dan.i(t) : -1, h = dan ? dan.y(i) : a[2] + (b[2] - a[2]) * t; if (h >= y) { y = h; r = { i, y, ys: a[2] + (b[2] - a[2]) * t, u, v, up: Math.sign(b[2] - a[2]) }; } } } return r; };
+  const yukaAt = (x, z, y) => { let r = null; const m = hiraY(x, z); if (m > y) { y = m; r = { i: -1, y, ys: y, u: 0, v: 0, up: 0 }; } for (const { a, b, w, dan } of yuka) { const u = b[0] - a[0], v = b[1] - a[1], q = u * u + v * v, t = ((x - a[0]) * u + (z - a[1]) * v) / q; if (t >= 0 && t <= 1 && Math.abs((x - a[0]) * v - (z - a[1]) * u) / Math.sqrt(q) <= w) { const i = dan ? dan.i(t) : -1, h = dan ? dan.y(i) : a[2] + (b[2] - a[2]) * t; if (h >= y) { y = h; r = { i, y, ys: a[2] + (b[2] - a[2]) * t, u, v, up: Math.sign(b[2] - a[2]) }; } } } return r; };
   function floor(ground, x, z) { const g = yujiAt(x, z); if (g) return g.y; const y = ground(x, z); return yukaAt(x, z, y)?.y ?? y; }
   /** 木の床・階段の上なら { i:段の番号（階段でなければ-1）, y:高さ, (u,v)*up:上る向き }、地面なら null */
   const ashimoto = (ground, x, z) => yujiAt(x, z) || yukaAt(x, z, ground(x, z));
