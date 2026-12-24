@@ -1,6 +1,6 @@
 // 湯畑の周りの建物。壁の絵は CC0 写真(Aspere)を正面に直したもの(tools/make_town.py)、
 // 平面の位置は OpenStreetMap の輪郭、高さは写真の撮影位置の計算から(誤差は1〜2m見込み)。写真に写らない面は推定。
-import { saki } from './yomi.js'; import { V91, V100 } from './kyotsu.js';
+import { saki } from './yomi.js'; import { V91, V100, V106 } from './kyotsu.js';
 import * as THREE from 'three';
 import { KAGE, ROJI_HI, KABE_HI } from './hotel.js'; import { V63 } from './iwa.js';
 import { buildIchii } from './ichii.js'; import { ICHIIKAN, buildIchiikan } from './ichiikan.js';
@@ -222,7 +222,13 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     // 階の窓の帯：白い腰、窓、縦の桟の手すり
     const kai = (f, a, b, y, n, h = 1.15) => { block(f, a, b, y - .75, y - .08, 0, .05, wh); block(f, a, b, y - .1, y, 0, .10, cha); block(f, a, b, y, y + h, .01, .04, C.glass); const w = (b - a) / n; for (let i = 0; i <= n; i++) block(f, a + i * w - .05, a + i * w + .05, y - .8, y + h + .25, 0, .10, cha); for (let i = 0; i < n; i++) { if (i * 7 % 3 < 2) OK.men(f, OK.M.kan, 'shoji', a + i * w + .07, a + (i + 1) * w - .07, y + .04, y + h, .05, 2); block(f, a + (i + .5) * w - .02, a + (i + .5) * w + .02, y, y + h, .05, .08, cha); } block(f, a, b, y + h, y + h + .10, 0, .10, cha); block(f, a, b, y + h + .1, y + h + .32, 0, .04, wh); block(f, a, b, y + .46, y + .52, .22, .28, cha); block(f, a, b, y - .02, y + .04, .05, .30, cha); for (let s = a + .05; s < b; s += .16) block(f, s, s + .04, y + .04, y + .46, .23, .27, cha); };
     { // 山本館の東の棟
-      const E = frame([61.2, -.6], [48, -.6]), R = frame([48, .4], [42.5, .4]), P = frame([48, 1.6], [42.5, 1.6]), W = frame([48, -.6], [48, 1.6]), g = 7.0; ryokan(OK, E, 0, 11.2, 9.86, [90, 91], { block, H, C });
+      const E = frame([61.2, -.6], [48, -.6]), R = frame([48, .4], [42.5, .4]), P = frame([48, 1.6], [42.5, 1.6]), W = frame([48, -.6], [48, 1.6]), g = 7.0; if (!V106) ryokan(OK, E, 0, 11.2, 9.86, [90, 91], { block, H, C }); else {
+        // v106：1階は、白い壁と茶色の細い格子窓を交互に、下は桟を打った茶色の板、石の台（ストリートビュー 2026年10月、地点 ZkUmbR2_V6celVK2_WcmVg）。両端の約1mずつと寸法は推定
+        const G = s => { const p = E.p(Math.min(s, 11.2), 0, .3); return H(p[0], p[2]); }; block(E, 0, 11.2, 9.54, 9.86, 0, .13, cha);
+        for (const [a, b, k] of [[0, .9, 1], [.9, 2, 0], [2, 3.1, 1], [3.1, 4.5, 0], [4.5, 6, 1], [6, 6.2, 0], [6.2, 8.1, 1], [8.1, 9.6, 0], [9.6, 11.2, 1]]) { const h = Math.max(G(a), G(b)), l = Math.min(G(a), G(b)), y = Math.max(8.3, h + .85), n = Math.max(1, Math.round((b - a) / .27)), c = (b - a) / n;
+          block(E, a, b, l - .4, h + .28, 0, .13, C.gray); block(E, a, b, h + .28, y, 0, .06, cha); block(E, a, b, y - .05, y + .05, 0, .16, cha); for (let i = 0; i < n; i++) block(E, a + i * c - .015, a + i * c + .015, h + .28, y, .06, .10, cha); for (let i = 1; i < 4; i++) block(E, a, b, h + .28 + (y - h - .28) * i / 4 - .012, h + .28 + (y - h - .28) * i / 4 + .012, .06, .085, cha);
+          if (!k) { block(E, a, b, y, 9.54, 0, .05, wh); if (b - a > 1) { const m = (a + b) / 2; block(E, m - .09, m + .09, y + .55, y + .87, .05, .15, dk); } continue; }
+          block(E, a, b, y, 9.54, 0, .03, dk); for (const s of [a, (a + b) / 2 - .03, b - .07]) block(E, s, s + .07, y, 9.54, .03, .14, cha); const N = Math.round((b - a) / .075); for (let i = 1; i < N; i++) block(E, a + (b - a) * i / N - .017, a + (b - a) * i / N + .017, y + .05, 9.54, .05, .09, cha); for (const t of [.38, .78]) block(E, a, b, y + t, y + t + .03, .05, .1, cha); } }
       block(E, 11.25, E.L, 6.2, 9.86, 0, .06, wh); for (const s of [11.22, E.L - .22]) block(E, s, s + .22, 6.2, 10, 0, .13, cha); block(E, 11.4, E.L - .2, 6.4, g + .95, .06, .10, cha); for (let s = 11.5; s < E.L - .25; s += .17) block(E, s, s + .03, 6.9, g + .9, .10, .13, wh); block(E, 11.95, 12.51, 7.75, 9.55, .10, .16, dk); e(E, 0, 100 / 512, 11.98, 12.48, 7.79, 9.51, .165);   // 縦の看板「山本館」
       lean(E, -.2, E.L + .1, 9.92, 1.0, kaw, .4); kai(E, 0, E.L, 11.2, 8); lean(E, -.2, E.L + .1, 12.78, .75, kaw, .2); kai(E, 0, E.L, 13.35, 8, .85); lean(E, -.2, E.L + .3, 14.62, 1.1, kaw, .35);
       kai(R, 0, R.L, 11.35, 5, 1.3); kai(R, 0, R.L, 13.45, 5, .8); lean(R, -.1, R.L, 14.62, 1.1, kaw, .35); block(R, 0, R.L, 10.2, 10.65, 0, .05, wh);
