@@ -357,7 +357,7 @@ if (typeof document !== 'undefined') {
 
   async function init() { starting = true; { const c = window.__app.camera; home = { x, z, yaw, pitch, p: c.position.clone(), q: c.quaternion.clone() }; } THREE = await import('three'); app = window.__app; ground = app.ground; world = makeWorld(app.S, { saku: app.SAKU, ...app.sanpo }); euler = new THREE.Euler(0, 0, 0, 'YXZ'); ikeru = makeIkeru(world); miru = makeMiru(app.scene); sora = soraSousa(app.controls, (a, b, k) => { const d = kyori(a, b, k); return sora2 ? sora2.kagiru(d) : d; }, ground, miru.kabe, miru.dekita);
     view0 = app.setView; app.setView = n => { leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (Qs.get('sora2') === '1') await junbi2(); if (!window.Oto) await import('./oto.js').catch(() => { });
-    ready = true; paint(); if (waiting) setOthers(waiting); if (Qs.get('aruku') === '1') start(true); }
+    ready = true; paint(); if (waiting) setOthers(waiting); if (Qs.get('aruku') === '1' || app.hajime && onaji(home)) { start(true); if (app.hajime) soraFov = app.hajime; } }   // v119：hajime=空中へ上がったときの画角（main.js）。準備の間にカメラを動かしていたら、そのまま
 
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
   function tick(dt) { if (!ready) { if (!starting && window.__app?.ground && window.__app.S && window.__app.scene) init().catch(e => console.error('歩く操作の準備に失敗', e)); return; }
