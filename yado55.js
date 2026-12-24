@@ -1,12 +1,14 @@
 // 山本館・奈良屋の外の壁（v55）。写真の貼り付けをやめて、白壁・黒い柱・腰の帯・窓・手すりを1つずつ形で作る
 // 位置と高さはCC0写真 1128-03 を正面向きに直して読んだ（tools/v55/make_yado.py、担当の進み_1223.md の v55）。推定：一井に隠れる南の面の左40%、東と北の裏
 // 描く回数：一色の部材は全部で1回、窓と看板の絵（assets/town/yado55.webp）で1回。写真の貼り付け6枚分は減る。?v55=old で前の姿
-import * as THREE from 'three'; import { V106 } from './kyotsu.js';
+import * as THREE from 'three'; import { V106, V110 } from './kyotsu.js';
+// v110：軒の先の白い点（垂木の小口。写真 1128-03 に写る）は1辺5.6cm。画面で約3画素より小さくなると点の数が変わってちらつくので、軒の黒へ少しずつ消す。色 #cfd0cc で見分ける
+const T110 = new THREE.Color('#cfd0cc'), TEN110 = V110 ? `\n#ifndef USE_MAP\n { float t1 = 1. - step( .003, distance( diffuseColor.rgb, vec3( ${[T110.r, T110.g, T110.b].map(v => v.toFixed(5))} ) ) ), t2 = length( fwidth( vViewPosition.xy ) ) * .7071; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .013, .011, .010 ), t1 * smoothstep( .016, .040, t2 ) ); }\n#endif` : '';
 export const V55 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v55') !== 'old';
 const AT = { kage: [4, 4, 240, 240], rece: [260, 4, 240, 240], sora: [516, 4, 240, 240], nara: [772, 4, 240, 240], hansha: [4, 260, 240, 240], honten: [12, 532, 112, 480], kan: [152, 532, 456, 146], naraya: [642, 532, 126, 386] };
 export function yado55({ block, geo, U }) {
   // 日陰の明るさは、写真 1128-03 の白壁の色（111,140,190）に合わせた。東側の低い所を暗くする式（hotel.js の KAGE）は、写真より暗くなるので掛けない
-  const kage = m => { m.onBeforeCompile = h => { h.uniforms.uNt = U.night; h.fragmentShader = 'uniform float uNt;\n' + h.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3( .050, .040, .034 ) * uNt;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= mix( vec3( 1.5, 1.75, 2.1 ), vec3( 1. ), uNt );'); }; m.customProgramCacheKey = () => 'yado55'; return m; };
+  const kage = m => { m.onBeforeCompile = h => { h.uniforms.uNt = U.night; h.fragmentShader = 'uniform float uNt;\n' + h.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3( .050, .040, .034 ) * uNt;').replace('#include <color_fragment>', '#include <color_fragment>' + TEN110).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= mix( vec3( 1.5, 1.75, 2.1 ), vec3( 1. ), uNt );'); }; m.customProgramCacheKey = () => 'yado55'; return m; };
   const iro = c => kage(new THREE.MeshStandardMaterial({ color: c, roughness: .8, side: THREE.DoubleSide }));
   const M = { siro: iro('#dcd9d2'), ran: iro('#b7ae9c'), kuro: iro('#1b1817'), ko: iro('#2a2422'), be: iro('#b79269'), hai: iro('#7a6d69'), obi: iro('#6a5c56'), ana: iro('#151517'), ten: iro('#cfd0cc'), cha: iro('#4a372b'), ishi: iro('#8d8778') };
   const t = new THREE.TextureLoader().load('./assets/town/yado55.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const E = kage(new THREE.MeshStandardMaterial({ map: t, roughness: .5, side: THREE.DoubleSide }));

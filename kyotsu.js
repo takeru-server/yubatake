@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 export const V91 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v91') !== 'old';   // v91：絵を貼っていない一色の床・壁・ひさしの裏に、今ある water.webp で粒・木目・しみを付ける。?v91=old で前の姿
 export const V94 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v94') !== 'old';   // v94：昼の日陰の黒い板・軒の裏が黒くつぶれるのを直す。?v94=old で前の姿
-export const V98 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v98') !== 'old';   // v98：川底の細かい波、樋の下の暗さと脚の根元、岸の岩の小さな穴、黒い板の足元の泥の斑、光泉寺の踊り場の色。?v98=old で前の姿
+export const V110 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v110') !== 'old';   // v110：川底の濃淡の帯を湯と一緒に流す、あずまやの階段の下のくぼみ、光泉寺の石段の石積み。?v110=old で前の姿
+export const V98 =typeof location === 'undefined' || new URLSearchParams(location.search).get('v98') !== 'old';   // v98：川底の細かい波、樋の下の暗さと脚の根元、岸の岩の小さな穴、黒い板の足元の泥の斑、光泉寺の踊り場の色。?v98=old で前の姿
 export const V100 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v100') !== 'old';   // v100：日陰の明るい壁の青みを弱める、頼朝の売り場と壁、足湯カフェの奥、地図から作った店の棚とのれん、大東舘の戸。?v100=old で前の姿
 export const V106 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v106') !== 'old';   // v106：昼と朝の日陰の壁・軒の裏へ道からの照り返しを足す、夜の地面と岩へ店の明かりと紫の光を薄く広げる、山本館の道の側の1階を白壁と格子に。?v106=old で前の姿
 export const SORA = { o: [-50, 0, -92], n: [200, 64, 316], s: .5, cols: 8 };   // 端の位置、升目の数、升目の大きさ(m)、絵に並べる列の数
