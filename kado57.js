@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { YUKA_GLSL } from './yuka52.js'; import { V64 } from './hiroba58.js';
 const V67 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v67') !== 'old';
 export const V57 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v57') !== 'old';
+const V113 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v113') !== 'old';   // v113：滝の広場の南端の、四角く切れた明るい舗装の縁をなじませる。?v113=old で前の姿
 const F32 = THREE.Float32BufferAttribute, L0 = [.62, 42.3], R0 = [3.5, 41.22];   // 入口の左右の太い柱の真ん中
 const HIDARI = [L0, [-.36, 42.54], [-2.83, 42.71], [-4.53, 42.36], [-6.39, 41.37], [-7.74, 39.29], [-10.97, 33.41], [-11.25, 30.32]], MIGI = [R0, [5.3, 40.25], [6.93, 39.11], [8.41, 37.42], [9.17, 35.23], [9.53, 32.95]];
 const ISHI = [[4.1, 40.2], [4.95, 39.75]];   // 記念の石の柱（低い方、高い方）
@@ -96,7 +97,7 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
   shikaku([4.0, 42.62], e1, .78, .98, 10, '#3f3e3d', .004); for (const s of [-.24, .24]) shikaku([4.0 + e1[0] * s, 42.62 + e1[1] * s], e1, .70, .44, 8, '#6a6864', .009);
   shikaku([2.15, 42.1], [.6, .8], .74, .84, 10, '#2a2c30', .010); shikaku([2.15, 42.1], [.6, .8], .69, .79, 4, '#fff', .014);
   maru([2.7, 41.22], .205, 11, '#fff', .006); for (const c of [[-2.54, 46.0], [-1.89, 46.5]]) maru(c, .105, 7, '#9a6660', .008, 16);
-  { const p = [[-.04, 49.24], [.9, 49.5], [2.05, 49.36], [2.77, 50.56], [1.81, 52.61], [1.3, 52.91], [.4, 52.4], [-.55, 52.13]], c = [1.1, 51.05]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], q = (r, t) => { const x = mix(c[0], mix(a[0], b[0], t), r), z = mix(c[1], mix(a[1], b[1], t), r); return [[x, men(x, z) + .003, z], [x, z]]; }; for (let j = 0; j < 7; j++) for (let k = 0; k < 6; k++) { const g = [q(j / 7, k / 6), q((j + 1) / 7, k / 6), q((j + 1) / 7, (k + 1) / 6), q(j / 7, (k + 1) / 6)]; yon(...g.map(v => v[0]).reverse(), ...g.map(v => v[1]).reverse(), 8, '#908d86'); } } }
+  { const p = [[-.04, 49.24], [.9, 49.5], [2.05, 49.36], [2.77, 50.56], [1.81, 52.61], [1.3, 52.91], [.4, 52.4], [-.55, 52.13]], c = [1.1, 51.05]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], q = (r, t) => { const x = mix(c[0], mix(a[0], b[0], t), r), z = mix(c[1], mix(a[1], b[1], t), r); return [[x, men(x, z) + .003, z], [x, z]]; }; for (let j = 0; j < 7; j++) for (let k = 0; k < 6; k++) { const g = [q(j / 7, k / 6), q((j + 1) / 7, k / 6), q((j + 1) / 7, (k + 1) / 6), q(j / 7, (k + 1) / 6)]; yon(...g.map(v => v[0]).reverse(), ...g.map(v => v[1]).reverse(), 8, '#908d86'); if (V113 && j > 2) { const e = [j / 7, (j + 1) / 7].map(r => 8 + .45 * Math.max(0, (r - .45) / .55)); K.splice(K.length - 6, 6, e[0], e[1], e[1], e[0], e[1], e[0]); } } } }   // v113：縁へ行くほど8から8.45へ増やし、縁を欠けさせて車道になじませる
   shikaku([1.31, 51.03], [-.27, .96], .75, 1.3, 6, '#7a675b', .012); maru([.7, 49.32], .16, 7, '#6b6966', .010, 18); maru([1.76, 53.68], .56, 8, '#8d8b85', .006, 8); maru([1.76, 53.68], .35, 7, '#5c6670', .014);
   if (V64) {   // 南の広場のふた（v64）。形・色・場所はストリートビュー 2026年10月（計算は tools/v64/sokuryo64.py）。模様の細部は推定
     maru([8.07, -47.94], .37, 7, '#b09a80', .010); maru([7.52, -46.25], .37, 8, '#6d655b', .006); maru([7.52, -46.25], .335, 6, '#a88f7a', .012); maru([6.84, -46.19], .165, 7, '#b5745c', .010, 20);
@@ -118,7 +119,7 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
     else if(k<5.5){ diffuseColor.rgb=mj*mix(.72,1.10,a.r); }
     else if(k<6.5){ vec2 q=vT/.055; q=vec2(q.x+q.y,q.x-q.y); vec2 c=abs(fract(q)-.5); float f=smoothstep(.7,.2,px/.055); diffuseColor.rgb*=mix(.80,mix(.38,1.25,smoothstep(.30,.42,max(c.x,c.y))),f)*mix(.75,1.2,a.r); }
     else if(k<7.5){ float w=atan(vT.y,vT.x), g=abs(fract(r*5.)-.5)*2., h=abs(fract(w*4.77+floor(r*5.)*.5)-.5)*2.; diffuseColor.rgb*=mix(.45,1.3,smoothstep(.25,.6,min(g,h)))*mix(.8,1.15,a.r)*(r>.90?.55:1.); }
-    else if(k<8.5){ diffuseColor.rgb*=mix(.72,1.18,a.r*.5+b.g*.5); }
+    else if(k<8.5){ diffuseColor.rgb*=mix(.72,1.18,a.r*.5+b.g*.5); ${V113 ? 'float e=(vS-8.)/.45; if(e>.02){ if(e+(a.g*.6+b.r*.4-.5)*1.7>.72) discard; diffuseColor.rgb*=mix(1.,.62,smoothstep(.1,.8,e)); }' : ''} }
     else if(k<9.5){ float w=texture2D(t57,vHk*3.7).r*.5+texture2D(t57,vHk*9.1).g*.5; diffuseColor.rgb*=mix(.38,1.,smoothstep(.26,.50,w)); }
     else if(k<10.5){ diffuseColor.rgb*=mix(.85,1.15,a.r); }
     else if(k>11.5){ float ph=(vT.y+.06*sin(vT.x*5.)+.03*sin(vT.x*11.+vT.y*4.))/.075, s=mix(.6,smoothstep(.10,.26,abs(fract(ph)-.5)),smoothstep(.6,.2,px/.075)); diffuseColor.rgb=vec3(.21,.205,.20)*mix(.40,1.15,s)*mix(.75,1.2,a.r*.5+b.g*.5); }

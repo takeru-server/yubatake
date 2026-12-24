@@ -113,5 +113,10 @@ export async function buildWaku(o) {
       vec2 o=vec2(cos(a),sin(a)); float r0=.26*sqrt(rn(i*3.1+n*.53)); vec3 P=vec3(spr.x+o.x*(r0+v*t),${f1(PW)}+.05+.10*k*exp(-r0*r0*11.)+(.9+1.1*rn(i+n*.77))*(.55+.45*k)*t-4.9*t*t,spr.y+o.y*(r0+v*t)); vec4 M=modelViewMatrix*vec4(P,1.); gl_Position=projectionMatrix*M; float px=(.010+.016*rn(i+n))*projectionMatrix[1][1]*420./-M.z; gl_PointSize=clamp(px*2.,1.5,9.); vA=uK*step(.10,k)*smoothstep(.0,.06,t)*step(${f1(PW)},P.y)*clamp(px*.9,.15,.8); }`,
     fragmentShader: `uniform float night,uK; uniform vec3 uSd; varying float vA; ${LIT}
     void main(){ float r=length(gl_PointCoord-.5)*2.; float a=vA*smoothstep(1.,.45,r); if(a<.02) discard; gl_FragColor=vec4(lit(vec3(.86,.94,.90),vec3(.36,.33,.50)),a); }` });
+  // v113：湧き口が白いとがった山に見えたのを、低くなだらかな盛り上がりと波の輪にする（写真 1129-19・1129-20・1130-12 の湯は静かで、白い塊は無い。盛り上がりの高さは推定）。?v113=old で前の姿
+  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('v113') !== 'old') { const w = (k, a, b, q = m.material) => { if (!q[k].includes(a)) console.warn('v113: 置き換える所が無い', a); q[k] = q[k].replace(a, b); };
+    w('vertexShader', 'S.x=S.x*1.7+(.07+.10*t1*t1)*exp(-dot(a,a)*11.)+.10*t2*t2*exp(-dot(b,b)*19.)+.05*exp(-dot(q,q)*2.6);', 'S.x=S.x*.45+(.030+.035*t1*t1)*exp(-dot(a,a)*5.)+.030*t2*t2*exp(-dot(b,b)*8.)+.03*exp(-dot(q,q)*2.6);');
+    w('fragmentShader', '*.36*clamp(en+mo,0.,1.)', '*.26*clamp(en+mo*.4,0.,1.)'); w('fragmentShader', 'smoothstep(-.10,.10,d0)*kei*.50', 'smoothstep(-.10,.10,d0)*kei*.24'); w('fragmentShader', '*mix(.42,.62,night)', '*mix(.13,.20,night)'); w('fragmentShader', '+1.5*max(vS.x,0.)', '');
+    w('fragmentShader', 'gl_FragColor=vec4(lit(vec3(.86,.94,.90),vec3(.36,.33,.50)),a);', 'gl_FragColor=vec4(lit(vec3(.66,.76,.68),vec3(.30,.27,.42)),a*.45);', mt); }
   const shi = new THREE.Points(gt, mt); shi.renderOrder = 3; shi.frustumCulled = false; m.add(shi); return dasu(o, m, uK);
 }
