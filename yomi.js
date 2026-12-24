@@ -12,10 +12,13 @@ export function hodoku(buf, tz) {
 // 夜だけに使う絵（窓明かり・夜の焼き込み）は、昼と朝に開いた人には表示のあとで読む。それまでは黒＝光らない
 const YORU = /(_e\.(jpg|webp)|\/yo\.webp|\/ura_night\.webp)$/, hiru = typeof location !== 'undefined' && new URLSearchParams(location.search).get('t') !== 'night', L0 = THREE.TextureLoader.prototype.load;
 let ato = [], nMi = 0, sumi = null; const machi = [];
+const mada = new Set();   // まだ届いていない絵（夜の絵は入れない）
+/** この絵がまだ届いていないか。写し（clone）は元と同じ source を持つので、source で見る */
+export const matteiru = t => mada.has(t.source);
 const owari = () => { if (!--nMi) for (const f of machi.splice(0)) f(); };
 THREE.TextureLoader.prototype.load = function (u, ok, pr, ng) {
   if (ato && hiru && YORU.test(u)) { const t = new THREE.Texture(); ato.push(() => new Promise(r => L0.call(this, u, q => { t.image = q.image; t.needsUpdate = true; ok?.(t); r(); }, pr, e => { ng?.(e); r(); }))); return t; }
-  nMi++; return L0.call(this, u, q => { ok?.(q); owari(); }, pr, e => { ng?.(e); owari(); }); };
+  nMi++; let t; const z = () => { mada.delete(t?.source); owari(); }; t = L0.call(this, u, q => { ok?.(q); z(); }, pr, e => { ng?.(e); z(); }); mada.add(t.source); return t; };
 /** 今の時間に要る絵がそろうまで待つ（最大 ms ミリ秒）。先に1枚ずつGPUへ渡す案は、PCで測ると約3秒遅くなったので入れていない */
 export const eMachi = ms => Promise.race([new Promise(r => nMi ? machi.push(r) : r()), new Promise(r => setTimeout(r, ms))]);
 /** 夜の絵を読む。2回目からは同じ約束を返す */
