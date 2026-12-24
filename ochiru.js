@@ -4,7 +4,8 @@ import * as THREE from 'three';
 const mae = k => typeof location !== 'undefined' && new URLSearchParams(location.search).get(k) === 'old';
 export const OCHI = !mae('ochi'), WAKU = !mae('waku'), V59 = !mae('v59'), V62 = !mae('v62'), V85 = !mae('v85'), V95 = !mae('v95');   // V95：落ちる湯を、暗い岩が透ける薄い膜と細かい粒に。?v95=old で前の姿。 V85：昼の泡の白さと、波に映る空の青を抑える（写真 1130-10・12）。V62：湧き出しをゆっくり大きく膨らむ動きにする（?v62=old で前の小刻みな動き）
 
-const BURE = 1 / 230;   // 流れの向きのぶれ（秒）。模様は実際の速さ（毎秒5〜6m）で流す。1コマに約9cm動くので、ぶれが無いとちらついて見える
+export const V97 = !mae('v97') && V95 && !mae('v96');   // V97：樋の先の滝を、写真 1129-13 のこの滝そのものから作った泡の模様（assets/v97/awa.webp。tools/v97/make_awa.py）で描く。?v97=old で前の姿
+const BURE = 1 / 230;  // 流れの向きのぶれ（秒）。模様は実際の速さ（毎秒5〜6m）で流す。1コマに約9cm動くので、ぶれが無いとちらついて見える
 export const D = './assets/ochi/'; const f1 = v => v.toFixed(5); const futatabi = f => f().catch(() => new Promise(r => setTimeout(r, 1500)).then(f));   // 読み込みに失敗したら、1.5秒後にもう一度だけ試す
 export const json = async (n, d = D) => { const r = await futatabi(() => fetch(d + n)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
 export const pic = (n, mip, d = D) => futatabi(() => new THREE.TextureLoader().loadAsync(d + n)).then(t => { t.flipY = false; t.wrapT = mip ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = !!mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = mip ? 4 : 1; return t; });
@@ -26,6 +27,7 @@ async function dasu({ scene, camera, renderer, rt }, m, uK, owari) {   // 描画
  * o: scene, camera, renderer, rt, U(共通の値。U.uOchi と U.tO を使う), B(樋の端), jv(飛び出す速さ), dir, sideV, tJet(落ちる秒数), POOL, furui(前の面), karui, D2(絵の置き場) */
 export async function buildOchiru(o) {
   const { U, B, jv, sideV, tJet, tCh, POOL, furui, karui } = o, D2 = o.D2 ?? D, an = Math.min(8, o.renderer.capabilities.getMaxAnisotropy()), P2 = (n, m) => pic(n, m, D2), [J, at, bt, mv] = await Promise.all([json('ochi.json', D2), P2('ochi_a.webp', 1), P2('ochi_b.webp', 1), P2('ochi_mv.webp')]); J.hy = Array.isArray(J.hy) ? J.hy[1] : J.hy; mv.wrapT = THREE.RepeatWrapping; at.anisotropy = bt.anisotropy = an;
+  const wt = V97 ? await pic('awa.webp', 1, './assets/v97/').catch(() => null) : null; if (wt) { wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = an; o.renderer.initTexture(wt); }   // 読めなければ前の描き方
   for (const t of [at, bt, mv]) o.renderer.initTexture(t); const pos = [], inf = [], nn = [], idx = [], NI = karui ? 22 : 40, NJ = karui ? 26 : 48, T = tJet * 1.02, up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), n = new THREE.Vector3(), p = new THREE.Vector3();
   for (const L of [1, 0]) for (let j = 0, b = pos.length / 3; j <= NJ; j++) { const t = -.012 + (T + .012) * j / NJ; v.copy(jv).addScaledVector(up, -9.8 * Math.max(0, t)); n.crossVectors(v, sideV).normalize(); if (n.y < 0) n.negate();   // n：湯の上（外）の面の向き。L=1 は裏の面（左右を裏返し、時刻をずらした同じ絵）。先に描く
     for (let i = 0; i <= NI; i++) { const s = i / NI; p.copy(B).addScaledVector(jv, t).addScaledVector(up, .03 - 4.9 * t * t).addScaledVector(sideV, (s - .5) * J.w).addScaledVector(n, L ? -.06 * Math.min(1, Math.max(0, t) / .05) : .003 + .009 * Math.min(1, Math.max(0, t) / .03)); pos.push(p.x, p.y, p.z); nn.push(n.x, n.y, n.z); inf.push(s, t, L); if (i && j) { const a = b + (j - 1) * (NI + 1) + i - 1, c = a + NI + 1; idx.push(a, c, a + 1, c, c + 1, a + 1); } } }
@@ -34,11 +36,21 @@ export async function buildOchiru(o) {
     vec2 mvg(float k,vec2 p){ return (textureLod(tM,vec2((k+clamp(p.x,.02,.98))/K,p.y),0.).rg-.50196)*vec2(${f1(2 * J.kmv / J.w)},${f1(2 * J.kmv / J.len)}); }
     vec2 zahyo(vec3 I){ return vec2(I.z>.5?1.-I.x:I.x, fract((I.y-time)*NG+I.z*.37)); }
     vec2 dan(float t){ float f=clamp(t/${f1(J.dt)},0.,K-1.001), k=floor(f); return vec2(k,f-k); }`;   // dan：何段目と何段目の間か。次の段までに動く分だけ前後の絵をずらして混ぜるので、塊が形を変えながら動いて見える
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { time: U.time, night: U.night, asa: U.asa, uSd: U.uSd, tW: U.tW, uOchi: U.uOchi, tA: { value: at }, tB: { value: bt }, tM: { value: mv } }, side: THREE.DoubleSide, transparent: true, depthWrite: true,   // 奥行きも書く（書かないと、隅の陰が後ろの岩を滝の上に描く）
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { time: U.time, night: U.night, asa: U.asa, uSd: U.uSd, tW: U.tW, uOchi: U.uOchi, tA: { value: at }, tB: { value: bt }, tM: { value: mv }, ...(wt && { tN: { value: wt } }) }, side: THREE.DoubleSide, transparent: true, depthWrite: true,  // 奥行きも書く（書かないと、隅の陰が後ろの岩を滝の上に描く）
     vertexShader: `${YOMI} attribute vec3 info; varying vec3 vI,vP,vN,vG; float ta(float k,vec2 p){ return textureLod(tB,vec2((k+clamp(p.x,.02,.98))/K,p.y),2.5).b-.5; }
     void main(){ vI=info; vec2 p=zahyo(info), d=dan(info.y); float h=mix(ta(d.x,p-mvg(d.x,p)*d.y),ta(d.x+1.,p+mvg(d.x+1.,p)*(1.-d.y)),d.y)*${f1(2 * J.hy)}; vN=normal; vG=normalize(cross(normal,vec3(${f1(sideV.x)},0.,${f1(sideV.z)}))); vG*=vG.y>0.?-1.:1.;
       vec4 w=vec4(position+normal*h*(info.z>.5?-.6:.8)*smoothstep(.0,.03,info.y),1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `${YOMI} ${IRO} uniform sampler2D tW; uniform vec3 uSd; varying vec3 vI,vP,vN,vG; vec4 yo(sampler2D t,float k,vec2 p,vec2 gx,vec2 gy){ return textureGrad(t,vec2((k+clamp(p.x,.012,.988))/K,p.y),gx,gy); }
+    fragmentShader: wt ? `uniform sampler2D tW,tN; uniform float time,night,asa,uOchi; uniform vec3 uSd; varying vec3 vI,vP,vN,vG; ${IRO}
+    void main(){ float t=vI.y, s=t-time, ura=vI.z, soko=vP.y-${f1(POOL)}; vec2 q=vI.xy, gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,${f1(BURE)})/max(l,1e-6); gx.y*=b; gy.y*=b;   // 流れの向きにだけ読む幅を広げて、動きのぶれを付ける
+      vec4 w0=(textureLod(tW,vec2(vI.x*.55,s*1.3)+ura*.37,5.5)-.5)*2.+.5, w1=texture2D(tW,vec2(vI.x*1.9,s*4.6)+ura*.61); vec2 k1=vec2(2.3,7.1), k2=vec2(-5.3,15.7);   // w0：ぼけた段を読み、模様をゆるくずらしてくり返しを隠す（細かい段でずらすと、紙やすりのような点々に崩れる）
+      s+=(w0.b-.5)*.012; float x=(vI.x-.5)/(1.+.5*t)+(w0.g-.5)*.07, A=textureGrad(tN,vec2(x,s)*k1+ura*.43,gx*k1,gy*k1).r, B=textureGrad(tN,vec2(x,s)*k2+vec2(.31,.17)+ura*.29,gx*k2,gy*k2).r, d=A*.60+B*.52-.55;   // d：塊＝正、後ろが透ける薄い穴＝負
+      float y=smoothstep(.01,.20,t+(w0.b-.5)*.08), e=abs(vI.x-.5), fuchi=.352+.17*t-e+(d*.26+(w1.r-.5)*.08)*(.20+y), kaku=smoothstep(.0,.045,fuchi), ana=smoothstep(-.02,-.20,d+(w0.r-.5)*.34)*y;  // fuchi：縁までの近さ。塊の形のとおりに、ぎざぎざにほつれる
+      float al=kaku*(1.-.60*ana)*smoothstep(-.02,.16,soko+d*.25)*uOchi; if(al<.10) discard;
+      vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N; float sk=.5+.5*dot(N,vec3(0.,.80,.60)), gya=pow(max(dot(-V,normalize(uSd)),0.),2.), so=.66+(d>0.?d*1.25:d*3.4)*mix(.4,1.,y)+(w0.r-.5)*.55+(w1.g-.5)*.22-.18*ura;
+      vec3 col=mix(mix(SUKIMA*1.15,KAGE*.80,night),KAGE*1.12,smoothstep(.05,.55,so)); col=mix(col,AKARI*1.12,smoothstep(.40,1.25,so)*mix(.6,.95,y)); col+=AKARI*.45*smoothstep(.16,.50,d)*y; col*=.62+.50*sk;   // 夜は穴の暗さに下限を付け、黒い斑点にしない
+      col+=TOKE*ana*.35+HINA*gya*.05*smoothstep(.1,.3,d);
+      float w=smoothstep(.0,.055,t-.006+(w0.r-.5)*.014+d*.05), fu=smoothstep(.55,.0,soko); vec2 tz=vec2((vI.x-.5)*${f1(J.w / .84)}+.5,t+${f1(tCh)}-time); vec3 toi=TOI*(.93+.10*(textureLod(tW,vec2(tz.x*.09+.2,tz.y*.30),2.).r-.5)+.10*(textureLod(tW,vec2(tz.x*.34+.1,tz.y*.40),1.).b-.5)); col=mix(toi,col,w); col=mix(col,AWA,fu*fu*.55);
+      gl_FragColor=vec4(col,al); }` : `${YOMI} ${IRO} uniform sampler2D tW; uniform vec3 uSd; varying vec3 vI,vP,vN,vG; vec4 yo(sampler2D t,float k,vec2 p,vec2 gx,vec2 gy){ return textureGrad(t,vec2((k+clamp(p.x,.012,.988))/K,p.y),gx,gy); }
     void main(){ vec2 p=zahyo(vI), d=dan(vI.y), q=vec2(vI.x/K,vI.y*NG), gx=dFdx(q), gy=dFdy(q); float l=length(vec2(gx.y,gy.y)), b=max(l,${f1(BURE)}*NG)/max(l,1e-6); gx.y*=b; gy.y*=b;   // 流れの向きにだけ読む幅を広げて、動きのぶれを付ける
       float so=smoothstep(.0,.10,vI.y), so2=smoothstep(.10,.32,vI.y), soko=vP.y-${f1(POOL)}; vec4 w0=texture2D(tW,vec2(vI.x*.55,(vI.y-time)*1.3)+vI.z*.37), w1=texture2D(tW,vec2(vI.x*1.9,(vI.y-time)*4.6)+vI.z*.61), w2=texture2D(tW,vec2(vI.x*3.1,(vI.y-time)*8.6)+vI.z*.23+w1.rg*.04);   // w0：大きいむら（約50cm） w1：数cm
       vec2 a=p-mvg(d.x,p)*d.y, c=p+mvg(d.x+1.,p)*(1.-d.y); vec4 s=mix(yo(tA,d.x,a,gx,gy),yo(tA,d.x+1.,c,gx,gy),d.y); float haji=smoothstep(.24,.40,abs(vI.x-.5));

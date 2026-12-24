@@ -1,6 +1,6 @@
 // 急な樋から落ちる湯のしぶき。1回目の描画＝縁の毛羽（fuchi.webp）。2回目＝縁と着水の細かい粒、着水の跳ね（hane.webp）、水煙。?shibuki=old で出さない
 // 毛羽と跳ねの形はクラウドの流体計算の絵。粒の数・大きさ・速さと水煙は、写真 1129-13・1129-15 の見た目に合わせた推定
-import * as THREE from 'three'; import { IRO, pic, json, D } from './ochiru.js';
+import * as THREE from 'three'; import { IRO, V97, pic, json, D } from './ochiru.js';
 export const SHIBUKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('shibuki') === 'old');
 const f1 = v => v.toFixed(5), v3 = v => `vec3(${[v.x, v.y, v.z].map(f1).join()})`;
 /** o: scene, camera, renderer, rt, U, B, jv, dir, sideV, tJet, HIT, POOL, px(画面の点の数に直す値 {value}), karui, D2(絵の置き場) */
@@ -57,5 +57,5 @@ export async function buildShibuki({ scene, camera, renderer, rt, U, B, jv, dir,
       else { vec4 n=texture2D(tW,vC*(vD.y>2.5?.24:.16)+vec2(vD.z,vD.z*.37-time*.03)), n2=texture2D(tW,vC*.42+vec2(vD.z*.7,time*.05)); a*=smoothstep(1.,.05,d+(n.r-.5)*1.3)*(1.-d)*(.55+.9*n2.r); a*=smoothstep(${f1(POOL)}-.10,${f1(POOL)}+.16,vW.y); c=AWA*(.90+.34*(n.r-.3))*(1.+.10*vC.y)+HINA*gya*.05; c*=mix(vec3(1.),vec3(1.12,1.02,.84),1.-night); if(vD.y>2.5) c*=1.+.30*(1.-night)+vec3(1.55,1.42,1.18)*(1.-night)*(1.-asa)*smoothstep(-.7,.8,vW.y-(5.4-(vW.z-21.5)*.42)); }
       if(a<.004) discard; gl_FragColor=vec4(c,a); }` }));
   m.renderOrder = 10; m.frustumCulled = false; m.name = 'shibuki';
-  const gr = new THREE.Group(); gr.name = 'shibuki_gumi'; gr.add(mf, m); renderer.setRenderTarget(rt); const q = renderer.compileAsync(gr, camera, scene); renderer.setRenderTarget(null); await q; scene.add(gr); return gr;
+  const gr = new THREE.Group(); gr.name = 'shibuki_gumi'; gr.add(...(V97 ? [m] : [mf, m])); /* v97：縁は滝の本体の模様でほつれるので、縁の毛羽の帯は描かない（クリーム色のまっすぐな線に見えていた） */ renderer.setRenderTarget(rt); const q = renderer.compileAsync(gr, camera, scene); renderer.setRenderTarget(null); await q; scene.add(gr); return gr;
 }
