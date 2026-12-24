@@ -1,7 +1,7 @@
 // 湯畑の西の並びの店先と、山本館・日新館の1階。店の中を奥行き2〜3mの部屋にして、棚・台・のれん・明かりを置く
 // 店の並び・のれん・ソフトクリームの飾りは写真 1128-08。くま・写真看板・黒い看板・旗・自動販売機などは下の shinaKit（tools/v41/ateru.py で入れる）。品物・店の奥・旅館の1階は推定で、絵はすべてここで描いた（小さな字は読めない線にしてある）
 import * as THREE from 'three';
-import { ezuban, uvB } from './ezuban.js'; import { V91 } from './kyotsu.js';
+import { ezuban, uvB } from './ezuban.js'; import { V91, V100 } from './kyotsu.js';
 import { SHATEKI } from './sanpo.js';
 const F32 = THREE.Float32BufferAttribute, FO = '"HGS行書体","Yu Mincho",serif';
 const E = { hako: [0, 0, 384, 256], zakka: [384, 0, 384, 256], menu: [768, 0, 256, 256], oku: [0, 256, 384, 256], kissa: [384, 256, 384, 256], reizo: [768, 256, 128, 256], shoji: [896, 256, 128, 256], manju: [0, 512, 256, 128], fukuro: [256, 512, 256, 128], kushi: [512, 512, 256, 144], ita: [768, 512, 256, 128], noA: [0, 640, 512, 100], noB: [0, 740, 512, 128], noC: [512, 656, 256, 96], aoi: [768, 640, 128, 160], kami: [896, 640, 128, 160], ten: [512, 752, 256, 128], jihan: [768, 800, 128, 224], kan: [896, 800, 128, 128], noD: [0, 868, 512, 100] };
@@ -100,6 +100,23 @@ function kuma(D, f, s, d, g) { const { S } = D, h = [s, g + .83, d + .02], w = [
   for (const q of [-1, 1]) { D.tama(f, S, 'nuno', [s + q * .30, g + .42, d + .07], [.10, .22, .11], [0, -.5, q * .35], 10, 8, 2); const p = [s + q * .325, g + .25, d + .19]; D.tama(f, S, 'ke', p, [.085, .09, .09], [0, 0, 0], 10, 8, 1); D.ke(f, p, [.085, .09, .09], [0, 0, 0], 50, .028);
     const l = [s + q * .19, g + .125, d + .28]; D.tama(f, S, 'ke', l, [.118, .118, .27], [q * .25, 0, 0], 12, 8, 2); D.ke(f, l, [.118, .118, .27], [q * .25, 0, 0], 90, .03, p => p[2] > .8); const F = [l[0] + q * .068, l[1] + .012, l[2] + .262]; D.tama(f, S, 'ke', F, [.122, .137, .055], [q * .25, 0, 0], 12, 8, 1); D.tama(f, S, 'ke2', [F[0] + q * .012, F[1] - .02, F[2] + .046], [.068, .07, .018], [q * .25, 0, 0], 8, 6); } }
 
+/** 頼朝の売り場（v100）。写真 1130-12 で見えるのは、左のガラスの内側に下がる白い輪と、暗い店の中の灯りだけ。台の布、棚と品物、樽、灯りのかさは推定 */
+function yori100(K, f, [a, b, y0, y1]) { const Q = K.D, { N, S } = Q; let t = 7; const r = () => (t = t * 16807 % 2147483647) / 2147483647;
+  for (const [s0, s1, d0, d1, h] of [[1.2, 2.3, -1.35, -.75, .62], [-1.1, -.3, -1.3, -.7, .66]]) { Q.hako(f, S, 'koge', s0 + .03, s1 - .03, y0, y0 + h - .04, d0 + .04, d1 - .06); Q.hako(f, N, 'waff', s0, s1, y0 + h - .04, y0 + h, d0, d1);   // 台と、前に垂らした布
+    Q.men(f, Q.P, 'enji', 22, 1, (u, v) => [s0 + (s1 - s0) * u, y0 + .06 + (h - .1) * v, d1 + .004 + .016 * Math.sin(u * 40) * (1 - v)]); }
+  // 棚：横板4枚。漬物の袋（1つずつの絵）・菓子の箱・びんを、同じ品が3〜4個ずつ並ぶように置く
+  const tana = (s0, s1, kumi) => { const d0 = -2.62, d1 = -2.26; Q.hako(f, N, 'koge', s0, s1, y0, y0 + 1.84, d0, d0 + .03); for (const s of [s0, s1 - .03]) Q.hako(f, N, 'ki', s, s + .03, y0, y0 + 1.84, d0, d1); kumi.forEach((k, j) => { const y = y0 + .12 + j * .43; Q.hako(f, N, 'ki', s0, s1, y - .03, y, d0, d1 + .01); let c = 0, n = 0;
+      for (let s = s0 + .05; s < s1 - .14;) { if (!n--) { c = r() * 6 | 0; n = 2 + (r() * 2 | 0); s += .015; if (s > s1 - .14) break; } const e = d1 - .03 - r() * .02;
+        if (k === 0) { Q.hako(f, N, 'shiro', s, s + .105, y, y + .195, e - .09, e - .02); Q.q4(f, N, 'tuke', [[s, y, e], [s + .105, y, e], [s + .105, y + .2, e - .012], [s, y + .2, e - .012]], [c / 6, c % 2 / 2, (c + 1) / 6, (c % 2 + 1) / 2]); s += .112; }
+        else if (k === 1) { const w = .15, h = .1 + (c % 3) * .05; Q.hako(f, N, ['enji', 'waff', 'mint', 'beni', 'aoi', 'usui'][c], s, s + w, y, y + h, e - .2, e); Q.ita(f, N, 'shiro', s + .03, s + .09, y + .02, y + h - .02, e + .003); s += w + .008; }
+        else { Q.mawasu(f, N, ['daidai', 'mint', 'kin', 'enji', 'waff', 'gin'][c], s + .045, y, e - .05, [[0, .04], [.13, .042], [.15, .03]], 7); Q.mawasu(f, N, 'koge', s + .045, y + .15, e - .05, [[0, .034], [.02, .034], [.021, 0]], 7); s += .096; } }
+      for (let s = s0 + .08; s < s1 - .1; s += .34) Q.ita(f, N, 'shiro', s, s + .07, y - .036, y + .008, d1 + .016); }); Q.hako(f, N, 'ki', s0, s1, y0 + 1.81, y0 + 1.84, d0, d1 + .01); };
+  tana(1.02, 2.38, [1, 0, 2, 0]); tana(a + .1, -.42, [2, 0, 1, 1]);
+  // 樽：ふちまで漬物。右のガラスの内側
+  for (const [s, d, k] of [[2.74, -.55, 'kin'], [2.70, -1.0, 'enji']]) { Q.mawasu(f, N, 'waff', s, y0, d, [[0, .14], [.36, .175], [.36, .155], [.31, .15]], 14); Q.mawasu(f, N, k, s, y0 + .315, d, [[0, .15], [.02, .08], [.024, 0]], 14); for (const y of [.09, .27]) Q.mawasu(f, S, 'koge', s, y0 + y, d, [[0, .15 + y * .1], [.022, .152 + y * .1]], 14); }
+  for (const s of [a + .8, .7, 2.3]) Q.mawasu(f, S, 'koge', s, y1 - .39, -1.0, [[0, .17], [.05, .15], [.12, .03]], 14);   // 灯りのかさ
+  Q.men(f, N, 'shiro', 28, 1, (u, v) => { const q = u * 6.2832, w = 1 - .2 * v; return [-.86 + .13 * w * Math.sin(q) + .02 * Math.sin(q * 2), y1 - .98 + .66 * (1 - .05 * v) * Math.cos(q), -.13]; }); }
+
 export const SHOPS = {
   // 頼朝：柱・ガラス戸・赤いのれん「大人の甘酒」・長椅子・紫の旗「温泉…」は写真 1130-10・1130-12・1129-19。店の中の売り場は推定
   yori: (K, f, A, { block }) => { const [a, b, y0, y1, D] = A, { M, D: Q } = K, { S, P } = Q, yb = y1 - .22; K.heya(f, A, { hd: 'menu', mg: 'hako' }); block(f, a, b, y0 - .4, y0, -.12, .06, K.siro); block(f, a, b, yb, y1, -.14, .05, K.ki);
@@ -110,10 +127,10 @@ export const SHOPS = {
     { const d = .50, g = K.gy(f, 0, d), h = .45; Q.hako(f, S, 'ki', -.85, .85, g + h - .05, g + h, d - .17, d + .17); for (const s of [-.62, 0, .62]) Q.hako(f, S, 'ki', s - .05, s + .05, g - .15, g + h - .05, d - .13, d + .13); Q.hako(f, S, 'koge', -.62, .62, g + .16, g + .21, d - .02, d + .02); }
     { const s = -1.72, d = 1.2, g = K.gy(f, s, d); Q.hata(f, 'onsen', s, d, g, g + .42, g + 1.86, .5, -1); }
     // 売り場：かごの温泉たまご、漬物の袋、こんにゃくの串
-    for (const [s0, s1, d0, d1, h] of [[1.2, 2.3, -1.35, -.75, .62], [-1.1, -.3, -1.3, -.7, .66]]) { block(f, s0, s1, y0, y0 + h - .04, d0 + .04, d1 - .04, K.koi); Q.hako(f, S, 'ki', s0, s1, y0 + h - .04, y0 + h, d0, d1); }
+    if (V100) yori100(K, f, A); else for (const [s0, s1, d0, d1, h] of [[1.2, 2.3, -1.35, -.75, .62], [-1.1, -.3, -1.3, -.7, .66]]) { block(f, s0, s1, y0, y0 + h - .04, d0 + .04, d1 - .04, K.koi); Q.hako(f, S, 'ki', s0, s1, y0 + h - .04, y0 + h, d0, d1); }
     { const y = y0 + .62; for (const s of [1.25, 1.62]) { Q.hako(f, S, 'waff', s, s + .33, y, y + .09, -1.22, -.80); Q.q4(f, Q.P, 'tama', [[s + .02, y + .10, -.82], [s + .31, y + .10, -.82], [s + .31, y + .13, -1.20], [s + .02, y + .13, -1.20]], [0, 0, .6, 1]); for (let i = 0; i < 6; i++) Q.tama(f, Q.P, 'kin', [s + .06 + (i % 3) * .10, y + .125, -.90 - (i / 3 | 0) * .14], [.026, .031, .026], [i, .4, 0], 7, 5); } for (let i = 0; i < 2; i++) Q.q4(f, Q.P, 'tuke', [[2.0, y + .03 + i * .13, -.80 - i * .22], [2.27, y + .03 + i * .13, -.80 - i * .22], [2.27, y + .15 + i * .13, -.98 - i * .22], [2.0, y + .15 + i * .13, -.98 - i * .22]], [0, 0, .5, 1]); }
     { const y = y0 + .66; block(f, -1.05, -.35, y, y + .20, -1.2, -.85, K.gin); for (let i = 0; i < 5; i++) { const s = -.98 + i * .14; block(f, s, s + .012, y + .1, y + .42, -1.0, -.988, K.dai); for (let k = 0; k < 3; k++) block(f, s - .035, s + .045, y + .21 + k * .075, y + .27 + k * .075, -1.03, -.96, K.kon); } }
-    block(f, 1.15, 2.35, y0, y0 + 1.7, -2.6, -2.25, K.koi); for (let r = 0; r < 3; r++) Q.ita(f, Q.P, 'tuke', 1.2, 2.3, y0 + .25 + r * .48, y0 + .66 + r * .48, -2.24); for (const s of [a + .8, .7, 2.3]) K.tama(f, s, y1 - .42, -1.0); K.hikari(f, a, b, 2.6); },
+    if (!V100) block(f, 1.15, 2.35, y0, y0 + 1.7, -2.6, -2.25, K.koi); if (!V100) for (let r = 0; r < 3; r++) Q.ita(f, Q.P, 'tuke', 1.2, 2.3, y0 + .25 + r * .48, y0 + .66 + r * .48, -2.24); for (const s of [a + .8, .7, 2.3]) K.tama(f, s, y1 - .42, -1.0); K.hikari(f, a, b, 2.6); },
   chichi: (K, f, A, { block }) => { const [a, b, y0, y1, D] = A, { M } = K; K.heya(f, A); K.mise(f, a + .3, a + 2.5, y0, .62, -.35, -1.0, 'manju', 2); K.mise(f, b - 2.5, b - .3, y0, .62, -.35, -1.0, 'manju', 2); K.shima(f, a + .5, a + 2.1, y0, 1.25, -1.65, -2.1, 'hako'); K.shima(f, b - 2.1, b - .5, y0, 1.25, -1.65, -2.1, 'hako'); K.noren(f, 'noA', a + .30, a + 2.92, y1 - .56, y1 - .1, -.12); K.noren(f, 'noA', a + 3.24, b - .30, y1 - .56, y1 - .1, -.12); block(f, a + 3.02, a + 3.14, y0 - .3, y1, -.25, -.12, K.ki); for (let i = 0; i < 3; i++) block(f, a + 2.62, a + 2.98, y0 + .0 + i * .22, y0 + .2 + i * .22, -.85, -.5, K.dai); for (let i = 0; i < 5; i++) K.tama(f, a + .7 + i * 1.2, y1 - .3, -1.2, .08); block(f, a - .1, b + .1, y0 - .5, y0, -.2, .05, K.koi); K.hikari(f, a, b, 2.8); },
   // うまいもの処：くま・貼り紙・柱は写真 1129-19、右の売り口・串の看板・冷蔵ケース・折り戸・青い旗・青い黒板は写真 1128-08
   uma: (K, f, A, { block }) => { const [a, b, y0, y1, D] = A, { M, D: Q } = K, { S, P, N } = Q; K.heya(f, A, { hd: 'menu' }); block(f, a, b, y0 - .6, y0, -.2, .06, K.siro);

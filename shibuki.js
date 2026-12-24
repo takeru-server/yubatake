@@ -2,6 +2,7 @@
 // 毛羽と跳ねの形はクラウドの流体計算の絵。粒の数・大きさ・速さと水煙は、写真 1129-13・1129-15 の見た目に合わせた推定
 import * as THREE from 'three'; import { IRO, V97, pic, json, D } from './ochiru.js';
 export const SHIBUKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('shibuki') === 'old');
+export const V101 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v101') === 'old');   // V101：着水の跳ねの立て板3枚をやめる（下の辺が暗い弧の線に見えていた）。滝つぼの湯気と池の色は main.js。?v101=old で前の姿
 const f1 = v => v.toFixed(5), v3 = v => `vec3(${[v.x, v.y, v.z].map(f1).join()})`;
 /** o: scene, camera, renderer, rt, U, B, jv, dir, sideV, tJet, HIT, POOL, px(画面の点の数に直す値 {value}), karui, D2(絵の置き場) */
 export async function buildShibuki({ scene, camera, renderer, rt, U, B, jv, dir, sideV, tJet, HIT, POOL, px, karui, D2 = D }) {
@@ -24,6 +25,7 @@ export async function buildShibuki({ scene, camera, renderer, rt, U, B, jv, dir,
   const M = karui ? { fuchi: 60, hane: 30, kemu: 14, oki: 8 } : { fuchi: 230, hane: 130, kemu: 30, oki: 16 };
   for (let i = 0; i < M.oki; i++) add(3, r(), r(), r(), r());                     // 奥へ流れる大きい水煙
   for (let i = 0; i < 3; i++) add(4, i / 3, i - 1, r(), r());                      // 着水の跳ね（計算の絵）
+  if (V101) { S.length -= 12; K.length -= 12; }   // v101：上の3枚は描かない。乱数は使った後なので、ほかの粒の並びは変わらない
   for (let i = 0; i < M.kemu; i++) add(2, r(), r() * 2 - 1, r() * 2 - 1, r());    // 着水の水煙
   for (let i = 0; i < M.fuchi; i++) { const s = r() < .5 ? -1 : 1, a = r(), b = r(), c = r(); for (let k = 0; k < 7; k++) add(0, a + .018 * r(), s, b + .30 * (r() - .5), c); }   // 7粒ずつの房にする（ばらばらに散らすと雪に見える）
   for (let i = 0; i < M.hane; i++) { const a = r(), b = r() * 2 - 1, c = r() * 2 - 1, d = r(); for (let k = 0; k < 6; k++) add(1, a + .03 * r(), b + .12 * (r() - .5), c + .12 * (r() - .5), d + .25 * (r() - .5)); }

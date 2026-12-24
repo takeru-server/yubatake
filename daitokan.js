@@ -2,7 +2,7 @@
 // ?daito=old で前の形（daito.js。Google の外観画像を撮影位置から映す）に戻る。描く回数は2回（木、塗り壁ほか）。前の形の画像2枚と、映すための距離の計算は読まない・しない
 // 閉業した「銀の鈴」が開いていたころの店先（kanban.js の buildGin）と、平屋の前から道へ下りる坂は、前と同じ物をここから置く（?mukashi=0 で閉じた店）
 import * as THREE from 'three';
-import { yomu } from './goza.js';
+import { yomu } from './goza.js'; import { V100 } from './kyotsu.js';
 import { buildGin } from './kanban.js';
 import { okujo } from './shutten.js';
 const Q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -12,6 +12,8 @@ export async function buildDaitokan({ frame, block, put, plain, U, C, road, scen
   { const E = [[-15.05, 33.8, Y], [-15.35, 32.4, Y], [-16.3, 31.2, Y], [-21, 30.5, Y], [-21.4, 33.5, Y]], O = [[-14.6, 33.6, 4.0], [-14.2, 31, 4.3], [-15.6, 27.4, 4.93], [-21.5, 26.4, 5.38], [-25.5, 31.5, 5.33]], G = new THREE.BufferGeometry(), v = [], t = [];
     for (let i = 0; i < 4; i++) for (const q of [E[i], O[i], O[i + 1], E[i], O[i + 1], E[i + 1]]) { v.push(q[0], q[2], q[1]); t.push(q[0] * .2, q[1] * .2); }
     G.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); G.computeVertexNormals(); put(G, road); }   // 坂（daito.js から写した物）
+  if (V100) { // v100：奥まった所の戸。紫の1色の板に見えたので、黒い板・金属の枠・桟・取っ手を重ねる（黒い戸はストリートビュー 2026年10月で確認。桟の割りと取っ手は推定）
+    const f = frame([-10.9, 44.6], [-17.47, 34.24]), d = -1.12; block(f, .95, 1.95, 4.9, 6.75, d - .02, d + .012, C.black); for (const [a, b, y0, y1, t] of [[.90, .96, 4.88, 6.81, .05], [1.94, 2.0, 4.88, 6.81, .05], [.90, 2.0, 6.75, 6.81, .05], [1.0, 1.9, 5.62, 5.66, .025], [1.0, 1.9, 5.0, 5.03, .025], [1.0, 1.9, 6.62, 6.65, .025], [1.0, 1.03, 5.0, 6.65, .025], [1.87, 1.9, 5.0, 6.65, .025], [1.78, 1.81, 5.70, 5.98, .075]]) block(f, a, b, y0, y1, d, d + t, C.rail); }
   if (Q.get('mukashi') !== '0') buildGin({ k0, k1, k2, Y, put, block, plain, C, U, scene, dy: -.7 });
   const na = window.KARUI ? 'daitokan_s' : 'daitokan'; await yomu({ scene, U, na }); okujo(scene);
   const m = scene.getObjectByName(na + '_mono').material, f = m.onBeforeCompile;

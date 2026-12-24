@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export const V91 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v91') !== 'old';   // v91：絵を貼っていない一色の床・壁・ひさしの裏に、今ある water.webp で粒・木目・しみを付ける。?v91=old で前の姿
 export const V94 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v94') !== 'old';   // v94：昼の日陰の黒い板・軒の裏が黒くつぶれるのを直す。?v94=old で前の姿
 export const V98 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v98') !== 'old';   // v98：川底の細かい波、樋の下の暗さと脚の根元、岸の岩の小さな穴、黒い板の足元の泥の斑、光泉寺の踊り場の色。?v98=old で前の姿
+export const V100 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v100') !== 'old';   // v100：日陰の明るい壁の青みを弱める、頼朝の売り場と壁、足湯カフェの奥、地図から作った店の棚とのれん、大東舘の戸。?v100=old で前の姿
 export const SORA = { o: [-50, 0, -92], n: [200, 64, 316], s: .5, cols: 8 };   // 端の位置、升目の数、升目の大きさ(m)、絵に並べる列の数
 export async function loadSora() { const { n: [nx, ny, nz], cols } = SORA; const im = new Image(); await new Promise((ok, ng) => { im.onload = ok; im.onerror = ng; im.src = './assets/sora.webp'; }); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const D = new Uint8Array(nx * ny * nz); for (let j = 0; j < ny; j++) { const q = g.getImageData(j % cols * nx, (j / cols | 0) * nz, nx, nz).data; for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) D[i + nx * (j + ny * k)] = q[(k * nx + i) * 4]; }
   c.width = c.height = 1; const t = new THREE.Data3DTexture(D, nx, ny, nz); t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
@@ -20,7 +21,8 @@ export function kyotsu({ scene, U, H, sora, tatemono, nozoku = new Set() }) {
         if(ky94*kyL>0.&&ambientLightColor.r>.5){ float nk=smoothstep(.3,.8,-kn.y)*kyL, hi=dot(reflectedLight.directDiffuse,vec3(PI))/max(dot(material.diffuseColor,vec3(1.)),.003);   /* v94：昼（ambientLightColor が 0 でないとき）の日の当たらない所だけ。黒い板の濃すぎる色を持ち上げ（kyA）、下を向いた面には地面からの茶色い照り返しを足す。強さは推定 */
           float z94=dot(material.diffuseColor,vec3(.3,.59,.11)), y94=1.-smoothstep(1.6,3.2,z94/kyZ); kyA=mix(${V98 ? 'clamp(kyZ*clamp(kyA,1.,8.)/z94,1.,8.)' : '1.'},mix(clamp(kyA,1.,8.),1.,smoothstep(.05,.15,z94)),y94); kyW*=${V98 ? 'mix(.7,1.,y94)' : 'y94'}; /* 後から付く足元の泥・苔（yogore.js）は明るくしない */
           reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(.3,.59,.11))),.55*clamp((kyA-1.)*.5,0.,1.)*(1.-smoothstep(0.,1.2,hi))); /* 黒に近い茶は、明るくすると赤く出るので彩度を下げる */
-          reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(vec3(1.),vec3(1.07,1.03,.83),clamp(kyA-1.,0.,1.))*kyA*(1.+vec3(1.,.78,.52)*ky94*max(nk*1.2,(1.-kyS)*mix(.4,2.6,kyW)*kyL)),1.-smoothstep(0.,1.2,hi)); }
+          reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(vec3(1.),vec3(1.07,1.03,.83),clamp(kyA-1.,0.,1.))*kyA*(1.+vec3(1.,.78,.52)*ky94*max(nk*1.2,(1.-kyS)*mix(.4,2.6,kyW)*kyL)),1.-smoothstep(0.,1.2,hi));${V100 ? `
+          float w10=.62*smoothstep(.22,.45,z94)*(1.-smoothstep(0.,1.2,hi)); reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,dot(reflectedLight.indirectDiffuse,vec3(.3,.59,.11))*material.diffuseColor/max(z94,.01)*vec3(.98,1.,1.05),w10); /* v100：日陰の明るい壁だけ、空の青を弱めて壁の色を残す（明るさは同じ。強さは推定） */` : ''} }
 #endif
       }`);
       if (!KY.includes('y')) F = F.replace('#include <alphamap_fragment>', `
