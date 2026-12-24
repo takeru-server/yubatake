@@ -4,7 +4,7 @@
 // 字は読めた物だけ（東京 軽井沢、TIGRE）。柱の寄進者の名と、記念の石の広場の側の字は入れていない
 // 描く回数：全部で1回
 import * as THREE from 'three';
-import { YUKA_GLSL } from './yuka52.js';
+import { YUKA_GLSL } from './yuka52.js'; import { V64 } from './hiroba58.js';
 export const V57 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v57') !== 'old';
 const F32 = THREE.Float32BufferAttribute, L0 = [.62, 42.3], R0 = [3.5, 41.22];   // 入口の左右の太い柱の真ん中
 const HIDARI = [L0, [-.36, 42.54], [-2.83, 42.71], [-4.53, 42.36], [-6.39, 41.37], [-7.74, 39.29], [-10.97, 33.41], [-11.25, 30.32]], MIGI = [R0, [5.3, 40.25], [6.93, 39.11], [8.41, 37.42], [9.17, 35.23], [9.53, 32.95]];
@@ -88,6 +88,11 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
   maru([2.7, 41.22], .205, 11, '#fff', .006); for (const c of [[-2.54, 46.0], [-1.89, 46.5]]) maru(c, .105, 7, '#9a6660', .008, 16);
   { const p = [[-.04, 49.24], [.9, 49.5], [2.05, 49.36], [2.77, 50.56], [1.81, 52.61], [1.3, 52.91], [.4, 52.4], [-.55, 52.13]], c = [1.1, 51.05]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], q = (r, t) => { const x = mix(c[0], mix(a[0], b[0], t), r), z = mix(c[1], mix(a[1], b[1], t), r); return [[x, men(x, z) + .003, z], [x, z]]; }; for (let j = 0; j < 7; j++) for (let k = 0; k < 6; k++) { const g = [q(j / 7, k / 6), q((j + 1) / 7, k / 6), q((j + 1) / 7, (k + 1) / 6), q(j / 7, (k + 1) / 6)]; yon(...g.map(v => v[0]).reverse(), ...g.map(v => v[1]).reverse(), 8, '#908d86'); } } }
   shikaku([1.31, 51.03], [-.27, .96], .75, 1.3, 6, '#7a675b', .012); maru([.7, 49.32], .16, 7, '#6b6966', .010, 18); maru([1.76, 53.68], .56, 8, '#8d8b85', .006, 8); maru([1.76, 53.68], .35, 7, '#5c6670', .014);
+  if (V64) {   // 南の広場のふた（v64）。形・色・場所はストリートビュー 2026年10月（計算は tools/v64/sokuryo64.py）。模様の細部は推定
+    maru([8.07, -47.94], .37, 7, '#b09a80', .010); maru([7.52, -46.25], .37, 8, '#6d655b', .006); maru([7.52, -46.25], .335, 6, '#a88f7a', .012); maru([6.84, -46.19], .165, 7, '#b5745c', .010, 20);
+    { const p = [[6.3, -47.83], [7.31, -48.13], [7.5, -46.82], [6.42, -46.74]], q = (a, b) => [mix(mix(p[0][0], p[1][0], a), mix(p[3][0], p[2][0], a), b), mix(mix(p[0][1], p[1][1], a), mix(p[3][1], p[2][1], a), b)]; yuka((a, b) => [...q(a, b), a, b], 0, 0, 6, 6, 8, '#5f5e5a', .004, 1); }   // 四角い、濃い灰色のふた
+    maru([-5.78, -45.45], .19, 7, '#8b8780', .010, 20);
+    const e2 = [.31, -.951]; shikaku([-7.63, -47.36], e2, .82, 1.04, 8, '#a8a297', .012); for (const s of [-.255, .255]) shikaku([-7.63 + e2[0] * s, -47.36 + e2[1] * s], e2, .74, .47, 6, '#8d7a6c', .017); }
   // TIGRE の板：山びこの右の建物の脇、生け垣の端の手前。道の側を向く
   { const f = [.2335, -.9723], c = [-23.05, -4.75], y = H(...c) - .04, v = s => [c[0] + f[0] * s, y, c[1] + f[1] * s], w = .385; hako(v(w), v(-w), .07, 2.0, 10, '#141416'); const o = [.9723 * .037, .2335 * .037], q = (s, h) => [c[0] + f[0] * s + o[0], y + h, c[1] + f[1] * s + o[1]], [X, Y, Wd, Hh] = E_TIG, a = X / 1024, b = (X + Wd) / 1024, d = 1 - (Y + Hh) / 256; yon(q(-.31, 1.25), q(.31, 1.25), q(.31, 1.93), q(-.31, 1.93), [a, d], [b, d], [b, 1], [a, 1], 5, '#fff'); }
 
@@ -106,6 +111,7 @@ export function buildKado57({ scene, ground, H, U, hikari }) {
     else if(k<8.5){ diffuseColor.rgb*=mix(.72,1.18,a.r*.5+b.g*.5); }
     else if(k<9.5){ float w=texture2D(t57,vHk*3.7).r*.5+texture2D(t57,vHk*9.1).g*.5; diffuseColor.rgb*=mix(.38,1.,smoothstep(.26,.50,w)); }
     else if(k<10.5){ diffuseColor.rgb*=mix(.85,1.15,a.r); }
-    else { float w=atan(vT.y,vT.x), h=smoothstep(.2,.35,abs(fract(w*2.865)-.5)*2.); vec3 c=r>.92?vec3(.10):r>.62?mix(vec3(.42,.33,.26),vec3(.30,.045,.04),h):r>.56?vec3(.10):mix(vec3(.40,.33,.25),vec3(.10,.20,.27),smoothstep(.45,.55,texture2D(t57,vT*.6+.1).r)); diffuseColor.rgb=c*mix(.8,1.1,b.r); } }`); }; m.customProgramCacheKey = () => 'kado57';
+    else { float w=atan(vT.y,vT.x), h=smoothstep(.2,.35,abs(fract(w*2.865)-.5)*2.); vec3 c=r>.92?vec3(.10):r>.62?mix(vec3(.42,.33,.26),vec3(.30,.045,.04),h):r>.56?vec3(.10):mix(vec3(.40,.33,.25),vec3(.10,.20,.27),smoothstep(.45,.55,texture2D(t57,vT*.6+.1).r)); diffuseColor.rgb=c*mix(.8,1.1,b.r); } }`); if (V64) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(abs(vS-5.)<.5&&vT.x<.64) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.86)*.36*hkN;');   // 夜の「東京 軽井沢」の字：この板の夜の写真は無い。夜の写真 1128-16 の別の標識の白い矢印（約130/255）と同じくらいに見える明るさ
+  }; m.customProgramCacheKey = () => 'kado57';
   const o = new THREE.Mesh(g, hikari ? hikari(m, 'k57') : m); o.name = 'kado57'; o.castShadow = o.receiveShadow = true; scene.add(o);
 }
