@@ -4,6 +4,20 @@ import * as THREE from 'three';
 export const IWA = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('iwa') === 'old');
 // v79：滝の上の岩・灯籠のまわり・崖・跳ねる岩に、CC0写真 1129-07 の小石まじりの岩肌（assets/cliff/jari.webp。tools/v79/make_jari.py）を貼る。?v79=old で前の姿
 export const V79 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v79') === 'old'), JARI = { value: null };
+// v83：源泉池と岸に積んだ岩（main.js の iwa2）の色・水ぎわ・形のばらつき。写真 1130-09・1130-10 の、黒い溶岩・灰色・茶色・白い粉をかぶった岩の混ざり方に寄せた。割合は目で見た推定。?v83=old で前の姿
+export const V83 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v83') === 'old');
+/** 色の式。vS：岩ごとの乱数 vL：岩の中の高さ(-1〜1) PW：源泉池の湯面。絵を引く回数は3回（前は5回） */
+export const IRO83 = PW => `{ vec3 n=normalize(vIn), w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; float d=dom(tDt,vIw*.55,w), r=dom(tRk,vIw*.42,w); vec3 jq=vIw*1.4+vS*7., jx=dFdx(vIw)*1.4, jy=dFdy(vIw)*1.4; vec3 j=(w.x>max(w.y,w.z)?textureGrad(tJr,jq.zy,jx.zy,jy.zy):w.y>w.z?textureGrad(tJr,jq.xz,jx.xz,jy.xz):textureGrad(tJr,jq.xy,jx.xy,jy.xy)).rgb*5.2; float jl=dot(j,vec3(.333)), s2=fract(vS*17.3), up=smoothstep(-.1,.8,n.y);
+      float kH=smoothstep(.36,.38,vS), kC=smoothstep(.74,.76,vS), kS=smoothstep(.89,.91,vS); vec3 c=mix(mix(mix(vec3(.070,.065,.061),vec3(.165,.152,.138),kH),vec3(.150,.113,.088),kC),vec3(.29,.27,.245),kS)*(.72+.56*s2);
+      c*=mix(vec3(1.),j,.50)*mix(.70,1.28,smoothstep(.25,.70,d)); c=mix(c,vec3(.34,.32,.29)*(.65+.35*jl),smoothstep(.50,.72,r*.55+d*.45+.10*s2)*(.25+.75*up)*mix(.12,.55,kH));   // 上の面に薄くかぶった白い粉
+      c*=mix(.22,1.,smoothstep(-.75,.30,vL+(d-.5)*.5));   // 岩どうしのすき間に落ちる下の方は暗い
+      float y=vIw.y-${PW.toFixed(3)}+(d-.5)*.10, ik=smoothstep(-20.9,-21.5,vIw.z), ha=(1.-smoothstep(.015,.075,y))*ik, nu=smoothstep(.02,.07,y)*(1.-smoothstep(.10,.19,y))*ik; c*=1.-.45*nu; c=mix(c,mix(vec3(.46,.47,.30),vec3(.20,.25,.085),smoothstep(.45,.65,r))*(.5+.5*jl),ha*.80); iWe=nu;   // 水ぎわ：湯の花の黄色い白と緑、その上に濡れた帯
+      iH=d*.60+jl*.16; diffuseColor.rgb=c; }`;
+/** 1つの形を違う形に見せる：回してから縦横を別々に伸ばし、斜めにずらす。o：位置・大きさ・向きを入れた物体 q(k)：岩ごとの乱数 s：大きさの倍率 */
+const _A = new THREE.Matrix4(), _E = new THREE.Euler();
+export function yugami(o, q, s = 1) { const b = o.scale, m = Math.cbrt(b.x * b.y * b.z) * s, tate = q(0) < .22, h = tate ? 1.25 + .35 * q(1) : .68 + .40 * q(1), a = 1 + .42 * (q(2) - .5), c = 1 / Math.sqrt(h); b.set(1, 1, 1); o.updateMatrix(); const S = (k, w) => (q(k) - .5) * w;
+  o.matrix.multiply(_A.set(m * c * a, m * S(3, .7), m * S(4, .5), 0, 0, m * h, 0, 0, m * S(5, .5), m * S(6, .7), m * c / a, 0, 0, 0, 0, 1)).multiply(_A.makeRotationFromEuler(_E.set(6.283 * q(7), 6.283 * q(8), 6.283 * q(9)))); }
+
 /** 上の岩の、20cmほどの大きなしわをならす。ty＝上の面の高さの表（書き換える）。戻り値は下げた量の表。湯の落ち口の前後は動かさない（湯が岩から浮くため） */
 export function narasu(ty, [x0, dx, nx], [z0, dz, nz]) { const d = new Float32Array(nx * nz), R = [6, 3], W = (u, v) => Math.exp(-(u * u * dx * dx + v * v * dz * dz) / .055); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (ty[k] < 3.35) continue; let a = 0, w = 0, t = 0; for (let v = -R[1]; v <= R[1]; v++) for (let u = -R[0]; u <= R[0]; u++) { const I = i + u, J = j + v, g = W(u, v); t += g; if (I < 0 || J < 0 || I >= nx || J >= nz || ty[J * nx + I] < 3.3) continue; a += g * ty[J * nx + I]; w += g; }
     const x = x0 + i * dx, yu = Math.max(1 - stp(.45, .75, Math.abs(x - .05)), 1 - stp(.40, .70, Math.abs(x - 2.95)), 1 - stp(1.0, 1.3, Math.abs(x - 5.45))), hashi = 1 - stp(.75, .97, w / t); d[k] = Math.max(-.2, Math.min(.3, (ty[k] - a / w) * .85)) * stp(3.35, 3.6, ty[k]) * (1 - yu * hashi); } for (let k = 0; k < d.length; k++) ty[k] -= d[k]; return d; }

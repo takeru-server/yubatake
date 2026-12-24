@@ -1,6 +1,7 @@
 // v82：最初の画面でCGに見える所の直し。車道と石畳に、小石の粒・ひび・埋めた跡・しみ・溝のすり減り（石畳は滝の柵ぎわのぬれも）を足し、太陽の丸い縁を光のにじみにする。?v82=old で前の姿
 // 粒の絵は CC0写真 1128-08 の石の柵の画素（tools/v82/make_ji.py）。ひび・埋めた跡・ぬれの場所と形は推定（地面が写ったCC0写真が無い）。描く回数も描画プログラムの数も増えない
 import * as THREE from 'three';
+const V84 = new URLSearchParams(location.search).get('v84') !== 'old';
 export const V82 = new URLSearchParams(location.search).get('v82') !== 'old';
 // 太陽のまわり：s=日の向きとの近さ。前は明るさが上限に当たって、直径約3度の縁のはっきりした丸に見えた
 export const HI82 = V82 ? '1.-exp(-(pow(s,24.)*.24+pow(s,200.)*.5+pow(s,900.)*1.2+pow(s,6000.)*3.))' : 'clamp(pow(s,24.)*.22+pow(s,220.)*.35+pow(s,2500.)*1.5,0.,1.)';
@@ -29,6 +30,7 @@ export function jimen82(mPave, mAsph, U) {
       R('#include <common>', '#include <common>' + ATAMA); R('#include <alphamap_fragment>', G + '\n#include <alphamap_fragment>');
       R('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.70,nu82);');
       R('#include <emissivemap_fragment>', `normal=normalize(mix(nonPerturbedNormal,normal,${n.toFixed(2)}*(1.-.85*nu82)));\n#include <emissivemap_fragment>`);
+      if (V84) R('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=mix(vec3(1.12,1.,.86),vec3(1.),hkN);');   // v84：昼と朝の地面の影の青みを、写真 1129-13 の柵の影（47,49,56）へ寄せる
       if (m === mPave && g.includes('st*mix(.42,1.10,g)')) R('st*mix(.42,1.10,g)', 'st*mix(mix(.40,.84,smoothstep(.34,.70,y2+.5+(a-.5)*.8)),1.06,g)');   // 筋の溝：踏まれる所は浅く、土がつまる
       g = g.replace('uniform sampler2D tY52;', '').replace('uniform sampler2D tZ58, tW58;', 'uniform sampler2D tZ58;').replace(/\b(tY52|tW58)\b/g, 'tKo');   // 1回に使える絵は16枚まで。同じ水の絵を別の名前で3回渡していたので1つにまとめる
       s.fragmentShader = g; }; m.customProgramCacheKey = () => k + 'v82'; m.needsUpdate = true; }
