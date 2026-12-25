@@ -1,5 +1,6 @@
 // 空中の視点の新しい操作（試作。?sora2=1 のときだけ sanpo.js が読み込む）。空中＝街を見渡して行き先を選ぶ、歩く＝その場を味わう、と役目を分ける。
-// 指：1本でなぞる＝その場で見回す（歩く時と同じ soraMiru） ／ 2本をそろえてなぞる＝高さはそのままで動く ／ 2本でつまむ・広げる＝高さ ／ 2回たたく＝降りる。マウス：左＝見回す、右＝動く、ホイール＝高さ、ダブルクリック＝降りる
+// 指（v121。地図アプリと同じ）：1本でなぞる＝高さはそのままで動く ／ 2本をそろえてなぞる＝その場で見回す（歩く時と同じ soraMiru） ／ 2本をひねる＝向きが変わる ／ 2本でつまむ・広げる＝高さ ／ 2回たたく＝降りる。マウス：左＝動く、右＝見回す、ホイール＝高さ、ダブルクリック＝降りる
+// ?v121=old で前の割り当て（1本＝見回す、2本＝動く。マウスも左右が逆）。計算は同じ物を使う
 // 滑って止まる動き・画面の上の長さを街の長さに直す計算は、three.js の OrbitControls の物を使う（指の受け取りだけ止めてある）
 // 向き yaw・上下 pitch は sanpo.js と同じ（0 が -z 向き、増えると左へ回る。pitch は下向きが負）。位置は [x,y,z]
 
@@ -26,7 +27,7 @@ export function susumeru(a, q, naka) { let p = [...a]; const n = Math.max(1, Mat
 export function hiraku(w, akiru, saki) { const L = [0]; for (let i = 1; i <= 6; i++) L.push(i * 30, -i * 30); for (const a of L) if (akiru(w + a * DO)) return kakudo(w + a * DO); return kakudo(w + L.map(a => [saki(w + a * DO), a]).reduce((a, b) => b[0] > a[0] + .3 ? b : a)[1] * DO); }
 
 /** 2本の指が、そろって動いた（'yoko'）か、つまむ・広げる（'taka'）か。aida=指の間の長さの変わり、naka=2本の真ん中の動き（画素）。8画素までは決めない（null） */
-export const dochira = (aida, naka) => Math.max(Math.abs(aida), naka) < 8 ? null : Math.abs(aida) > naka ? 'taka' : 'yoko';
+export const dochira = (aida, naka, hineri = 0) => { const a = Math.abs(aida); return Math.max(a, naka, hineri) < 8 ? null : hineri > a && hineri > naka * 2.4 ? 'hineru' : a > naka ? 'taka' : 'yoko'; };   // hineri=ひねり（指の間の長さ×回った角度。画素）。1本を置いたまま片方だけ動かしたときは、ひねりにしない
 /** 高さ h を bai 倍にする。上限・下限の手前2mからは少しずつ効かなくし、範囲から出さない */
 export function takasaKae(h, bai) { const d = h * (bai - 1), n = Math.max(0, d > 0 ? TAKASA.max - h : h - TAKASA.min); return seigen(h + d * Math.min(1, Math.max(.08, n / 2)), TAKASA.min, TAKASA.max); }
 /** ばねのように、なめらかに動き出してなめらかに止まる。a=今、b=行き先、v=今の速さ、s=かかる時間の目安(秒)、t=進める秒数。[次の位置, 次の速さ] */
@@ -35,7 +36,7 @@ export function bane(a, b, v, s, t) { const w = 2 / s, x = w * t, e = 1 / (1 + x
 // ---------- 画面とつなぐ部分 ----------
 const MAWARI = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.8, .8], [.8, -.8], [-.8, .8], [-.8, -.8]];
 /** o は sanpo.js から渡される道具：app, sora=soraSousa の返り値, ground, world, ikeru, miru, kyori(cx,cy)=画面のそこに見えている所までの距離, akiru, ME, muki()=[pitch,yaw], mawaru(dx,dy,下の限り,上の限り,速さ)=その場で首を振る, ka()=空中で操作してよいか, hint(字), oriru(x,z,yaw)=そこへ降りて歩く, yubiKa()=指の機械か */
-export function tsunagu(o) { const { app, sora, ground, miru } = o, c = app.camera, C = app.controls, el = C.domElement, yubi = new Map(), tap = makeTataku(), tapM = makeTataku(.45); let oshieta = false, fusei = false, rin = null;   // yubi=いま触れている指（マウスはボタン b つき）、fusei=この触り方では「たたく」にしない（2本指になった等）、rin=たたいた印
+export function tsunagu(o) { const V121 = new URLSearchParams(location.search).get('v121') !== 'old'; const { app, sora, ground, miru } = o, c = app.camera, C = app.controls, el = C.domElement, yubi = new Map(), tap = makeTataku(), tapM = makeTataku(.45); let oshieta = false, fusei = false, rin = null;   // yubi=いま触れている指（マウスはボタン b つき）、fusei=この触り方では「たたく」にしない（2本指になった等）、rin=たたいた印
   let futari = null, saki = null, v = 0, osoi = false;   // futari=2本指の動きの始め { d0,x0,y0, m=dochira の答え }、saki=めざす高さ（足元の地面から。null なら高さに触らない）、v=上下の速さ、osoi=範囲の外から、ゆっくり入っている途中
   Object.assign(C, { enableDamping: true, enableZoom: false, maxDistance: 400, maxPolarAngle: Math.PI, touches: { ONE: null, TWO: null }, mouseButtons: { LEFT: null, MIDDLE: null, RIGHT: null } });
   const ndc = (x, y) => { const r = el.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2]; };
@@ -73,13 +74,14 @@ export function tsunagu(o) { const { app, sora, ground, miru } = o, c = app.came
   const jikoku = e => (e.timeStamp || performance.now()) / 1000;
   function osu(e) { if (!o.ka()) { yubi.clear(); return; } if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return; if (e.isPrimary && yubi.size) for (const [i, q] of yubi) if (e.pointerType !== 'touch' || jikoku(e) - q.T > 1.5) yubi.delete(i);   // v120：離し忘れの指だけ消す。前は全部消したので、2本のうち1本を置き直すと1本指と数えて見回すだけになることがあった
     futari = null;
-    if (yubi.size) fusei = true; else { fusei = e.button === 2; tomeru(); if (osoi) { saki = null; v = 0; osoi = false; } } if (e.button === 2) tsukamu(e.clientX, e.clientY);
-    yubi.set(e.pointerId, { x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, d: 0, t: jikoku(e), T: jikoku(e), b: e.button, asobi: 0 }); }   // x,y=当てた所、X,Y=今の所、asobi=この画素数を動くまでは見回さない
+    if (yubi.size) { fusei = true; if (V121) C._panOffset.set(0, 0, 0); } else { fusei = e.button === 2; tomeru(); if (osoi) { saki = null; v = 0; osoi = false; } } if (!yubi.size && (e.button === 2) !== V121) tsukamu(e.clientX, e.clientY);
+    yubi.set(e.pointerId, { x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, d: 0, t: jikoku(e), T: jikoku(e), b: e.button, asobi: V121 && e.pointerType === 'touch' && !yubi.size ? 6 : 0 }); }   // x,y=当てた所、X,Y=今の所、asobi=この画素数を動くまでは見回さない
+  const nazoru = (dx, dy, v) => { const h = o.muki()[0]; o.mawaru(dx, dy, Math.min(-MIAGE, h), Math.max(MIAGE, h), v); };
   function ugoita(e) { const y = yubi.get(e.pointerId); if (!y) return; if (!o.ka()) { yubi.clear(); return; } y.T = jikoku(e); y.d = Math.max(y.d, Math.hypot(e.clientX - y.x, e.clientY - y.y)); const dx = e.clientX - y.X, dy = e.clientY - y.Y;
-    if (yubi.size === 1) { if (y.asobi && Math.hypot(dx, dy) < y.asobi) return; if (y.asobi) y.asobi = 0; else if (y.b === 2) hipparu(y.X, y.Y, e.clientX, e.clientY); else { const M = e.pointerType === 'mouse'; const h = o.muki()[0]; o.mawaru(dx, dy, Math.min(-MIAGE, h), Math.max(MIAGE, h), M ? -1.1 : 1.5); } y.X = e.clientX; y.Y = e.clientY; return; }
-    const F = [...yubi.values()].slice(0, 2), hakaru = () => [Math.hypot(F[0].X - F[1].X, F[0].Y - F[1].Y), (F[0].X + F[1].X) / 2, (F[0].Y + F[1].Y) / 2], [d0, x0, y0] = hakaru(); y.X = e.clientX; y.Y = e.clientY; if (!F.includes(y)) return; const [d1, x1, y1] = hakaru();
-    futari ??= { d0, x0, y0, m: null }; if (futari.m === 'yoko') hipparu(x0, y0, x1, y1); else if (futari.m === 'taka') kaeru((Math.max(40, d0) / Math.max(40, d1)) ** 1.3);   // 始めの動きで決め、指を足す・離すまで変えない
-    else if (futari.m = dochira(d1 - futari.d0, Math.hypot(x1 - futari.x0, y1 - futari.y0))) { if (futari.m === 'yoko') tsukamu(x1, y1); } }
+    if (yubi.size === 1) { if (y.asobi && Math.hypot(dx, dy) < y.asobi) return; if (y.asobi) { y.asobi = 0; if (V121) tsukamu(e.clientX, e.clientY); } else if ((y.b === 2) !== V121) hipparu(y.X, y.Y, e.clientX, e.clientY); else nazoru(dx, dy, e.pointerType === 'mouse' ? -1.1 : 1.5); y.X = e.clientX; y.Y = e.clientY; return; }
+    const F = [...yubi.values()].slice(0, 2), hakaru = () => [Math.hypot(F[0].X - F[1].X, F[0].Y - F[1].Y), (F[0].X + F[1].X) / 2, (F[0].Y + F[1].Y) / 2, Math.atan2(F[1].Y - F[0].Y, F[1].X - F[0].X)], [d0, x0, y0, k0] = hakaru(); y.X = e.clientX; y.Y = e.clientY; if (!F.includes(y)) return; const [d1, x1, y1, k1] = hakaru();
+    futari ??= { d0, x0, y0, k0, m: null }; if (futari.m === 'yoko') V121 ? nazoru(x1 - x0, y1 - y0, 1.5) : hipparu(x0, y0, x1, y1); else if (futari.m === 'hineru') nazoru(-kakudo(k1 - k0) * innerHeight / (c.fov * DO), 0, 1); else if (futari.m === 'taka') kaeru((Math.max(40, d0) / Math.max(40, d1)) ** 1.3);   // 始めの動きで決め、指を足す・離すまで変えない
+    else if (futari.m = dochira(d1 - futari.d0, Math.hypot(x1 - futari.x0, y1 - futari.y0), V121 ? Math.abs(kakudo(k1 - futari.k0)) * d1 : 0)) { if (futari.m === 'yoko' && !V121) tsukamu(x1, y1); } }
   function hanasu(e, yameta) { const y = yubi.get(e.pointerId); if (!y) return; yubi.delete(e.pointerId); futari = null; for (const q of yubi.values()) q.asobi = 12;   // 2本をほぼ同時に離すとき、残った1本のわずかな動きで見回さない
     if (yameta || yubi.size || fusei || !o.ka()) { tap.kesu(); tapM.kesu(); return; } if ((e.pointerType === 'mouse' ? tapM : tap).hanasu(e.clientX, e.clientY, y.t, jikoku(e), y.d)) tataita(e.clientX, e.clientY); }
   /** 印を出し、いちばん近い立てる所へ降りる */
@@ -92,7 +94,7 @@ export function tsunagu(o) { const { app, sora, ground, miru } = o, c = app.came
 
   /** 毎コマ（t 秒）。説明を1回だけ出し、印を動かす（降り始めた後も出し切る） */
   function tick(t) { if (o.ka()) { C.dampingFactor = 1 - Math.exp(-t * 12); if (C._panOffset.length() < .02) C._panOffset.set(0, 0, 0); takasa(t); }   // 滑る長さをコマ数によらず同じにし、最後の2cmは切って早く止める（止まって0.5秒で main.js が細かく描く）
-    if (!oshieta && o.ka() && !document.getElementById('load')) { oshieta = true; o.hint(o.yubiKa() ? '1本指で見回す ／ 2本指でなぞると動く ／ 2本指でつまむと上がり、広げると下りる ／ 行きたい所を2回たたくと、そこへ降りる' : 'ドラッグで見回す ／ 右ドラッグで動く ／ ホイールで高さが変わる ／ 行きたい所をダブルクリックすると、そこへ降りる'); } if (rin?.S) { rin.t += t; rinKaku(); } }
+    if (!oshieta && o.ka() && !document.getElementById('load')) { oshieta = true; o.hint(V121 ? o.yubiKa() ? '1本指でなぞると動く ／ 2本指でなぞると見回す ／ 2本指でつまむと上がり、広げると下りる ／ 行きたい所を2回たたくと、そこへ降りる' : 'ドラッグで動く ／ 右ドラッグで見回す ／ ホイールで高さが変わる ／ 行きたい所をダブルクリックすると、そこへ降りる' : o.yubiKa() ? '1本指で見回す ／ 2本指でなぞると動く ／ 2本指でつまむと上がり、広げると下りる ／ 行きたい所を2回たたくと、そこへ降りる' : 'ドラッグで見回す ／ 右ドラッグで動く ／ ホイールで高さが変わる ／ 行きたい所をダブルクリックすると、そこへ降りる'); } if (rin?.S) { rin.t += t; rinKaku(); } }
 
   addEventListener('pointerdown', e => { if (e.target === el || e.pointerType === 'touch' && yubi.size === 1 && !yubi.has(e.pointerId)) osu(e); }, true); addEventListener('pointermove', ugoita, true); el.addEventListener('wheel', e => { if (!o.ka()) return; e.preventDefault(); kaeru(Math.exp(seigen(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -200, 200) * .0015)); }, { passive: false });
   addEventListener('pointerup', e => hanasu(e, false), true); addEventListener('pointercancel', e => hanasu(e, true), true);   // OrbitControls より前に動く
