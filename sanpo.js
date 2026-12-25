@@ -305,7 +305,7 @@ if (typeof document !== 'undefined') {
     if (agari) Y = Math.max(Y, ground(X, Z) + .7); const p = Math.cos(h) * D; c.position.set(X, Y, Z); c.quaternion.setFromEuler(euler.set(h, w, 0)); app.controls.target.set(X - Math.sin(w) * p, Y + Math.sin(h) * D, Z - Math.cos(w) * p); if (walking) setFov(48, 84); else setFov(40, 80);
     if (utsu && utsu.k < 1) { c.fov += utsu.fov * (1 - e); c.updateProjectionMatrix(); applied = c.fov; } else utsu = null; }
   function hint(t) { const h = $('sHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6000); }
-  function paint() { document.body.classList.toggle('aruku', walking); document.body.classList.toggle('yubi', touched); $('sWalk').textContent = walking ? '視点に戻る' : '歩く'; const s = $('sOto'); s.hidden = !window.Oto; s.textContent = otoOn ? '音：オン' : '音：オフ'; s.setAttribute('aria-pressed', otoOn); if (!walking) $('sHint').style.opacity = 0; }
+  function paint() { document.body.classList.toggle('aruku', walking); document.body.classList.toggle('yubi', touched); $('sWalk').textContent = walking ? '空から見る' : '歩く'; const s = $('sOto'); s.hidden = !window.Oto; s.textContent = otoOn ? '音：オン' : '音：オフ'; s.setAttribute('aria-pressed', otoOn); if (!walking) $('sHint').style.opacity = 0; }
 
   async function toggleOto() { const O = window.Oto; if (!O) return; otoOn = !otoOn; paint(); try { if (otoOn && !otoStarted) { otoStarted = true; await O.start(); } O.setMuted(!otoOn); } catch (e) { otoOn = otoStarted = false; paint(); hint('音を出せませんでした'); console.warn('音を始められない', e); } }
 
