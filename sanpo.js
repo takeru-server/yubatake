@@ -323,7 +323,8 @@ if (typeof document !== 'undefined') {
   const soraKa = () => TOBU && !sora2 && !walking && !agari && app.controls.enabled;
   /** 指の数を先に数え、2本目が「つまむ」か「進みながら見回す」かを決める（OrbitControls より前に動く） */
   function kazoeru(e) { if (e.pointerType !== 'touch' || e.target !== canvas) return; const C = app.controls; C.touches ??= {}; if (!soraKa()) { yubis.clear(); return; } if (!yubis.size) tsumamu = false; const a = [...yubis.values()][0];
-    if (yubis.size === 1 && (performance.now() - a.t < 250 || a.d < 12)) { tsumamu = true; pad.off(); look.id = null; tx = tz = 0; } yubis.set(e.pointerId, { t: performance.now(), x: e.clientX, y: e.clientY, d: 0 }); C.touches.ONE = null; C.touches.TWO = tsumamu ? 2 : null; }
+    if (yubis.size === 1 && (performance.now() - a.t < 250 || a.d < 12 || a.x >= innerWidth / 2 && e.clientX >= innerWidth / 2)) {   // v120：2本とも右半分なら、置く時間がずれても2本指の操作にする（前は見回すだけで動かなかった）
+      tsumamu = true; pad.off(); look.id = null; tx = tz = 0; } yubis.set(e.pointerId, { t: performance.now(), x: e.clientX, y: e.clientY, d: 0 }); C.touches.ONE = null; C.touches.TWO = tsumamu ? 2 : null; }
   function soraOsu(e) { if (e.pointerType !== 'touch' || !soraKa() || tsumamu) return; if (!oshieta) { oshieta = true; hint('画面の左側を押さえて動かすと進む ／ 右側をなぞると見回す ／ 2本の指でつまむと近づく・離れる'); }
     sora.tomeru(); if (pad.id === null && e.clientX < innerWidth / 2) pad.oku(e); else if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; } }
   function soraMiru(dx, dy, lo = -1.45, hi = .02, v = 1.5) { const c = app.camera, p = c.position, g = app.controls.target, q = c.fov * RAD / innerHeight * v; let [h, w] = muki(), R = p.distanceTo(g); w -= dx * q; h = Math.min(hi, Math.max(lo, h - dy * q)); const oku = () => g.set(p.x - Math.sin(w) * Math.cos(h) * R, p.y + Math.sin(h) * R, p.z - Math.cos(w) * Math.cos(h) * R);

@@ -71,10 +71,11 @@ export function tsunagu(o) { const { app, sora, ground, miru } = o, c = app.came
 
   // ---- 2回たたいて降りる ----
   const jikoku = e => (e.timeStamp || performance.now()) / 1000;
-  function osu(e) { if (!o.ka()) { yubi.clear(); return; } if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return; if (e.isPrimary && yubi.size) yubi.clear(); futari = null;
+  function osu(e) { if (!o.ka()) { yubi.clear(); return; } if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return; if (e.isPrimary && yubi.size) for (const [i, q] of yubi) if (e.pointerType !== 'touch' || jikoku(e) - q.T > 1.5) yubi.delete(i);   // v120：離し忘れの指だけ消す。前は全部消したので、2本のうち1本を置き直すと1本指と数えて見回すだけになることがあった
+    futari = null;
     if (yubi.size) fusei = true; else { fusei = e.button === 2; tomeru(); if (osoi) { saki = null; v = 0; osoi = false; } } if (e.button === 2) tsukamu(e.clientX, e.clientY);
-    yubi.set(e.pointerId, { x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, d: 0, t: jikoku(e), b: e.button, asobi: 0 }); }   // x,y=当てた所、X,Y=今の所、asobi=この画素数を動くまでは見回さない
-  function ugoita(e) { const y = yubi.get(e.pointerId); if (!y) return; if (!o.ka()) { yubi.clear(); return; } y.d = Math.max(y.d, Math.hypot(e.clientX - y.x, e.clientY - y.y)); const dx = e.clientX - y.X, dy = e.clientY - y.Y;
+    yubi.set(e.pointerId, { x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, d: 0, t: jikoku(e), T: jikoku(e), b: e.button, asobi: 0 }); }   // x,y=当てた所、X,Y=今の所、asobi=この画素数を動くまでは見回さない
+  function ugoita(e) { const y = yubi.get(e.pointerId); if (!y) return; if (!o.ka()) { yubi.clear(); return; } y.T = jikoku(e); y.d = Math.max(y.d, Math.hypot(e.clientX - y.x, e.clientY - y.y)); const dx = e.clientX - y.X, dy = e.clientY - y.Y;
     if (yubi.size === 1) { if (y.asobi && Math.hypot(dx, dy) < y.asobi) return; if (y.asobi) y.asobi = 0; else if (y.b === 2) hipparu(y.X, y.Y, e.clientX, e.clientY); else { const M = e.pointerType === 'mouse'; const h = o.muki()[0]; o.mawaru(dx, dy, Math.min(-MIAGE, h), Math.max(MIAGE, h), M ? -1.1 : 1.5); } y.X = e.clientX; y.Y = e.clientY; return; }
     const F = [...yubi.values()].slice(0, 2), hakaru = () => [Math.hypot(F[0].X - F[1].X, F[0].Y - F[1].Y), (F[0].X + F[1].X) / 2, (F[0].Y + F[1].Y) / 2], [d0, x0, y0] = hakaru(); y.X = e.clientX; y.Y = e.clientY; if (!F.includes(y)) return; const [d1, x1, y1] = hakaru();
     futari ??= { d0, x0, y0, m: null }; if (futari.m === 'yoko') hipparu(x0, y0, x1, y1); else if (futari.m === 'taka') kaeru((Math.max(40, d0) / Math.max(40, d1)) ** 1.3);   // 始めの動きで決め、指を足す・離すまで変えない
@@ -93,7 +94,7 @@ export function tsunagu(o) { const { app, sora, ground, miru } = o, c = app.came
   function tick(t) { if (o.ka()) { C.dampingFactor = 1 - Math.exp(-t * 12); if (C._panOffset.length() < .02) C._panOffset.set(0, 0, 0); takasa(t); }   // 滑る長さをコマ数によらず同じにし、最後の2cmは切って早く止める（止まって0.5秒で main.js が細かく描く）
     if (!oshieta && o.ka() && !document.getElementById('load')) { oshieta = true; o.hint(o.yubiKa() ? '1本指で見回す ／ 2本指でなぞると動く ／ 2本指でつまむと上がり、広げると下りる ／ 行きたい所を2回たたくと、そこへ降りる' : 'ドラッグで見回す ／ 右ドラッグで動く ／ ホイールで高さが変わる ／ 行きたい所をダブルクリックすると、そこへ降りる'); } if (rin?.S) { rin.t += t; rinKaku(); } }
 
-  addEventListener('pointerdown', e => { if (e.target === el) osu(e); }, true); addEventListener('pointermove', ugoita, true); el.addEventListener('wheel', e => { if (!o.ka()) return; e.preventDefault(); kaeru(Math.exp(seigen(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -200, 200) * .0015)); }, { passive: false });
+  addEventListener('pointerdown', e => { if (e.target === el || e.pointerType === 'touch' && yubi.size === 1 && !yubi.has(e.pointerId)) osu(e); }, true); addEventListener('pointermove', ugoita, true); el.addEventListener('wheel', e => { if (!o.ka()) return; e.preventDefault(); kaeru(Math.exp(seigen(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -200, 200) * .0015)); }, { passive: false });
   addEventListener('pointerup', e => hanasu(e, false), true); addEventListener('pointercancel', e => hanasu(e, true), true);   // OrbitControls より前に動く
   let tE = -1e9; el.addEventListener('touchend', () => { tE = performance.now(); }, { passive: true }); el.addEventListener('touchstart', e => { if (performance.now() - tE < 400 || e.touches.length > 1) e.preventDefault(); }, { passive: false });   // iPhone の、2回たたく・つまむときのページの拡大を止める
   return { tick, kagiru: d => kagiru(d, c.position.y - ground(c.position.x, c.position.z)) }; }
