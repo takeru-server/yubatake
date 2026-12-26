@@ -959,7 +959,7 @@ function shootCube() { if (V61) { for (let i = 0; i < 6; i++) cubeMen(i); return
 if (V60) { performance.mark('saku0'); window.__yose.push(sakuin(scene)); performance.mark('saku1'); }
 resize(); addEventListener('resize', resize); setView(Object.hasOwn(views, Q.get('v')) ? Q.get('v') : 'live');
 // v119：開いた時から滝の正面に立ち、そのまま歩ける。ここでカメラだけ先に置き（sanpo.js の HAJIME と同じ所・同じ向き・同じ画角）、歩く操作は sanpo.js の準備が済んだら始まる。?v119=old か ?v=視点名 で前の始まり
-const HAJIME = !Q.get('v') && Q.get('v119') !== 'old' && Q.get('v118') !== 'old' && Q.get('sora2') !== '1' ? 50 : 0; if (HAJIME) { camera.position.set(.6, 2.1254, 36.6); controls.target.set(.3832, 2.6054, 24.602); camera.fov = Math.max(62, Math.min(84, 2 * Math.atan(Math.tan(24 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); controls.update(); }
+const HAJIME = !Q.get('v') && Q.get('v119') !== 'old' && Q.get('v118') !== 'old' ? 50 : 0; if (HAJIME) { camera.position.set(.6, 2.1254, 36.6); controls.target.set(.3832, 2.6054, 24.602); camera.fov = Math.max(62, Math.min(84, 2 * Math.atan(Math.tan(24 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); controls.update(); }
  if (town) for (const k of [daitoPhoto, hiraPhoto, kuroPhoto]) k?.shoot(renderer, scene); setMode(toki);
 // 描画プログラムを先に並行して作る（昼と夜は明かりの数が違うので別物）。もう片方は表示が始まってから裏で作り、昼／夜ボタンで固まらないようにする
 const warm = n => { const keep = nl.map(l => l.visible); nl.forEach(l => l.visible = n); renderer.setRenderTarget(rt); const p = renderer.compileAsync(scene, camera); nl.forEach((l, i) => l.visible = keep[i]); renderer.setRenderTarget(null); return p; };

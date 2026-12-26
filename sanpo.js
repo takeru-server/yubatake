@@ -299,7 +299,7 @@ if (typeof document !== 'undefined') {
   /** 決まった視点へ飛ぶ前に、歩き・移っている途中をやめる */
   function leave() { walking = false; utsu = agari = home = null; yobi = false; release(); sora.tomeru(); app.controls.enabled = true; paint(); }
   /** 歩くのをやめ、立っていた所の後ろの上へ上がる */
-  function stop() { if (!walking) return; const c = app.camera; walking = false; release(); agari = agaruSaki(x, y, z, yaw, miru.hikari, ground); agari.yaw = yaw; base = soraFov; applied = c.fov; utsuri(...agari.p, yaw, agari.pitch, shiya(base, c.aspect)); home = { x, z, yaw, pitch }; paint(); }
+  function stop() { if (!walking) return; const c = app.camera; walking = false; release(); if (sora2) { clearTimeout(hint.t); $('sHint').style.opacity = 0; } agari = agaruSaki(x, y, z, yaw, miru.hikari, ground); agari.yaw = yaw; base = soraFov; applied = c.fov; utsuri(...agari.p, yaw, agari.pitch, shiya(base, c.aspect)); home = { x, z, yaw, pitch }; paint(); }
   /** 移っている途中の1コマ。行き先にずれを足してカメラに入れる */
   function utsusu(t, X, Y, Z, w, h, D) { const c = app.camera; let e = 1; if (utsu) { utsu.k = Math.min(1, utsu.k + t / (UTSURU * (utsu.n ?? 1) * (1 + utsu.s * .6))); const [a, b] = susumi(utsu.k, utsu.s), r = 1 - (e = susumi(utsu.k, 0)[0]); X += utsu.x * (1 - a); Y += utsu.y * (1 - b); Z += utsu.z * (1 - a); w += utsu.yaw * r; h += utsu.pitch * r; D += (utsu.D - D) * r; }
     if (agari) Y = Math.max(Y, ground(X, Z) + .7); const p = Math.cos(h) * D; c.position.set(X, Y, Z); c.quaternion.setFromEuler(euler.set(h, w, 0)); app.controls.target.set(X - Math.sin(w) * p, Y + Math.sin(h) * D, Z - Math.cos(w) * p); if (walking) setFov(48, 84); else setFov(40, 80);
@@ -352,12 +352,12 @@ if (typeof document !== 'undefined') {
     for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   }
 
-  /** ?sora2=1：空中の新しい操作（sora2.js）をつなぐ。読めなければ今までの操作のまま */
+  /** 空中の操作（sora2.js）をつなぐ。12/27 から普通のページでも使う（利用者の決定）。?sora2=0 で前の左右に分けた操作。読めなければ今までの操作のまま */
   async function junbi2() { const S = await import('./sora2.js').catch(e => console.warn('空中の新しい操作を読めない', e)); if (!S) return;
     sora2 = S.tsunagu({ app, sora, ground, world, ikeru, miru, kyori: (a, b) => kyori(a, b), akiru, ME, muki, mawaru: soraMiru, hint, yubiKa: () => touched, ka: () => ready && !walking && !agari, oriru(X, Z, w) { [x, z] = world.nearest(X, Z); yaw = w; pitch = -.06; yobi = true; start(); if (utsu) utsu.n = Math.min(1.8, Math.max(1, Math.hypot(utsu.x, utsu.y, utsu.z) / 25)); } }); }
 
   async function init() { starting = true; { const c = window.__app.camera; home = { x, z, yaw, pitch, p: c.position.clone(), q: c.quaternion.clone() }; } THREE = await import('three'); app = window.__app; ground = app.ground; world = makeWorld(app.S, { saku: app.SAKU, ...app.sanpo }); euler = new THREE.Euler(0, 0, 0, 'YXZ'); ikeru = makeIkeru(world); miru = makeMiru(app.scene); sora = soraSousa(app.controls, (a, b, k) => { const d = kyori(a, b, k); return sora2 ? sora2.kagiru(d) : d; }, ground, miru.kabe, miru.dekita);
-    view0 = app.setView; app.setView = n => { leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (Qs.get('sora2') === '1') await junbi2(); if (!window.Oto) await import('./oto.js').catch(() => { });
+    view0 = app.setView; app.setView = n => { leave(); view0(n); }; touched = matchMedia('(pointer:coarse)').matches; ui(); input(); if (Qs.get('sora2') !== '0') await junbi2(); if (!window.Oto) await import('./oto.js').catch(() => { });
     ready = true; paint(); if (waiting) setOthers(waiting); if (Qs.get('aruku') === '1' || app.hajime && onaji(home)) { start(true); if (app.hajime) soraFov = app.hajime; } }   // v119：hajime=空中へ上がったときの画角（main.js）。準備の間にカメラを動かしていたら、そのまま
 
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
