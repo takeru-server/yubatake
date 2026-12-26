@@ -28,6 +28,9 @@ export function hiraku(w, akiru, saki) { const L = [0]; for (let i = 1; i <= 6; 
 
 /** 2本の指が、そろって動いた（'yoko'）か、つまむ・広げる（'taka'）か。aida=指の間の長さの変わり、naka=2本の真ん中の動き（画素）。8画素までは決めない（null） */
 export const dochira = (aida, naka, hineri = 0) => { const a = Math.abs(aida); return Math.max(a, naka, hineri) < 8 ? null : hineri > a && hineri > naka * 2.4 ? 'hineru' : a > naka ? 'taka' : 'yoko'; };   // hineri=ひねり（指の間の長さ×回った角度。画素）。1本を置いたまま片方だけ動かしたときは、ひねりにしない
+/** v122：2本指の見分け。m=今の答え（まだなら null）。片方の指が先に動き出すと「間が変わった」と見えるので、はっきりしない間は32画素まで待つ。決めた後も、48画素ごとに見直して違っていれば替える */
+export function wakeru(m, aida, naka, hineri) { const a = Math.abs(aida), A = Math.max(a, naka, hineri); if (A < (m ? 48 : 8)) return m; const k = m && m !== 'taka' ? 1.6 : 1;
+  if (hineri > a * k && hineri > naka * 2.4 * k) return 'hineru'; if (a > naka * (m === 'taka' ? 1.2 : 3)) return 'taka'; if (naka >= a * (m === 'taka' ? .8 : 1)) return 'yoko'; return m ?? (A < 32 ? null : a > naka * 1.5 ? 'taka' : 'yoko'); }
 /** 高さ h を bai 倍にする。上限・下限の手前2mからは少しずつ効かなくし、範囲から出さない */
 export function takasaKae(h, bai) { const d = h * (bai - 1), n = Math.max(0, d > 0 ? TAKASA.max - h : h - TAKASA.min); return seigen(h + d * Math.min(1, Math.max(.08, n / 2)), TAKASA.min, TAKASA.max); }
 /** ばねのように、なめらかに動き出してなめらかに止まる。a=今、b=行き先、v=今の速さ、s=かかる時間の目安(秒)、t=進める秒数。[次の位置, 次の速さ] */
@@ -81,7 +84,8 @@ export function tsunagu(o) { const V121 = new URLSearchParams(location.search).g
     if (yubi.size === 1) { if (y.asobi && Math.hypot(dx, dy) < y.asobi) return; if (y.asobi) { y.asobi = 0; if (V121) tsukamu(e.clientX, e.clientY); } else if ((y.b === 2) !== V121) hipparu(y.X, y.Y, e.clientX, e.clientY); else nazoru(dx, dy, e.pointerType === 'mouse' ? -1.1 : 1.5); y.X = e.clientX; y.Y = e.clientY; return; }
     const F = [...yubi.values()].slice(0, 2), hakaru = () => [Math.hypot(F[0].X - F[1].X, F[0].Y - F[1].Y), (F[0].X + F[1].X) / 2, (F[0].Y + F[1].Y) / 2, Math.atan2(F[1].Y - F[0].Y, F[1].X - F[0].X)], [d0, x0, y0, k0] = hakaru(); y.X = e.clientX; y.Y = e.clientY; if (!F.includes(y)) return; const [d1, x1, y1, k1] = hakaru();
     futari ??= { d0, x0, y0, k0, m: null }; if (futari.m === 'yoko') V121 ? nazoru(x1 - x0, y1 - y0, 1.5) : hipparu(x0, y0, x1, y1); else if (futari.m === 'hineru') nazoru(-kakudo(k1 - k0) * innerHeight / (c.fov * DO), 0, 1); else if (futari.m === 'taka') kaeru((Math.max(40, d0) / Math.max(40, d1)) ** 1.3);   // 始めの動きで決め、指を足す・離すまで変えない
-    else if (futari.m = dochira(d1 - futari.d0, Math.hypot(x1 - futari.x0, y1 - futari.y0), V121 ? Math.abs(kakudo(k1 - futari.k0)) * d1 : 0)) { if (futari.m === 'yoko' && !V121) tsukamu(x1, y1); } }
+    else if (!V121 && (futari.m = dochira(d1 - futari.d0, Math.hypot(x1 - futari.x0, y1 - futari.y0)))) { if (futari.m === 'yoko') tsukamu(x1, y1); }
+    if (V121) { const f = futari, A = [d1 - f.d0, Math.hypot(x1 - f.x0, y1 - f.y0), Math.abs(kakudo(k1 - f.k0)) * d1], mae = f.m; f.m = wakeru(mae, ...A); if (f.m !== mae || mae && Math.max(Math.abs(A[0]), A[1], A[2]) >= 48) Object.assign(f, { d0: d1, x0: x1, y0: y1, k0: k1 }); } }
   function hanasu(e, yameta) { const y = yubi.get(e.pointerId); if (!y) return; yubi.delete(e.pointerId); futari = null; for (const q of yubi.values()) q.asobi = 12;   // 2本をほぼ同時に離すとき、残った1本のわずかな動きで見回さない
     if (yameta || yubi.size || fusei || !o.ka()) { tap.kesu(); tapM.kesu(); return; } if ((e.pointerType === 'mouse' ? tapM : tap).hanasu(e.clientX, e.clientY, y.t, jikoku(e), y.d)) tataita(e.clientX, e.clientY); }
   /** 印を出し、いちばん近い立てる所へ降りる */
