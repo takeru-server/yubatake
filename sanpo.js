@@ -363,7 +363,7 @@ if (typeof document !== 'undefined') {
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
   function tick(dt) { if (!ready) { if (!starting && window.__app?.ground && window.__app.S && window.__app.scene) init().catch(e => console.error('歩く操作の準備に失敗', e)); return; }
     const t = Math.min(dt, 100) / 1000, c = app.camera;
-    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, d.S ? HAYAARUKI : pad.v), k = 1 - Math.exp(-t * 9); let f = world.ashimoto(ground, x, z), h = 1, fumu = false; if (f?.i >= 0) { const w = Math.hypot(ux, uz); if (w > .01) h = danHayasa(w, (ux * f.u + uz * f.v) * f.up > 0) / w; } danH += (h - danH) * (1 - Math.exp(-t / .13)); h = danH;   // 階段の出入りでは、速さを約0.4秒かけて変える
+    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, (d.S ? HAYAARUKI : pad.v) * (window.Sanpo.bairitsu ?? 1) /* 鬼ごっこ（oni.js）だけが変える */), k = 1 - Math.exp(-t * 9); let f = world.ashimoto(ground, x, z), h = 1, fumu = false; if (f?.i >= 0) { const w = Math.hypot(ux, uz); if (w > .01) h = danHayasa(w, (ux * f.u + uz * f.v) * f.up > 0) / w; } danH += (h - danH) * (1 - Math.exp(-t / .13)); h = danH;   // 階段の出入りでは、速さを約0.4秒かけて変える
       vx += (ux * h - vx) * k; vz += (uz * h - vz) * k; const px = x, pz = z, v = Math.hypot(vx, vz); if (v > .01) { const [X, Z] = world.move(x, z, vx * t, vz * t); x = X; z = Z; }
       // 足元の高さ：階段では1段ずつ、約0.17秒で上げ下げし、下りの着地で1.4cmだけ沈む。ほかは坂としてなめらかに
       f = world.ashimoto(ground, x, z); const Y = f ? f.y : ground(x, z), id = f?.i >= 0 ? f.y : null, s = t > 0 ? Math.hypot(x - px, z - pz) / t : 0;
