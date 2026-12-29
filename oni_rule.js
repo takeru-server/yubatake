@@ -41,3 +41,12 @@ export class Heya {
     if (s.f === 'oni' && s.y <= 0 && o.p) { let m = KIMARI.todoku, a = null; for (const z of Z) if (z !== o && z.p && Math.abs(z.p[1] - o.p[1]) < KIMARI.takasa) { const d = Math.hypot(z.p[0] - o.p[0], z.p[2] - o.p[2]); if (d < m) { m = d; a = z; } } if (a) { s.ten[o.id].a++; s.ten[a.id].b++; kawaru(a.id); } } }
   bai() { this.okuru({ k: 'bai', id: this.id }); }
 }
+// 能力：湯けむり渡り＝向いている方へ一瞬で移る（跡に湯けむりが残るので、どこへ行ったかは見える）、早駆け＝少しの間だけ速く走る。鬼も逃げる人も同じように使える
+export const WAZA = { tobu: { na: '湯けむり渡り', yasumi: 20, tooi: 8, tikai: 2.5 }, kake: { na: '早駆け', yasumi: 14, byou: 2, bai: 1.6 } };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
+/** 湯けむり渡りの行き先。向いている方の、街の道につながる立てる所のうち、一番遠い所（柵や段は越えられる）。無ければ null */
+export function tobuSaki(chizu, x, z, yaw, { tooi, tikai } = WAZA.tobu) { if (!chizu?.omo) return null; const u = -Math.sin(yaw), v = -Math.cos(yaw); for (let d = tooi; d >= tikai; d -= .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) return [X, Z]; } return null; }
+export class Waza { constructor() { this.modosu(); }
+  modosu() { this.ato = { tobu: 0, kake: 0 }; this.hasiri = 0; }
+  tick(dt) { for (const k in this.ato) this.ato[k] = Math.max(0, this.ato[k] - dt); this.hasiri = Math.max(0, this.hasiri - dt); }
+  tsukau(k) { if (this.ato[k] > 0) return false; this.ato[k] = WAZA[k].yasumi; if (k === 'kake') this.hasiri = WAZA.kake.byou; return true; }
+  get bai() { return this.hasiri > 0 ? WAZA.kake.bai : 1; } }
