@@ -1,6 +1,7 @@
 // 鬼ごっこの画面。湯畑（main.js・sanpo.js）はそのまま使い、ここでは表示とやり取りだけを足す。空から見る操作と視点選びは、隠れた人が見えてしまうので使えない（oni.html の見た目の指定で隠す）
 import { Heya, KIMARI, BASHO, TEN, juni, namae } from './oni_rule.js';
 import { konoNaka, toku } from './oni_tsunagi.js';
+import { junbi, hito } from './oni_hito.js';
 const el = (t, id, s) => { const e = document.createElement(t); e.id = id; if (s) e.textContent = s; return e; };
 // 部屋の名前：URL の #heya=… を使う。無ければ、当てられにくい名前を作って URL に入れる（そのURLを送った相手と同じ部屋になる）。?tame=1 は同じブラウザの中だけでつなぐ試し用
 const TAME = new URLSearchParams(location.search).get('tame') === '1', heyaNa = (new URLSearchParams(location.hash.slice(1)).get('heya') || '').replace(/[^\w-]/g, '').slice(0, 24) || [...crypto.getRandomValues(new Uint8Array(10))].map(v => 'abcdefghjkmnpqrstuvwxyz23456789'[v % 31]).join('');
@@ -28,5 +29,7 @@ function mawasu(dt) { const p = S.getPose(); if (!p || !H) return; const t = Mat
   S.bairitsu = s.f === 'nige' && boku ? 0 : s.f === 'oni' && boku ? s.y > 0 ? 0 : KIMARI.haya : 1;   // 鬼は逃げる時間と交代の直後は動けず、そのあとは少し速い
   if ((s.oni !== maeOni || s.f !== maeF) && boku && s.f !== 'matsu') navigator.vibrate?.(200); maeOni = s.oni; maeF = s.f;
   S.setOthers([...H.hito.values()].filter(h => h.p).map(h => ({ id: h.id, name: (h.id === s.oni && s.f !== 'matsu' ? '鬼 ' : '') + h.na, x: h.p[0], y: h.p[1], z: h.p[2], yaw: h.p[3] }))); hyouji(p); }
-const mt = setInterval(() => { S = window.Sanpo; if (!S?.getPose()) return; clearInterval(mt); const m = S.tick; S.tick = dt => { m(dt); mawasu(dt); }; if (!S.walking) S.start(); }, 200);
+/** 最初の人が現れた時に画面が止まらないよう、名前を入れている間に、足元の下で2人分を描いておく */
+function narashi() { const s = window.__app.scene, p = S.getPose(), L = ['a', 'i'].map(i => hito(i)); for (const h of L) { h.g.position.set(p.x, p.y - 30, p.z); h.g.traverse(o => o.frustumCulled = false); s.add(h.g); } setTimeout(() => { for (const h of L) { s.remove(h.g); h.kesu(); } }, 1500); }
+const mt = setInterval(() => { S = window.Sanpo; if (!S?.getPose()) return; clearInterval(mt); if (new URLSearchParams(location.search).get('v133') !== 'old') junbi().then(() => { S.sugata = hito; narashi(); }).catch(e => console.warn('人のデータが読めないので、簡単な人形のままにする', e)); const m = S.tick; S.tick = dt => { m(dt); mawasu(dt); }; if (!S.walking) S.start(); }, 200);
 window.__oni = { hairuYo, heyaNa, get T() { return T; }, get jo() { return jo; }, get H() { return H; } };
