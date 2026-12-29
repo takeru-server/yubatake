@@ -3,6 +3,7 @@ import { Heya, KIMARI, BASHO, TEN, juni, namae, WAZA, Waza, tobuSaki, Bunshin } 
 import { konoNaka, toku } from './oni_tsunagi.js';
 import { junbi, hito } from './oni_hito.js';
 import { Chizu, Renshu } from './oni_renshu.js';
+import { tokiKawari } from './oni_toki.js';
 import { botan as wazaBotan, kemuri } from './oni_waza.js';
 const el = (t, id, s) => { const e = document.createElement(t); e.id = id; if (s) e.textContent = s; return e; };
 // 部屋の名前：URL の #heya=… を使う。無ければ、当てられにくい名前を作って URL に入れる（そのURLを送った相手と同じ部屋になる）。?tame=1 は同じブラウザの中だけでつなぐ試し用
@@ -22,7 +23,7 @@ function renshu() { if (R || !H || !C) return; R = new Renshu({ sekai: S.sekai, 
 function yameru() { if (!R) return; const n = H.st.n; R.h.bai(); R = null; H.st = { f: 'matsu', oni: null, t: 0, y: 0, n, ban: [], ten: {} }; }
 ren.onclick = () => { ren.blur(); R ? yameru() : renshu(); };
 // 能力（v136）。使った所と行き先に湯けむりを出し、ほかの人の画面にも知らせる
-const V136 = new URLSearchParams(location.search).get('v136') !== 'old', wz = new Waza(), TAMESHI = new URLSearchParams(location.search).get('tameshi') === '1' /* 試し中の能力（分身と入れ替わり）のボタンを出す */, wb = V136 ? wazaBotan(tsukau, TAMESHI ? ['bun', 'tobu', 'kake'] : undefined) : null; let km = null, bn = null, kawari = false;
+const V136 = new URLSearchParams(location.search).get('v136') !== 'old', wz = new Waza(), TAMESHI = new URLSearchParams(location.search).get('tameshi') === '1' /* 試し中の能力（分身と入れ替わり）のボタンを出す */, wb = V136 ? wazaBotan(tsukau, TAMESHI ? ['bun', 'tobu', 'kake'] : undefined) : null; let tk = null, km = null, bn = null, kawari = false;
 const wazaKa = () => V136 && H && C?.omo && H.st.f === 'oni' && !(H.st.oni === H.id && H.st.y > 0);   // 鬼は、交代した直後の動けない間は使えない
 function tsukau(k) { if (!wazaKa()) return; const p = S.getPose(), ue = v => +v.toFixed(2);
   if (k === 'bun') { if (kawari) { const b = bn.saki(H.id, p.x, p.z); if (!b) return; kawari = false; const [x, z, w, i] = [b.x, b.z, b.yaw, b.i]; bn.kawaru(H.id, i, p.x, p.z); S.teleport(x, z, w); const r = S.getPose(), L = [p.x, p.y, p.z, r.x, r.y, r.z].map(ue); H.okuru({ k: 'waza', id: H.id, w: 'kawari', i, p: L }); deruYo('tobu', L); return; } if (!wz.tsukau('bun')) return; bn.deru(H.id, p.x, p.z, p.yaw); kawari = true; const L = [p.x, p.y, p.z].map(ue); H.okuru({ k: 'waza', id: H.id, w: 'bun', y: ue(p.yaw), p: L }); deruYo('tobu', L); return; }
@@ -44,6 +45,7 @@ function hyouji(p) { const s = H.st, Z = H.zenin, na = i => Z.find(z => z.id ===
 function mawasu(dt) { const p = S.getPose(); if (!p || !H) return; const t = Math.min(dt, 1000) / 1000; if ((V134 || V136) && !C && S.sekai) C = new Chizu(S.sekai.free, S.sekai.hani); C?.susumeru(); if (R) { if ([...H.hito.keys()].some(i => i !== R.id)) yameru(); else R.tick(t); } H.tick(t, [p.x, p.y, p.z, p.yaw].map(v => +v.toFixed(2))); const s = H.st, boku = s.oni === H.id;
   if (s.n !== maeN && s.f === 'nige') { maeN = s.n; wz.modosu(); const i = s.ban.indexOf(H.id); if (i >= 0) { const [x, z] = BASHO[i % BASHO.length]; S.teleport(x, z, Math.atan2(x, z)); } }
   S.bairitsu = s.f === 'nige' && boku ? 0 : s.f === 'oni' && boku ? s.y > 0 ? 0 : KIMARI.haya : 1; if (V136) { km ??= kemuri(window.__app); if (!bn && S.sekai) bn = new Bunshin(S.sekai); wz.tick(t); km.tick(t); if (bn) { if (s.f !== 'oni') bn.M.clear(); const o = boku ? { id: H.id, x: p.x, z: p.z } : H.hito.has(s.oni) && H.hito.get(s.oni).p ? { id: s.oni, x: H.hito.get(s.oni).p[0], z: H.hito.get(s.oni).p[2] } : null; for (const L of bn.tick(t, o)) deruYo('kake', L); if (!bn.M.has(H.id)) kawari = false; } const ka = wazaKa(); if (ka) S.bairitsu *= wz.bai; wb.kaku(!!ka, wz.ato, wz.hasiri, kawari); }   // 鬼は逃げる時間と交代の直後は動けず、そのあとは少し速い
+  if (TAMESHI) (tk ??= tokiKawari(window.__app))(s);
   if ((s.oni !== maeOni || s.f !== maeF) && boku && s.f !== 'matsu') navigator.vibrate?.(200); maeOni = s.oni; maeF = s.f;
   const na = (i, n) => (i === s.oni && s.f !== 'matsu' ? '鬼 ' : '') + n; S.setOthers([...[...H.hito.values()].filter(h => h.p).map(h => ({ id: h.id, name: na(h.id, h.na), x: h.p[0], y: h.p[1], z: h.p[2], yaw: h.p[3] })), ...(bn?.zenin ?? []).map(b => ({ id: b.id, name: na(b.nushi, b.nushi === H.id ? H.na : H.hito.get(b.nushi)?.na ?? ''), x: b.x, y: S.sekai.floor(b.x, b.z), z: b.z, yaw: b.yaw }))]); hyouji(p); }
 /** 最初の人が現れた時に画面が止まらないよう、名前を入れている間に、足元の下で2人分を描いておく */
