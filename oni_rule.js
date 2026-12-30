@@ -48,7 +48,7 @@ export class Heya {
   bai() { this.okuru({ k: 'bai', id: this.id }); }
 }
 // 能力：湯けむり渡り＝向いている方へ一瞬で移る（跡に湯けむりが残るので、どこへ行ったかは見える）、早駆け＝少しの間だけ速く走る。鬼も逃げる人も同じように使える
-export const WAZA = { tobu: { na: '瞬身の術', yasumi: 20, tooi: 8, tikai: 2.5 }, kake: { na: '重りを外す', yasumi: 22, byou: 4, bai: 1.6 }, bun: { na: '影分身の術', na2: '天手力', kawaru: 20, yasumi: 26, byou: 8, haya: 4, kazu: 2, kaku: .7, sawaru: 1.2, ou: 4.3, hiraku: .5, tomeru: 2, osoi: .5 }, oku: { na: '飛雷神の印', yasumi: 3, kazu: 3, tooi: 14, haba: 1.3, hito: 12 }, tobi: { na: '飛雷神の術', yasumi: 25, tame: .3, tikai: 5, ushiro: 2.4 } };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
+export const WAZA = { tobu: { na: '瞬身の術', yasumi: 20, tooi: 8, tikai: 2.5 }, kake: { na: '重りを外す', yasumi: 24, byou: 3, bai: 2.4 }, clock: { na: 'クロックアップ', na2: 'クロックオーバー', yasumi: 40, byou: 5, okure: .35 }, bun: { na: '影分身の術', na2: '天手力', kawaru: 20, yasumi: 26, byou: 8, haya: 4, kazu: 2, kaku: .7, sawaru: 1.2, ou: 4.3, hiraku: .5, tomeru: 2, osoi: .5 }, oku: { na: '飛雷神の印', yasumi: 3, kazu: 3, tooi: 14, haba: 1.3, hito: 12 }, tobi: { na: '飛雷神の術', yasumi: 25, tame: .3, tikai: 5, ushiro: 2.4 } };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
 /** 湯けむり渡りの行き先。向いている方の、街の道につながる立てる所のうち、一番遠い所（柵や段は越えられる）。無ければ null */
 export function tobuSaki(chizu, x, z, yaw, { tooi, tikai } = WAZA.tobu) { if (!chizu?.omo) return null; const u = -Math.sin(yaw), v = -Math.cos(yaw); for (let d = tooi; d >= tikai; d -= .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) return [X, Z]; } return null; }
 /** 湯の印：好きな所に3つまで置き、向いている方の印へ飛ぶ（4つ目を置くと、一番古い印が動く）。印はほかの人にも見え、飛ぶ少し前に行き先から湯けむりが上がるので、待ち伏せも避ける事もできる */
@@ -63,11 +63,11 @@ export class Shirushi { constructor() { this.M = new Map(); }
 export function nageru(chizu, x, z, yaw, hito = [], { tooi, haba } = WAZA.oku) { const u = -Math.sin(yaw), v = -Math.cos(yaw); let s = [x, z], D = 0; for (let d = .5, ma = 0; d <= tooi && ma < 3; d += .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) { s = [X, Z]; D = d; ma = 0; } else ma += .25; }
   let a = null; for (const h of hito) { const dx = h.x - x, dz = h.z - z, d = dx * u + dz * v; if (d > .3 && d < D + .6 && Math.abs(dx * v - dz * u) < haba && (!a || d < a.d)) a = { d, h }; } return a ? { x: a.h.x, z: a.h.z, t: a.h.id } : { x: s[0], z: s[1], t: null }; }
 export class Waza { constructor() { this.modosu(); }
-  modosu() { this.ato = { tobu: 0, kake: 0, bun: 0, oku: 0, tobi: 0 }; this.hasiri = 0; }
-  tick(dt) { for (const k in this.ato) this.ato[k] = Math.max(0, this.ato[k] - dt); this.hasiri = Math.max(0, this.hasiri - dt); }
-  tsukau(k) { if (this.ato[k] > 0) return false; this.ato[k] = WAZA[k].yasumi; if (k === 'kake') this.hasiri = WAZA.kake.byou; return true; }
-  /** 速く走るのを途中でやめる（クロックオーバー）。残した時間の割合だけ、次に使えるまでの秒も短くなる */
-  yameru() { if (this.hasiri <= 0) return false; const { yasumi, byou } = WAZA.kake; this.ato.kake = Math.max(1, this.ato.kake - yasumi * .7 * this.hasiri / byou); this.hasiri = 0; return true; }
+  modosu() { this.ato = { tobu: 0, kake: 0, bun: 0, oku: 0, tobi: 0, clock: 0 }; this.hasiri = this.clock = 0; }
+  tick(dt) { for (const k in this.ato) this.ato[k] = Math.max(0, this.ato[k] - dt); this.hasiri = Math.max(0, this.hasiri - dt); this.clock = Math.max(0, this.clock - dt); }
+  tsukau(k) { if (this.ato[k] > 0) return false; this.ato[k] = WAZA[k].yasumi; if (k === 'kake') this.hasiri = WAZA.kake.byou; if (k === 'clock') this.clock = WAZA.clock.byou; return true; }
+  /** クロックアップを途中でやめる（クロックオーバー）。残した時間の割合だけ、次に使えるまでの秒も短くなる */
+  yameru() { if (this.clock <= 0) return false; const { yasumi, byou } = WAZA.clock; this.ato.clock = Math.max(1, this.ato.clock - yasumi * .7 * this.clock / byou); this.clock = 0; return true; }
   get bai() { return this.hasiri > 0 ? WAZA.kake.bai : 1; } }
 /** 湯けむり分身：使った人と同じ姿が2人、左右へ走る。分身はタッチの相手にならず、鬼がさわると消える。出した人は、消える前に1回だけ分身と場所を入れ替われる
  *  どの人の画面でも、出した場所と向きから同じ計算で走らせる（位置は送らない） */
@@ -77,8 +77,8 @@ export class Bunshin { constructor(sekai) { this.sekai = sekai; this.M = new Map
   mae(x, z, yaw, d, i) { if (!d) return { x, z }; const s = i % 2 ? 1 : -1, [X, Z] = this.sekai.move(x, z, -Math.sin(yaw) * d + Math.cos(yaw) * s * d * .33, -Math.cos(yaw) * d - Math.sin(yaw) * s * d * .33); return { x: X, z: Z }; }
   /** 進める（v152）。影分身が自分で考えて動く：鬼が出した分身は一番近い人を追い、逃げる人が出した分身は鬼から逃げる。
    *  hito=いる人全員 [{ id, x, z }]、oni=鬼の id、michi(x,z,X,Z)=X,Z へ向かう次の足場（練習相手と同じ道の探し方。無ければまっすぐ）。消えた分身の場所と、つかまえた相手を返す */
-  ugoku(dt, hito, oni, michi) { const K = [], tsukamae = [], { haya, ou, hiraku, byou, sawaru } = WAZA.bun; dt = Math.min(dt, .1); const O = hito.find(h => h.id === oni);
-    for (const [id, L] of this.M) { const nigeta = hito.filter(h => h.id !== oni && h.id !== id), N = L.filter(b => { b.t -= dt; let v = haya, w = null; const tatta = byou - b.t;
+  ugoku(dt0, hito, oni, michi, clock = null /* クロックアップ中の人の id。その人以外の分身は遅くなる */) { const K = [], tsukamae = [], { haya, ou, hiraku, byou, sawaru } = WAZA.bun; dt0 = Math.min(dt0, .1); const O = hito.find(h => h.id === oni);
+    for (const [id, L] of this.M) { const dt = clock && clock !== id ? dt0 * WAZA.clock.okure : dt0, nigeta = hito.filter(h => h.id !== oni && h.id !== id), N = L.filter(b => { b.t -= dt; let v = haya, w = null; const tatta = byou - b.t;
       if (tatta > hiraku) { if (id === oni) { const a = [...nigeta].sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[nigeta.length > 1 ? b.i % 2 : 0]; if (a) { v = ou; b.tM = (b.tM ?? 0) - dt; if (b.tM <= 0) { b.tM = .35; b.saki = michi?.(b.x, b.z, a.x, a.z) ?? [a.x, a.z]; } const s = Math.hypot(a.x - b.x, a.z - b.z) < 2.5 ? [a.x, a.z] : b.saki; w = Math.atan2(-(s[0] - b.x), -(s[1] - b.z)); if (Math.hypot(a.x - b.x, a.z - b.z) < sawaru * .8) { tsukamae.push(a.id); K.push([b.x, this.sekai.floor(b.x, b.z), b.z]); return false; } } }
         else if (O) { const d = Math.hypot(O.x - b.x, O.z - b.z); if (d < 12 && !(b.kabe > 0)) w = Math.atan2(-(b.x - O.x), -(b.z - O.z)) + (b.i % 2 ? -.5 : .5); if (d < sawaru) { K.push([b.x, this.sekai.floor(b.x, b.z), b.z]); return false; } } }
       if (w !== null) b.yaw += Math.atan2(Math.sin(w - b.yaw), Math.cos(w - b.yaw)) * (1 - Math.exp(-dt * 9)); const d = v * dt, [X, Z] = this.sekai.move(b.x, b.z, -Math.sin(b.yaw) * d, -Math.cos(b.yaw) * d), u = Math.hypot(X - b.x, Z - b.z); b.x = X; b.z = Z; b.kabe = Math.max(0, (b.kabe ?? 0) - dt); if (u < d * .5) { b.yaw += (b.i % 2 ? -1 : 1) * dt * 6; b.kabe = .6; }
