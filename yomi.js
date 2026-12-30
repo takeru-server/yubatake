@@ -22,9 +22,9 @@ const mada = new Set();   // まだ届いていない絵（夜の絵は入れな
 export const matteiru = t => mada.has(t.source);
 const owari = () => { if (!--nMi) for (const f of machi.splice(0)) f(); };
 THREE.TextureLoader.prototype.load = function (u, ok, pr, ng) {
-  if (ato && hiru && YORU.test(u)) { const t = new THREE.Texture(); ato.push(() => new Promise(r => L0.call(this, u, q => { t.image = q.image; t.needsUpdate = true; ok?.(t); r(); }, pr, e => { ng?.(e); r(); }))); return t; }
+  if (ato && hiru && YORU.test(u)) { const t = new THREE.Texture(); ato.push(watasu => new Promise(r => L0.call(this, u, q => { const f = () => { t.image = q.image; t.needsUpdate = true; ok?.(t); }; if (watasu) watasu(t, f).then(r, r); else { f(); r(); } }, pr, e => { ng?.(e); r(); }))); return t; }
   nMi++; let t; const z = () => { mada.delete(t?.source); owari(); }; t = L0.call(this, u, q => { ok?.(q); z(); }, pr, e => { ng?.(e); z(); }); mada.add(t.source); return t; };
 /** 今の時間に要る絵がそろうまで待つ（最大 ms ミリ秒）。先に1枚ずつGPUへ渡す案は、PCで測ると約3秒遅くなったので入れていない */
 export const eMachi = ms => Promise.race([new Promise(r => nMi ? machi.push(r) : r()), new Promise(r => setTimeout(r, ms))]);
 /** 夜の絵を読む。2回目からは同じ約束を返す */
-export const yoruYomi = () => sumi ??= (() => { const q = ato; ato = null; return Promise.all(q.map(f => f())); })();
+export const yoruYomi = watasu => sumi ??= (() => { const q = ato; ato = null; return Promise.all(q.map(f => f(watasu))); })();   // v165：watasu(絵, 絵を付ける関数)＝1コマに1枚ずつGPUへ渡す（junban.js）。前は11枚を1コマで渡して止まっていた

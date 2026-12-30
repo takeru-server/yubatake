@@ -2,11 +2,12 @@
 // 開いた時の向きから実際に見えている物だけを先に準備して表示し、残り（後ろ側・建物の陰・ごく小さい物・夜の分）は、表示のあとに1つずつ準備して出す
 // 何が見えているかは、開くたびに小さい絵へ番号を描いて数える（一覧を手で持たないので、物を足しても直さなくてよい）
 import * as THREE from 'three';
-import { matteiru } from './yomi.js';
+import { matteiru, yoruYomi } from './yomi.js';
 const SAKI_MS = 1700;// v115：表示の前に、見える物のほかに準備してよい時間（ミリ秒）
 const TIISAI = 12;  // 画面の半分の細かさで、この点数より小さく見える物は後回し（スマホの画面で約7mm角の1/10）
 const V115 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v115') !== 'old';   // v115：表示のあとの準備を1つずつにし、指や視点が動いている間は控える。?v115=old で前の動き
 const V135 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v135') !== 'old';   // v135：明かりを使わない材質（湯・滝・湯気など）には、もう片方の時間の分を作らない。?v135=old で前の動き
+const V165 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v165') !== 'old', KASANE = 2;   // v165：もう片方の時間の描画プログラムは、組み立て中が KASANE 個より多くならないように頼む（前は1コマごとに頼み続け、最大50個ほどが重なってCPUを使い切り、画面が止まっていた）。遅れて届く夜の絵は、1つずつ渡す。?v165=old で前の動き
 const ima = () => performance.now(), mats = o => [o.material].flat().filter(Boolean), nuru = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
 export function junban({ scene, camera, renderer, rt, nl }) {
   const X = renderer.properties, KAKUSU = new Map();   // まだ出さない物 → 元の layers.mask（visible は変えない。歩く時の当たり sanpo.js が見るため）
@@ -15,11 +16,17 @@ export function junban({ scene, camera, renderer, rt, nl }) {
   const koma = () => V115 ? new Promise(r => { let z = false; const f = () => { if (!z) { z = true; r(); } }, g = () => { if (z) return; if (document.hidden) f(); else setTimeout(g, 120); }; requestAnimationFrame(() => setTimeout(f)); setTimeout(g, 120); }) : isogu ? new Promise(r => setTimeout(r)) : new Promise(r => { let z = false; const f = () => { if (!z) { z = true; r(); } }; requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 120); });   // 次のコマを描いた後まで待つ。画面が裏のときは時間で進む
   const kakusu = o => { if (!KAKUSU.has(o)) { KAKUSU.set(o, o.layers.mask); o.layers.mask = 0; } }, dasu = o => { if (KAKUSU.has(o)) { o.layers.mask = KAKUSU.get(o); KAKUSU.delete(o); } };
   // 影だけは、まだ出さない物の分も最初から描く
-  const SM = renderer.shadowMap, kage = SM.render; SM.render = function (...a) { if (!SM.needsUpdate || !KAKUSU.size) return kage.apply(SM, a); for (const [o, m] of KAKUSU) o.layers.mask = m; try { kage.apply(SM, a); } finally { for (const o of KAKUSU.keys()) o.layers.mask = 0; } };
+  const SM = renderer.shadowMap, kage = SM.render; const V165K = V165 && new URLSearchParams(globalThis.location?.search ?? '').get('v165') !== 'a'; let kagi0, kagiM;
+  // v165：影用の描画プログラムは、直前に描いた時の明かりの数で選ばれる。もう片方の時間の明かりで試し描きした直後に影を描くと、その場で作り直して約0.6秒止まるので、影だけ次のコマへ送る（needsUpdate は残る）
+  SM.render = function (...a) { if (V165K && a[1] === scene) { const n = nl.reduce((s, l) => s + l.visible, 0), m = kagiM; kagiM = n; if (SM.needsUpdate) { kagi0 ??= n; if (m !== undefined && m !== kagi0 && n === kagi0) return; } } if (!SM.needsUpdate || !KAKUSU.size) return kage.apply(SM, a); for (const [o, m] of KAKUSU) o.layers.mask = m; try { kage.apply(SM, a); } finally { for (const o of KAKUSU.keys()) o.layers.mask = 0; } };
   const e_ = t => t?.isTexture && matteiru(t), eMada = m => { for (const k in m) if (e_(m[k])) return true; const u = X.get(m).uniforms ?? m.uniforms; for (const k in u) { const v = u[k]?.value; if (Array.isArray(v) ? v.some(e_) : e_(v)) return true; } return false; };
   const dekita = m => { const p = X.get(m).currentProgram; return !p || p.isReady(); };
   const katari = L => ({ traverse: f => L.forEach(f), traverseVisible() {} });   // compile に、渡した物だけを見せる
-  const tsukuru = (L, sc = scene, cam = camera, to = rt) => { const k = renderer.getRenderTarget(); renderer.setRenderTarget(to); renderer.compile(katari(L), cam, sc); renderer.setRenderTarget(k); };
+  const tsukuru = (L, sc = scene, cam = camera, to = rt) => { const k = renderer.getRenderTarget(); renderer.setRenderTarget(to); renderer.compile(katari(L), cam, sc); renderer.setRenderTarget(k); if (V165K) { let y = false; if (sc === scene) y = yoruKa(); else sc.traverseVisible(o => { if (nl.includes(o)) y = true; }); for (const o of L) for (const m of mats(o)) KUMITA.set(kagi165(y, o, m), X.get(m).currentProgram); } };
+  // v165：どの明かりの数の描画プログラムまで作ったかの控え。急いで切り替えた後は、片方の分しか無い物がある
+  const KUMITA = new Map(), AMARI = new Set(), yoruKa = () => nl.some(l => l.visible), kagi165 = (y, o, m) => +y + m.uuid + (o.isInstancedMesh ? 'I' : ''), tarinai = (o, y) => mats(o).some(m => X.get(m).needsLights && KUMITA.has(kagi165(!y, o, m)) && !KUMITA.get(kagi165(y, o, m))?.isReady());
+  // 昼と夜が切り替わった最初のコマで、まだ用意の無い物があれば隠し、裏で作ってから出す（その場で作ると、このPCで約11秒止まった）
+  let jotai, tameshiChu = 0; if (V165K) { const kaku = renderer.render; renderer.render = function (sc, cam) { if (sc === scene && !tameshiChu && !scene.overrideMaterial) { const y = yoruKa(); if (jotai !== undefined && y !== jotai) { scene.traverse(o => { if (nuru(o) && o.material && !KAKUSU.has(o) && tarinai(o, y)) { kakusu(o); AMARI.add(o); } }); if (AMARI.size) nokoriE(async () => { }); } jotai = y; } return kaku.call(this, sc, cam); }; }
   const matsu = async (M, ms) => { const t = ima(); M = [...M]; for (;;) { M = M.filter(m => !dekita(m) || eMada(m)); if (!M.length || ima() - t > ms) return M.length; await new Promise(r => setTimeout(r, 10)); } };
 
   // v115：表示のあとの仕事は、全部ここを通して1つずつ行う。JS の時間だけでは GPU 側の待ちが見えないので、仕事のあとの2コマが遅れた分を「重さ」として測り、その分だけ休む
@@ -35,12 +42,13 @@ export function junban({ scene, camera, renderer, rt, nl }) {
       await koma(); await koma(); const z = ima(), w = Math.max(0, z - t - 2 * fu); tobu = z + fu; if (h.karui) { omoiK = Math.max(w, omoiK * .7); if (w < 60) continue; } omoi = Math.max(w, omoi * .7); saigo = z; yasumi = z + Math.min(3000, omoi * (ugoki ? .5 : 1.5)); } mawari = false; }
   // まだ GPU に渡していない絵
   const eNokori = m => { const T = new Set(), a = t => { if (t?.isTexture && !t.isRenderTargetTexture && !t.isCubeTexture && t.image && t.version > 0 && X.get(t).__version !== t.version) T.add(t); }; for (const k in m) a(m[k]); const u = X.get(m).uniforms ?? m.uniforms; for (const k in u) { const v = u[k]?.value; Array.isArray(v) ? v.forEach(a) : a(v); } return T; };
+  const suku = async k => { const t = ima(); for (;;) { let n = 0; for (const p of renderer.info.programs) if (!p.isReady()) n++; if (isogu || n < k || ima() - t > 3000) return; await koma(); } };   // v165：組み立て中の描画プログラムが k 個より少なくなるまで、1回3秒まで待つ
   // 今の視点での見かけの大きさ。0＝画面の外
   const FR = new THREE.Frustum(), M4 = new THREE.Matrix4(), TM = new THREE.Sphere();
   const ookisa = L => { FR.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); let s = 0; for (const o of L) { if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); TM.copy(o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (!o.frustumCulled || FR.intersectsSphere(TM)) s = Math.max(s, TM.radius / Math.max(1, TM.center.distanceTo(camera.position))); } return s; };
   // 滝・店の中などの部品が呼ぶ compileAsync も、同じ順番に並べる。呼んだ時の描く先と明かりを覚えておき、できたら1回だけ小さい絵へ描く
   if (V115) renderer.compileAsync = async (s, cam, sc = null) => { const to = renderer.getRenderTarget(), hi = [], L = [], y = nl.some(l => l.visible), S = new THREE.Scene(); (sc ?? s).traverseVisible(o => { if (o.isLight) hi.push(o); }); S.traverseVisible = f => hi.forEach(f); s.traverse(o => { if (nuru(o) && o.material) L.push(o); });
-    for (const o of L) { await shigoto(() => { S.fog = (sc ?? scene).fog; S.environment = (sc ?? scene).environment; tsukuru([o], S, cam, to); }); await matsu(new Set(mats(o)), 20000); if ((sc ?? scene) !== scene || to !== rt) continue;
+    for (const o of L) { if (V165K) await suku(KASANE); await shigoto(() => { S.fog = (sc ?? scene).fog; S.environment = (sc ?? scene).environment; tsukuru([o], S, cam, to); }); await matsu(new Set(mats(o)), 20000); if ((sc ?? scene) !== scene || to !== rt) continue;
       await shigoto(() => { const v = s.visible, p = s.parent; s.visible = true; if (!p) scene.add(s); try { tameshi([o], y); } finally { if (!p) scene.remove(s); s.visible = v; } }); } return s; };
 
   // 今の向きで見えている点の数を、物ごとに数える
@@ -73,25 +81,37 @@ export function junban({ scene, camera, renderer, rt, nl }) {
 
   // できた物を、画面に出さない小さい絵へ1回だけ描いておく（振り向いた時に、絵の送り込みや描き方の仕上げで止まらないように）
   const chibi = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: rt.samples }), CL = 22;
-  function tameshi(L, yoru) { if (yoru !== undefined) { const v = nl.map(l => l.visible); nl.forEach(l => { l.visible = yoru; }); try { return tameshi(L); } finally { nl.forEach((l, i) => { l.visible = v[i]; }); } }   // yoru＝もう片方の時間の明かりで描く
+  function tameshi(L, yoru) { if (yoru !== undefined) { const v = nl.map(l => l.visible); nl.forEach(l => { l.visible = yoru; }); tameshiChu++; try { return tameshi(L); } finally { tameshiChu--; nl.forEach((l, i) => { l.visible = v[i]; }); } }   // yoru＝もう片方の時間の明かりで描く
     const cam = camera.clone(false); cam.layers.set(CL); cam.matrixWorld.copy(camera.matrixWorld); const K = [], hi = []; scene.traverseVisible(o => { if (o.isLight) { hi.push(o); o.layers.enable(CL); } }); for (const o of L) { K.push([o, o.layers.mask, o.frustumCulled]); o.layers.set(CL); o.frustumCulled = false; }
     const n0 = SM.needsUpdate, t0 = renderer.getRenderTarget(); SM.needsUpdate = false; renderer.setRenderTarget(chibi); try { renderer.render(scene, cam); } finally { renderer.setRenderTarget(t0); SM.needsUpdate = n0; for (const [o, m, f] of K) { o.layers.mask = m; o.frustumCulled = f; } for (const o of hi) o.layers.disable(CL); } }
   /** 表示のあと：残りを、少しでも見えている物→近い物の順に、1コマに少しずつ準備して出す */
   // 残りを、材質の組ごとにまとめる
   function kumi() { const G = new Map(); for (const [o, n] of ATO) { const k = mats(o).map(m => m.uuid).join() + (o.isInstancedMesh ? 'I' : ''); let q = G.get(k); if (!q) G.set(k, q = { L: [], M: new Set(mats(o)), n: new Map() }); q.L.push(o); q.n.set(o, n); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); } return [...G.values()]; }
   // v115：今の視点で大きく見える物から、作る → 絵を渡す → 1回描く、を別々のコマで1つずつ
-  async function ura115() { ugoki = true; const Q = kumi(), t0 = ima(), yomeru = q => ima() - t0 > 20000 || ![...q.M].some(eMada); ATO = [];
+  async function ura115(kasane = 1) { ugoki = true; const Q = kumi(), t0 = ima(), yomeru = q => ima() - t0 > 20000 || ![...q.M].some(eMada); ATO = [];
     const dekiru = async q => { await matsu(q.M, 20000); const T = [...new Set([...q.M].flatMap(m => [...eNokori(m)]))], hiroi = t => (t.image.width || 0) * (t.image.height || 0);
       while (T.length) await shigoto(() => { let n = 0; while (T.length && n < 5e5) { const t = T.shift(); n += hiroi(t); renderer.initTexture(t); } }, undefined, hiroi(T[0]) < 1.1e6);
-      await shigoto(() => { const L = q.L.filter(o => o.visible); try { if (L.length) tameshi(L); } finally { q.L.forEach(dasu); q.M.forEach(tsukatta); } }, undefined, [...q.M].every(m => TSUKATTA.has(X.get(m).currentProgram))); }, S = [];
-    while (Q.length && !isogu) { if (!Q.some(yomeru)) { await koma(); continue; } const N = [];
+      await shigoto(() => { const mada = new Set(V165K ? q.L.filter(o => tarinai(o, yoruKa())) : []), L = q.L.filter(o => o.visible && !mada.has(o)); try { if (L.length) tameshi(L); } finally { q.L.forEach(o => { if (mada.has(o)) AMARI.add(o); else dasu(o); }); q.M.forEach(tsukatta); } }, undefined, [...q.M].every(m => TSUKATTA.has(X.get(m).currentProgram))); }, S = [];
+    while (Q.length && !isogu) { if (!Q.some(yomeru)) { await koma(); continue; } const N = []; if (V165K) await suku(kasane);
       await shigoto(() => { if (isogu) return; const n = renderer.info.programs.length, t = ima(); do { let b = -1, q = null; for (const p of Q) if (yomeru(p)) { const s = ookisa(p.L); if (s > b) { b = s; q = p; } } if (!q || N.length && !(b > 0)) break; Q.splice(Q.indexOf(q), 1); N.push(q); try { tsukuru(q.L); } catch (e) { console.warn('junban.js', e); } } while (renderer.info.programs.length === n && ima() - t < 4); },   // 新しい描画プログラムが1つできたら、そのコマは終わり
-        () => !Q.some(p => yomeru(p) && ookisa(p.L) > 0)); if (!N.length) break; const D = N.map(dekiru); S.push(...D); await D.at(-1); }
+        () => !Q.some(p => yomeru(p) && ookisa(p.L) > 0)); if (!N.length) break; const D = N.map(dekiru); S.push(...D); if (kasane < 2) await D.at(-1); }
     await Promise.all(S); NOKORI = Q.flatMap(q => q.L); ugoki = false; }
-  async function betsu115(Q, S2, yoru) { const A = [], P = renderer.info.programs, ato = () => true;
-    while (Q.length) await shigoto(() => { const n = P.length, t = ima(); do { const [o, m] = Q.shift(), c = P.length; S2.fog = scene.fog; S2.environment = scene.environment; try { tsukuru([o], S2); if (P.length > c) A.push([o, X.get(m).currentProgram]); } catch (e) { console.warn('junban.js', e); } } while (Q.length && (isogu ? P.length < n + 4 && ima() - t < 40 : P.length === n && ima() - t < 4)); }, ato);   // 夜のボタンで急ぐ時だけ、1コマに4つまで
+  async function betsu115(Q, S2, yoru, M0) { const A = [], P = renderer.info.programs, ato = () => true;
+    while (Q.length) { if (V165) await suku(KASANE); if (V165K && isogu) { const q = new Set(Q); return isogi165(new Map([...M0].filter(e => q.has(e[1]))), S2, yoru); } await shigoto(() => { const n = P.length, t = ima(); do { const [o, m] = Q.shift(), c = P.length; S2.fog = scene.fog; S2.environment = scene.environment; try { tsukuru([o], S2); if (P.length > c) A.push([o, X.get(m).currentProgram]); } catch (e) { console.warn('junban.js', e); } } while (Q.length && (isogu ? P.length < n + 4 && ima() - t < 40 : P.length === n && ima() - t < 4)); }, ato); }   // 夜のボタンで急ぐ時だけ、1コマに4つまで
     for (const [o, p] of A) { const t = ima(); while (p && !p.isReady() && ima() - t < 20000) await new Promise(r => setTimeout(r, 30)); if (!isogu) await shigoto(() => { try { tameshi([o], yoru); } catch (e) { console.warn('junban.js', e); } }, ato); }
     if (NOKORI.length) { await matsu(new Set(NOKORI.flatMap(mats)), 20000); NOKORI.splice(0).forEach(dasu); } isogu = false; }
+  // v165：準備の途中で夜（夜に開いたら昼）のボタンが押された時。今見えている物の分だけを先に作って切り替えを許し、残りは隠しておいて、切り替えた後に見える物から順に出す（前は、見えていない物の分まで全部できるのを待っていた）
+  let nokoriP = null;
+  async function isogi165(M, S2, yoru) { const P = renderer.info.programs, kagi = (o, m) => +yoru + m.uuid + (o.isInstancedMesh ? 'I' : ''), T = [], t0 = ima(); for (const k of M.keys()) zumi.delete(k);
+    const iru = () => { let R = null; try { R = mieru(); } catch (e) { console.warn('junban.js', e); } const V = new Set(), U = new Set(); scene.traverseVisible(o => V.add(o)); scene.traverse(o => { if (!nuru(o) || !o.material || KAKUSU.has(o)) return; const K = mats(o).map(m => kagi(o, m)).filter(k => M.has(k)); if (K.length && (R && V.has(o) ? (R.get(o) ?? 0) > 0 : ookisa([o]) > 0)) K.forEach(k => U.add(k)); }); return U; };
+    for (let i = 0; i < 3; i++) { const Q = [...iru()]; if (!Q.length) break;   // 作っている間に向きが変わって見えてきた物も、続けて作る
+      while (Q.length) { await koma(); tobu = ima() + 200; const n = P.length, t = ima(); do { const k = Q.shift(), [o, m] = M.get(k); M.delete(k); zumi.add(k); S2.fog = scene.fog; S2.environment = scene.environment; try { tsukuru([o], S2); T.push(X.get(m).currentProgram); } catch (e) { console.warn('junban.js', e); } } while (Q.length && P.length < n + 4 && ima() - t < 40); }
+      while (T.some(p => p && !p.isReady()) && ima() - t0 < 60000) { tobu = ima() + 200; await new Promise(r => setTimeout(r, 30)); } }
+    const mae = [], L = []; NOKORI = []; scene.traverse(o => { if (!nuru(o) || !o.material) return; if (KAKUSU.has(o)) L.push([o, 0]); else if (mats(o).some(m => M.has(kagi(o, m)))) mae.push([o, 0]); });
+    mae.forEach(([o]) => kakusu(o)); isogu = false; api.isogiKazu = { saki: T.length, ato: mae.length + L.length, ms: Math.round(ima() - t0) };
+    nokoriE(async () => { const t = ima(); while (yoruKa() !== yoru && ima() - t < 30000) await koma(); await koma(); for (const [o] of [...mae, ...L]) AMARI.add(o); }); }
+  // 隠した物（AMARI）を、今の明かりで用意して出す。出す前にまた切り替わったら、もう一度用意する
+  function nokoriE(mae) { const p = (nokoriP ?? Promise.resolve()).then(mae).then(async () => { for (let i = 0; i < 6 && AMARI.size; i++) { ATO = [...AMARI].filter(o => KAKUSU.has(o)).map(o => [o, 0]); AMARI.clear(); await ura115(4); for (const o of NOKORI.splice(0)) AMARI.add(o); } }).catch(e => console.warn('junban.js', e)).then(() => { for (const o of AMARI) dasu(o); AMARI.clear(); if (nokoriP === p) nokoriP = null; }); nokoriP = p; }
   async function ura() { if (V115) return ura115(); ugoki = true; const G = new Map(), p = camera.position, d = o => { const s = o.geometry.boundingSphere ?? (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); return Math.max(0, s.center.clone().applyMatrix4(o.matrixWorld).distanceTo(p) - s.radius); };
     for (const [o, n] of ATO) { const k = mats(o).map(m => m.uuid).join() + (o.isInstancedMesh ? 'I' : ''); let q = G.get(k); if (!q) G.set(k, q = { L: [], M: new Set(mats(o)), k: 1e9 }); q.L.push(o); q.k = Math.min(q.k, n ? -n : d(o)); } ATO = [];
     const Q = [...G.values()].sort((a, b) => a.k - b.k), hashiri = [];
@@ -101,7 +121,8 @@ export function junban({ scene, camera, renderer, rt, nl }) {
     NOKORI = [...hashiri, ...Q].flatMap(q => q.L); ugoki = false; }   // 途中で夜のボタンが押されたら、残りは夜の描き方だけを先に作り、betsu の最後に出す
   /** もう片方の明かりの数（昼に開いたら夜、夜に開いたら昼）の描き方を、1コマに少しずつ作る。明かりの数えかたを今の画面と分けるため、別の scene を渡す */
   async function betsu(yoru) { if (!V115) ugoki = true; const S2 = new THREE.Scene(), hi = []; scene.traverse(o => { if (o.isLight && !nl.includes(o)) hi.push(o); }); if (yoru) hi.push(...nl); S2.traverseVisible = f => hi.forEach(f); const M = new Map(); scene.traverse(o => { if (nuru(o)) for (const m of mats(o)) { if (V135) { const p = X.get(m); if (p.currentProgram && !p.needsLights) continue; }   /* 昼と夜で中身が同じ。作ると、画面がまだできていない方へ切り替わり、できるまで（このPCで最大4.3秒）止まっていた */ const k = +yoru + m.uuid + (o.isInstancedMesh ? 'I' : ''); if (!M.has(k)) M.set(k, [o, m]); } });
-    for (const k of M.keys()) if (zumi.has(k)) M.delete(k); else zumi.add(k); if (V115) return betsu115([...M.values()], S2, yoru); const Q = [...M.values()], done = new Set(); while (Q.length) { await koma(); const t = ima(); while (Q.length && ima() - t < (isogu ? 40 : 4)) { const [o, m] = Q.shift(); S2.fog = scene.fog; S2.environment = scene.environment; try { tsukuru([o], S2); done.add(X.get(m).currentProgram); } catch (e) { console.warn('junban.js', e); } } }
+    for (const k of M.keys()) if (zumi.has(k)) M.delete(k); else zumi.add(k); if (V165K) await nokoriP; if (V165K && isogu) return isogi165(M, S2, yoru); if (V115) return betsu115([...M.values()], S2, yoru, M); const Q = [...M.values()], done = new Set(); while (Q.length) { await koma(); const t = ima(); while (Q.length && ima() - t < (isogu ? 40 : 4)) { const [o, m] = Q.shift(); S2.fog = scene.fog; S2.environment = scene.environment; try { tsukuru([o], S2); done.add(X.get(m).currentProgram); } catch (e) { console.warn('junban.js', e); } } }
     const t = ima(); while ([...done].some(p => p && !p.isReady()) && ima() - t < 60000) await new Promise(r => setTimeout(r, 30)); if (NOKORI.length) { const E = new Set(NOKORI.flatMap(mats)); while ([...E].some(eMada) && ima() - t < 20000) await new Promise(r => setTimeout(r, 30)); NOKORI.splice(0).forEach(dasu); } ugoki = false; }
-  const api = { saki, ura, betsu, koma: () => V115 ? shigoto(() => { }) : koma(), hima: () => V115 ? shigoto(() => { }, () => true) : null, get tobasu() { return V115 && ima() < tobu; }, get machi() { return HITO.length; }, get omoi() { return omoi; }, mieru, KAKUSU, isogu() { isogu = true; }, get isoideru() { return isogu; }, get ugoki() { return ugoki; } }; return api;
+  let kusari = Promise.resolve(), isoiE = false;   // 急ぐ時の夜の絵は、順番の列を待たずに1コマ1枚で渡す
+  const api = { watasu: V165 ? (t, f) => isoiE ? kusari = kusari.then(koma).then(() => { f(); renderer.initTexture(t); }) : shigoto(() => { f(); renderer.initTexture(t); }, undefined, true) : null, saki, ura, betsu, koma: () => V115 ? shigoto(() => { }) : koma(), hima: () => V115 ? shigoto(() => { }, () => true) : null, get tobasu() { return V115 && ima() < tobu; }, get machi() { return HITO.length; }, get omoi() { return omoi; }, mieru, KAKUSU, isogu() { if (nokoriP) return; /* もう切り替えられる。残りは順番に出ている所 */ isogu = true; if (V165K && !isoiE) { isoiE = true; yoruYomi(api.watasu); } }, get isoideru() { return isogu; }, get ugoki() { return ugoki; } }; return api;
 }
