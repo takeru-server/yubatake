@@ -2,7 +2,7 @@
 // 全員が自分の位置を約0.1秒ごとに送り、進行役（一番先に入った人）だけが、鬼・残り時間・タッチを決めて送る。進行役が抜けたら次の人が続きを引き継ぐ
 export const KIMARI = { nige: 6, jikan: 180, todoku: 1.35, takasa: 1.2, yasumi: 3, owari: 30, kieru: 6, nin: 8, haya: 1.15 };   // 逃げる時間(秒)、1回の長さ、タッチの届く距離(m)、高さの差、交代してからタッチできない時間、結果を出す時間、返事が無い人を消すまで、人数の上限、鬼の速さの倍率
 export const BASHO = [[.6, -42], [.6, 36.6], [-10.3, 6], [14, -20], [-12, -17], [-8, 38], [8, -60], [-20, 14]];   // 始まりの場所 x,z（0番が鬼。立てない所なら、近くの立てる所へ寄せられる）
-const num = Number.isFinite, moji = (s, n) => [...String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
+const num = Number.isFinite, moji = (s, n) => [...(typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
 export const namae = s => moji(s, 10) || 'ななし';
 // 点数：逃げた時間1秒で1点、タッチすると+10点、されると-10点（わざと捕まって点を稼げないように、同じだけ引く）、時間が来た時に鬼でなければ+30点。0点より下にはしない
 export const TEN = { sawaru: 10, nige: 30 };
@@ -15,18 +15,21 @@ const HAJIME = () => ({ f: 'matsu', oni: null, t: 0, y: 0, n: 0, ban: [], ten: {
 export class Heya {
   constructor({ id, na, okuru, rnd = Math.random }) { Object.assign(this, { id, na: namae(na), okuru, rnd, toki: 0, hito: new Map(), st: HAJIME(), pose: null, tP: 0, tS: 0, t0: 0, yuki: false, toz: null /* 昼夜：null=時間で変わる、0昼・1夜・2朝=固定 */ }); this.okuru({ k: 'yaa', id, na: this.na }); }
   /** 自分も入れた全員。先に入った順（同じなら id の順） */
-  get zenin() { return [{ id: this.id, na: this.na, t0: this.toki, p: this.pose }, ...[...this.hito.values()].map(h => ({ id: h.id, na: h.na, t0: h.t0, p: h.p }))].sort((a, b) => b.t0 - a.t0 || (a.id < b.id ? -1 : 1)); }
+  get zenin() { return [{ id: this.id, na: this.na, t0: this.toki, p: this.pose, a: +(this.st.f !== 'matsu') }, ...[...this.hito.values()].map(h => ({ id: h.id, na: h.na, t0: h.t0, p: h.p, a: h.a ?? 0 }))].sort((a, b) => b.a - a.a || b.t0 - a.t0 || (a.id < b.id ? -1 : 1)); }
   get shinkou() { return this.zenin[0].id; }
   get boku() { return this.shinkou === this.id; }
-  uke(m) { if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !m.id || m.id.length > 40 || m.id === this.id) return;
-    if (m.k === 'bai') { this.hito.delete(m.id); return; }
+  uke(m) { if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !m.id || m.id.length > 40 || m.id in {} || m.id === this.id) return;
+    if (m.k === 'bai') { this.hito.delete(m.id); (this.nuketa ??= new Map()).set(m.id, this.ima ?? 0); return; }
+    if (m.k === 'pos' && (this.ima ?? 0) - (this.nuketa?.get(m.id) ?? -9) < 2) return;   // ima は戻らない時計（toki は進行役をゆずる時に戻る）
     let h = this.hito.get(m.id);
-    if (m.k === 'pos' || m.k === 'yaa') { if (!h) { if (this.hito.size >= KIMARI.nin - 1) return; this.hito.set(m.id, h = { id: m.id, na: 'ななし', t0: 0, p: null, mi: 0 }); } h.mi = 0; h.na = namae(m.na);
+    if (m.k === 'pos' || m.k === 'yaa') { if (!h) { if (this.hito.size >= KIMARI.nin - 1) return; this.hito.set(m.id, h = { id: m.id, na: 'ななし', t0: 0, p: null, mi: 0 }); } h.mi = 0; h.na = namae(m.na); if (m.k === 'pos') { h.a = m.a ? 1 : 0; if (m.w) this.kw = Math.max(this.kw ?? 0, .5); }
       if (m.k === 'yaa') { this.tP = this.tS = 9; return; }
       if (num(m.t0) && m.t0 >= 0) h.t0 = m.t0; if (Array.isArray(m.p) && m.p.length === 4 && m.p.every(v => num(v) && Math.abs(v) < 1e3)) h.p = m.p; return; }
+    if (m.k === 'waza' && h && m.w === 'kawari' && m.t) { this.kw = 1; if (m.t === this.id) this.kj = 1; }   // 人と入れ替わった直後は、2人の新しい位置がそろうまでタッチにしない
     if (m.k === 'yuki' && this.boku && h) this.yukiKae(!!m.on);
     if (m.k === 'toz' && this.boku && h) this.tozKae(m.v);
     if (m.k === 'hajime' && this.boku && h) this.hajimeru();
+    if (m.k === 'st' && h && this.boku && m.id < this.id && Math.abs(h.t0 - this.toki) < 1) this.toki = Math.max(0, h.t0 - 1);   // ほぼ同時に入った2人が、どちらも自分を進行役だと思った時
     if (m.k === 'st' && h && m.id === this.shinkou) { const s = m.st; if (s && ['matsu', 'nige', 'oni', 'owari'].includes(s.f) && num(s.t) && num(s.y) && num(s.n) && Array.isArray(s.ban) && s.ban.length <= KIMARI.nin && (s.oni === null || typeof s.oni === 'string')) this.st = { f: s.f, oni: s.oni, t: s.t, y: s.y, n: s.n, ban: s.ban.map(String), ten: kiroku(s.ten) }; if (typeof m.yu === 'boolean') this.yuki = m.yu; if ([null, 0, 1, 2].includes(m.tz)) this.toz = m.tz; } }
   /** 雪にする・やめる。部屋の全員で同じにするため、進行役が決めて配る。追いかけている間は変えない */
   yukiKae(b) { if (!['matsu', 'owari'].includes(this.st.f)) return false; if (!this.boku) { this.okuru({ k: 'yuki', id: this.id, on: b }); return true; } this.yuki = b; this.tS = 9; return true; }
@@ -34,9 +37,9 @@ export class Heya {
   tozKae(v) { if (![null, 0, 1, 2].includes(v) || !['matsu', 'owari'].includes(this.st.f)) return false; if (!this.boku) { this.okuru({ k: 'toz', id: this.id, v }); return true; } this.toz = v; this.tS = 9; return true; }
   hajimeru() { if (!this.boku) { this.okuru({ k: 'hajime', id: this.id }); return; } const Z = this.zenin; if (Z.length < 2 || !['matsu', 'owari'].includes(this.st.f)) return;
     const oni = Z[Math.min(Z.length - 1, this.rnd() * Z.length | 0)].id; this.st = { f: 'nige', oni, t: KIMARI.nige, y: 0, n: this.st.n + 1, ban: [oni, ...Z.map(z => z.id).filter(i => i !== oni)], ten: Object.fromEntries(Z.map(z => [z.id, { na: z.na, s: 0, a: 0, b: 0, k: false }])) }; this.tS = 9; }
-  tick(dt, pose) { this.toki += dt; if (pose) this.pose = pose; for (const h of this.hito.values()) { h.t0 += dt; if ((h.mi += dt) > KIMARI.kieru) this.hito.delete(h.id); }
+  tick(dt, pose) { this.toki += dt; this.ima = (this.ima ?? 0) + dt; this.kw = Math.max(0, (this.kw ?? 0) - dt); this.kj = Math.max(0, (this.kj ?? 0) - dt); if (pose) this.pose = pose; for (const h of this.hito.values()) { h.t0 += dt; if ((h.mi += dt) > KIMARI.kieru) this.hito.delete(h.id); }
     const s = this.st; s.t = Math.max(0, s.t - dt); s.y = Math.max(0, s.y - dt); if (this.boku) this.susumeru(dt);
-    if ((this.tP += dt) > .1) { this.tP = 0; this.okuru({ k: 'pos', id: this.id, na: this.na, t0: +this.toki.toFixed(2), p: this.pose }); }
+    if ((this.tP += dt) > .1) { this.tP = 0; this.okuru({ k: 'pos', id: this.id, na: this.na, t0: +this.toki.toFixed(2), p: this.pose, a: +(this.st.f !== 'matsu'), w: +(this.kj > 0) }); }
     if (this.boku && (this.tS += dt) > .5) { this.tS = 0; this.okuru({ k: 'st', id: this.id, st: this.st, yu: this.yuki, tz: this.toz }); } }
   susumeru(dt) { const s = this.st, Z = this.zenin, kawaru = i => { s.oni = i; s.y = KIMARI.yasumi; this.tS = 9; };
     if (s.f === 'matsu') return; if (Z.length < 2) { this.st = { ...HAJIME(), n: s.n }; this.tS = 9; return; }
@@ -44,7 +47,7 @@ export class Heya {
     const o = Z.find(z => z.id === s.oni); if (!o) { kawaru(Z[Math.min(Z.length - 1, this.rnd() * Z.length | 0)].id); return; }   // 鬼が抜けたら、残りの人から選び直す
     for (const z of Z) { const r = s.ten[z.id] ??= { na: z.na, s: 0, a: 0, b: 0, k: false }; if (s.f === 'oni' && z !== o) r.s = +(r.s + Math.min(dt, 1)).toFixed(2); }   // 途中で入った人も、入った時から数える
     if (s.t <= 0) { if (s.f === 'nige') Object.assign(s, { f: 'oni', t: KIMARI.jikan }); else { for (const i of Object.keys(s.ten)) if (Z.some(z => z.id === i)) s.ten[i].k = i !== s.oni; else delete s.ten[i]; /* 途中で抜けた人は、結果に載せない */ Object.assign(s, { f: 'owari', t: KIMARI.owari }); } this.tS = 9; return; }
-    if (s.f === 'oni' && s.y <= 0 && o.p) { let m = KIMARI.todoku, a = null; for (const z of Z) if (z !== o && z.p && Math.abs(z.p[1] - o.p[1]) < KIMARI.takasa) { const d = Math.hypot(z.p[0] - o.p[0], z.p[2] - o.p[2]); if (d < m) { m = d; a = z; } } if (a) { s.ten[o.id].a++; s.ten[a.id].b++; kawaru(a.id); } } }
+    if (s.f === 'oni' && s.y <= 0 && !(this.kw > 0) && o.p) { let m = KIMARI.todoku, a = null; for (const z of Z) if (z !== o && z.p && Math.abs(z.p[1] - o.p[1]) < KIMARI.takasa) { const d = Math.hypot(z.p[0] - o.p[0], z.p[2] - o.p[2]); if (d < m) { m = d; a = z; } } if (a) { s.ten[o.id].a++; s.ten[a.id].b++; kawaru(a.id); } } }
   bai() { this.okuru({ k: 'bai', id: this.id }); }
 }
 // 能力：湯けむり渡り＝向いている方へ一瞬で移る（跡に湯けむりが残るので、どこへ行ったかは見える）、早駆け＝少しの間だけ速く走る。鬼も逃げる人も同じように使える
@@ -78,7 +81,7 @@ export class Bunshin { constructor(sekai) { this.sekai = sekai; this.M = new Map
   /** 進める（v152）。影分身が自分で考えて動く：鬼が出した分身は一番近い人を追い、逃げる人が出した分身は鬼から逃げる。
    *  hito=いる人全員 [{ id, x, z }]、oni=鬼の id、michi(x,z,X,Z)=X,Z へ向かう次の足場（練習相手と同じ道の探し方。無ければまっすぐ）。消えた分身の場所と、つかまえた相手を返す */
   ugoku(dt0, hito, oni, michi, clock = null /* クロックアップ中の人の id。その人以外の分身は遅くなる */) { const K = [], tsukamae = [], { haya, ou, hiraku, byou, sawaru } = WAZA.bun; dt0 = Math.min(dt0, .1); const O = hito.find(h => h.id === oni);
-    for (const [id, L] of this.M) { const dt = clock && clock !== id ? dt0 * WAZA.clock.okure : dt0, nigeta = hito.filter(h => h.id !== oni && h.id !== id), N = L.filter(b => { b.t -= dt; let v = haya, w = null; const tatta = byou - b.t;
+    for (const [id, L] of this.M) { const dt = clock && !(clock.has ? clock.has(id) : clock === id) ? dt0 * WAZA.clock.okure : dt0, nigeta = hito.filter(h => h.id !== oni && h.id !== id), N = L.filter(b => { b.t -= dt; let v = haya, w = null; const tatta = byou - b.t;
       if (tatta > hiraku) { if (id === oni) { const a = [...nigeta].sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[nigeta.length > 1 ? b.i % 2 : 0]; if (a) { v = ou; b.tM = (b.tM ?? 0) - dt; if (b.tM <= 0) { b.tM = .35; b.saki = michi?.(b.x, b.z, a.x, a.z) ?? [a.x, a.z]; } const s = Math.hypot(a.x - b.x, a.z - b.z) < 2.5 ? [a.x, a.z] : b.saki; w = Math.atan2(-(s[0] - b.x), -(s[1] - b.z)); if (Math.hypot(a.x - b.x, a.z - b.z) < sawaru * .8) { tsukamae.push(a.id); K.push([b.x, this.sekai.floor(b.x, b.z), b.z]); return false; } } }
         else if (O) { const d = Math.hypot(O.x - b.x, O.z - b.z); if (d < 12 && !(b.kabe > 0)) w = Math.atan2(-(b.x - O.x), -(b.z - O.z)) + (b.i % 2 ? -.5 : .5); if (d < sawaru) { K.push([b.x, this.sekai.floor(b.x, b.z), b.z]); return false; } } }
       if (w !== null) b.yaw += Math.atan2(Math.sin(w - b.yaw), Math.cos(w - b.yaw)) * (1 - Math.exp(-dt * 9)); const d = v * dt, [X, Z] = this.sekai.move(b.x, b.z, -Math.sin(b.yaw) * d, -Math.cos(b.yaw) * d), u = Math.hypot(X - b.x, Z - b.z); b.x = X; b.z = Z; b.kabe = Math.max(0, (b.kabe ?? 0) - dt); if (u < d * .5) { b.yaw += (b.i % 2 ? -1 : 1) * dt * 6; b.kabe = .6; }
