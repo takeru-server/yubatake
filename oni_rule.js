@@ -2,6 +2,8 @@
 // 全員が自分の位置を約0.1秒ごとに送り、進行役（一番先に入った人）だけが、鬼・残り時間・タッチを決めて送る。進行役が抜けたら次の人が続きを引き継ぐ
 export const KIMARI = { nige: 6, jikan: 180, todoku: 1.35, takasa: 1.2, yasumi: 3, owari: 30, kieru: 6, nin: 8, haya: 1.15 };   // 逃げる時間(秒)、1回の長さ、タッチの届く距離(m)、高さの差、交代してからタッチできない時間、結果を出す時間、返事が無い人を消すまで、人数の上限、鬼の速さの倍率
 export const BASHO = [[.6, -42], [.6, 36.6], [-10.3, 6], [14, -20], [-12, -17], [-8, 38], [8, -60], [-20, 14]];   // 始まりの場所 x,z（0番が鬼。立てない所なら、近くの立てる所へ寄せられる）
+/** v175：変わり身の術と、道をたどる影分身。?v175=old で前の動きに戻る */
+export const V175 = new URLSearchParams(globalThis.location?.search ?? '').get('v175') !== 'old';
 const num = Number.isFinite, moji = (s, n) => [...(typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
 export const namae = s => moji(s, 10) || 'ななし';
 // 点数：逃げた時間1秒で1点、タッチすると+10点、されると-10点（わざと捕まって点を稼げないように、同じだけ引く）、時間が来た時に鬼でなければ+30点。0点より下にはしない
@@ -22,9 +24,11 @@ export class Heya {
     if (m.k === 'bai') { this.hito.delete(m.id); (this.nuketa ??= new Map()).set(m.id, this.ima ?? 0); return; }
     if (m.k === 'pos' && (this.ima ?? 0) - (this.nuketa?.get(m.id) ?? -9) < 2) return;   // ima は戻らない時計（toki は進行役をゆずる時に戻る）
     let h = this.hito.get(m.id);
-    if (m.k === 'pos' || m.k === 'yaa') { if (!h) { if (this.hito.size >= KIMARI.nin - 1) return; this.hito.set(m.id, h = { id: m.id, na: 'ななし', t0: 0, p: null, mi: 0 }); } h.mi = 0; h.na = namae(m.na); if (m.k === 'pos') { h.a = m.a ? 1 : 0; if (m.w) this.kw = Math.max(this.kw ?? 0, .5); }
+    if (m.k === 'pos' || m.k === 'yaa') { if (!h) { if (this.hito.size >= KIMARI.nin - 1) return; this.hito.set(m.id, h = { id: m.id, na: 'ななし', t0: 0, p: null, mi: 0 }); } h.mi = 0; h.na = namae(m.na); if (m.k === 'pos') { h.a = m.a ? 1 : 0; if (m.w) this.kw = Math.max(this.kw ?? 0, .5); if (V175 && m.m && h.a) { h.kari = 0; this.muteki(m.id, .2); } }
       if (m.k === 'yaa') { this.tP = this.tS = 9; return; }
-      if (num(m.t0) && m.t0 >= 0) h.t0 = m.t0; if (Array.isArray(m.p) && m.p.length === 4 && m.p.every(v => num(v) && Math.abs(v) < 1e3)) h.p = m.p; return; }
+      if (num(m.t0) && m.t0 >= 0) h.t0 = m.t0; if (!(h.kari > 0) /* 変わり身で移った直後は、移る前の場所の知らせが遅れて届いても戻さない */ && Array.isArray(m.p) && m.p.length === 4 && m.p.every(v => num(v) && Math.abs(v) < 1e3)) h.p = m.p; return; }
+    if (V175 && m.k === 'mi' && h && this.st.f === 'oni' && m.id !== this.st.oni) this.miUke(m.id);
+    if (V175 && m.k === 'kawarimi' && h && this.st.f === 'oni' && (m.id === this.shinkou || m.id === m.t) && typeof m.t === 'string' && m.t !== this.st.oni && (m.t === this.id || this.hito.has(m.t)) && Array.isArray(m.p) && m.p.length === 6 && m.p.every(v => num(v) && Math.abs(v) < 1e3) && !(this.mu?.get(m.t) > .5)) this.miNaru(m);
     if (m.k === 'waza' && h && m.w === 'kawari' && m.t) { this.kw = 1; if (m.t === this.id) this.kj = 1; }   // 人と入れ替わった直後は、2人の新しい位置がそろうまでタッチにしない
     if (m.k === 'yuki' && this.boku && h) this.yukiKae(!!m.on);
     if (m.k === 'toz' && this.boku && h) this.tozKae(m.v);
@@ -35,25 +39,46 @@ export class Heya {
   yukiKae(b) { if (!['matsu', 'owari'].includes(this.st.f)) return false; if (!this.boku) { this.okuru({ k: 'yuki', id: this.id, on: b }); return true; } this.yuki = b; this.tS = 9; return true; }
   /** 昼夜を、時間で変える（null）か、1つに決める（0〜2）。雪と同じで全員にそろえる */
   tozKae(v) { if (![null, 0, 1, 2].includes(v) || !['matsu', 'owari'].includes(this.st.f)) return false; if (!this.boku) { this.okuru({ k: 'toz', id: this.id, v }); return true; } this.toz = v; this.tS = 9; return true; }
+  // ---------- 変わり身の術（v175）。使った人は 'mi' を送るだけで、間に合ったかは進行役が決める ----------
+  // 触れた時：押した後の1秒の中なら変わり身。まだ押していなければ、0.2秒だけ交代を待ち、その間に押した分も間に合った事にする。先に「捕まった」と知らせてから取り消す事は無い
+  // 押した知らせと位置の知らせは同じだけ遅れて届くので、待つ秒を通信の遅れの分だけ長くする必要は無い
+  /** 押す。使えたら true（待ち時間は Waza が数える） */
+  miOsu() { if (!V175 || this.st.f !== 'oni' || this.st.oni === this.id) return false; this.okuru({ k: 'mi', id: this.id }); this.miUke(this.id); return true; }
+  miUke(i) { if (this.miMada(i)) return; const t = this.ima ?? 0; (this.mi ??= new Map()).set(i, { osi: t, made: t + WAZA.mi.byou, yasumi: WAZA.mi.yasumi }); if (i === this.id && this.bunMachi) { const b = this.bunMachi; this.bunMachi = null; if (!this.miYaru(i, b.kara, this.pose)) b.tomaru(); } }
+  /** まだ次を使えないか（知らせの遅れの分、1秒ゆるくする） */
+  miMada(i) { const e = this.mi?.get(i); return !!e && (this.ima ?? 0) - e.osi < e.yasumi - 1; }
+  /** 間に合っていて、移る先もあれば、入れ替わって true。kara=触った鬼か分身 [x,y,z,向き]、p=触られた人のいる所 */
+  miYaru(i, kara, p) { const e = this.mi?.get(i); if (!e || !kara || !p || (this.ima ?? 0) > e.made) return false; const q = this.miSaki?.(kara, p); if (!q) return false; const m = { k: 'kawarimi', id: this.id, t: i, p: [p[0], p[1], p[2], ...q].map(v => +v.toFixed(2)) }; this.okuru(m); this.miNaru(m); return true; }
+  /** 決まった変わり身を、自分の画面に当てはめる。見た目と自分が移るのは onMi（oni.js） */
+  miNaru(m) { const t = this.ima ?? 0; (this.mi ??= new Map()).set(m.t, { osi: this.mi.get(m.t)?.osi ?? t, made: -1, yasumi: WAZA.mi.kimeru }); (this.mu ??= new Map()).set(m.t, WAZA.mi.muteki); const h = this.hito.get(m.t); if (h) { h.p = [m.p[3], m.p[4], m.p[5], h.p?.[3] ?? 0]; h.kari = .8; } if (this.machi?.a === m.t) this.machi = null; if (m.t === this.id) { this.bunMachi = null; if (this.pose) this.pose = [m.p[3], m.p[4], m.p[5], this.pose[3]]; } this.onMi?.(m); }
+  muteki(i, s) { (this.mu ??= new Map()).set(i, Math.max(this.mu.get(i) ?? 0, s)); }
+  /** 自分が影分身に触られた。tomaru()=足止めになる時に呼ぶ */
+  bunshinNi(kara, tomaru) { if (!V175 || this.st.oni === this.id) return tomaru(); if (this.mu?.get(this.id) > 0) return; if (this.miYaru(this.id, kara, this.pose)) return; if (this.miMada(this.id)) return tomaru(); this.bunMachi ??= { t: WAZA.mi.ato, kara, tomaru }; }
+  miTick(dt) { if (this.st.f !== 'oni') { this.mi?.clear(); this.mu?.clear(); this.machi = this.bunMachi = null; return; } if (this.mu) for (const [i, n] of this.mu) n - dt <= 0 ? this.mu.delete(i) : this.mu.set(i, n - dt); for (const h of this.hito.values()) h.kari = Math.max(0, (h.kari ?? 0) - dt); const b = this.bunMachi; if (b && (b.t -= dt) <= 0) { this.bunMachi = null; b.tomaru(); } }
   hajimeru() { if (!this.boku) { this.okuru({ k: 'hajime', id: this.id }); return; } const Z = this.zenin; if (Z.length < 2 || !['matsu', 'owari'].includes(this.st.f)) return;
     const oni = Z[Math.min(Z.length - 1, this.rnd() * Z.length | 0)].id; this.st = { f: 'nige', oni, t: KIMARI.nige, y: 0, n: this.st.n + 1, ban: [oni, ...Z.map(z => z.id).filter(i => i !== oni)], ten: Object.fromEntries(Z.map(z => [z.id, { na: z.na, s: 0, a: 0, b: 0, k: false }])) }; this.tS = 9; }
   tick(dt, pose) { this.toki += dt; this.ima = (this.ima ?? 0) + dt; this.kw = Math.max(0, (this.kw ?? 0) - dt); this.kj = Math.max(0, (this.kj ?? 0) - dt); if (pose) this.pose = pose; for (const h of this.hito.values()) { h.t0 += dt; if ((h.mi += dt) > KIMARI.kieru) this.hito.delete(h.id); }
-    const s = this.st; s.t = Math.max(0, s.t - dt); s.y = Math.max(0, s.y - dt); if (this.boku) this.susumeru(dt);
-    if ((this.tP += dt) > .1) { this.tP = 0; this.okuru({ k: 'pos', id: this.id, na: this.na, t0: +this.toki.toFixed(2), p: this.pose, a: +(this.st.f !== 'matsu'), w: +(this.kj > 0) }); }
+    const s = this.st; s.t = Math.max(0, s.t - dt); s.y = Math.max(0, s.y - dt); if (V175) this.miTick(dt); if (this.boku) this.susumeru(dt);
+    if ((this.tP += dt) > .1) { this.tP = 0; this.okuru({ k: 'pos', id: this.id, na: this.na, t0: +this.toki.toFixed(2), p: this.pose, a: +(this.st.f !== 'matsu'), w: +(this.kj > 0), ...(this.mu?.get(this.id) > 0 ? { m: 1 } : {}) }); }
     if (this.boku && (this.tS += dt) > .5) { this.tS = 0; this.okuru({ k: 'st', id: this.id, st: this.st, yu: this.yuki, tz: this.toz }); } }
   susumeru(dt) { const s = this.st, Z = this.zenin, kawaru = i => { s.oni = i; s.y = KIMARI.yasumi; this.tS = 9; };
     if (s.f === 'matsu') return; if (Z.length < 2) { this.st = { ...HAJIME(), n: s.n }; this.tS = 9; return; }
     if (s.f === 'owari') { if (s.t <= 0) { this.st = { ...HAJIME(), n: s.n }; this.tS = 9; } return; }
     const o = Z.find(z => z.id === s.oni); if (!o) { kawaru(Z[Math.min(Z.length - 1, this.rnd() * Z.length | 0)].id); return; }   // 鬼が抜けたら、残りの人から選び直す
     for (const z of Z) { const r = s.ten[z.id] ??= { na: z.na, s: 0, a: 0, b: 0, k: false }; if (s.f === 'oni' && z !== o) r.s = +(r.s + Math.min(dt, 1)).toFixed(2); }   // 途中で入った人も、入った時から数える
+    const tatta = i => { s.ten[o.id].a++; s.ten[i].b++; kawaru(i); };
+    if (this.machi) { const m = this.machi, a = Z.find(z => z.id === m.a); if (m.o !== o.id || !a || s.f !== 'oni') this.machi = null; else if (this.miYaru(m.a, o.p, a.p)) return; else if ((m.t -= dt) <= 0 || s.t <= 0) { this.machi = null; tatta(m.a); } if (s.t > 0) return; }   // 触れたあと、押すのを待っている間
     if (s.t <= 0) { if (s.f === 'nige') Object.assign(s, { f: 'oni', t: KIMARI.jikan }); else { for (const i of Object.keys(s.ten)) if (Z.some(z => z.id === i)) s.ten[i].k = i !== s.oni; else delete s.ten[i]; /* 途中で抜けた人は、結果に載せない */ Object.assign(s, { f: 'owari', t: KIMARI.owari }); } this.tS = 9; return; }
-    if (s.f === 'oni' && s.y <= 0 && !(this.kw > 0) && o.p) { let m = KIMARI.todoku, a = null; for (const z of Z) if (z !== o && z.p && Math.abs(z.p[1] - o.p[1]) < KIMARI.takasa) { const d = Math.hypot(z.p[0] - o.p[0], z.p[2] - o.p[2]); if (d < m) { m = d; a = z; } } if (a) { s.ten[o.id].a++; s.ten[a.id].b++; kawaru(a.id); } } }
+    if (s.f === 'oni' && s.y <= 0 && !(this.kw > 0) && o.p) { let m = KIMARI.todoku, a = null; for (const z of Z) if (z !== o && z.p && !(V175 && this.mu?.get(z.id) > 0) && Math.abs(z.p[1] - o.p[1]) < KIMARI.takasa) { const d = Math.hypot(z.p[0] - o.p[0], z.p[2] - o.p[2]); if (d < m) { m = d; a = z; } } if (a) { if (!V175 || !this.miYaru(a.id, o.p, a.p)) { if (V175 && !this.miMada(a.id)) this.machi = { o: o.id, a: a.id, t: WAZA.mi.ato }; else tatta(a.id); } } } }
   bai() { this.okuru({ k: 'bai', id: this.id }); }
 }
 // 能力：湯けむり渡り＝向いている方へ一瞬で移る（跡に湯けむりが残るので、どこへ行ったかは見える）、早駆け＝少しの間だけ速く走る。鬼も逃げる人も同じように使える
-export const WAZA = { tobu: { na: '瞬身の術', yasumi: 20, tooi: 8, tikai: 2.5 }, kake: { na: '重りを外す', yasumi: 24, byou: 3, bai: 2.4 }, clock: { na: 'クロックアップ', na2: 'クロックオーバー', yasumi: 40, byou: 5, okure: .35 }, bun: { na: '影分身の術', na2: '天手力', kawaru: 20, yasumi: 26, byou: 8, haya: 4, kazu: 2, kaku: .7, sawaru: 1.2, ou: 4.3, hiraku: .5, tomeru: 2, osoi: .5 }, oku: { na: '飛雷神の印', yasumi: 3, kazu: 3, tooi: 14, haba: 1.3, hito: 12 }, tobi: { na: '飛雷神の術', yasumi: 25, tame: .3, tikai: 5, ushiro: 2.4 } };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
+export const WAZA = { tobu: { na: '瞬身の術', yasumi: 20, tooi: 8, tikai: 2.5 }, kake: { na: '重りを外す', yasumi: 24, byou: 3, bai: 2.4 }, clock: { na: 'クロックアップ', na2: 'クロックオーバー', yasumi: 40, byou: 5, okure: .35 }, bun: { na: '影分身の術', na2: '天手力', kawaru: 20, yasumi: 26, byou: 8, haya: 4, kazu: 2, kaku: .7, sawaru: 1.2, ou: 4.3, hiraku: .5, tomeru: 2, osoi: .5 }, oku: { na: '飛雷神の印', yasumi: 3, kazu: 3, tooi: 14, haba: 1.3, hito: 12 }, tobi: { na: '飛雷神の術', yasumi: 25, tame: .3, tikai: 5, ushiro: 2.4 },
+  mi: { na: '変わり身の術', byou: 1, ato: .2, yasumi: 15, kimeru: 40, muteki: 1, tikai: 6, tooi: 9 } /* 変わり身の術（逃げる人だけ）：byou=押した後の受け付ける秒、ato=触られた後に押しても間に合う秒、yasumi=空振りの後・kimeru=決まった後の、次に使えるまでの秒、muteki=移った後に触られない秒、tikai・tooi=移る距離 */ };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
 /** 湯けむり渡りの行き先。向いている方の、街の道につながる立てる所のうち、一番遠い所（柵や段は越えられる）。無ければ null */
 export function tobuSaki(chizu, x, z, yaw, { tooi, tikai } = WAZA.tobu) { if (!chizu?.omo) return null; const u = -Math.sin(yaw), v = -Math.cos(yaw); for (let d = tooi; d >= tikai; d -= .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) return [X, Z]; } return null; }
+/** 変わり身の行き先：触られた所 p から6〜9mで、鬼（か分身）kara から見て横か後ろの、街の道につながる立てる所。無ければ null */
+export function miSaki(chizu, kara, p, rnd = Math.random) { if (!chizu?.omo) return null; const { tikai, tooi } = WAZA.mi, L = [], a0 = rnd() * 6.283; for (let i = 0; i < 48; i++) for (let d = tikai + .3; d < tooi; d += .6) { const a = a0 + i * Math.PI / 24, X = p[0] + Math.cos(a) * d, Z = p[2] + Math.sin(a) * d, x = X - kara[0], z = Z - kara[2], w = Math.atan2(-x, -z) - kara[3]; if (Math.cos(w) > .35 /* 正面から左右70度の中 */ || Math.hypot(x, z) < tikai) continue; const k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) L.push([X, Z]); } return L[Math.min(L.length - 1, rnd() * L.length | 0)] ?? null; }
 /** 湯の印：好きな所に3つまで置き、向いている方の印へ飛ぶ（4つ目を置くと、一番古い印が動く）。印はほかの人にも見え、飛ぶ少し前に行き先から湯けむりが上がるので、待ち伏せも避ける事もできる */
 export class Shirushi { constructor() { this.M = new Map(); }
   /** 置く。入れた番号（0〜2）を返す */
@@ -66,21 +91,39 @@ export class Shirushi { constructor() { this.M = new Map(); }
 export function nageru(chizu, x, z, yaw, hito = [], { tooi, haba } = WAZA.oku) { const u = -Math.sin(yaw), v = -Math.cos(yaw); let s = [x, z], D = 0; for (let d = .5, ma = 0; d <= tooi && ma < 3; d += .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) { s = [X, Z]; D = d; ma = 0; } else ma += .25; }
   let a = null; for (const h of hito) { const dx = h.x - x, dz = h.z - z, d = dx * u + dz * v; if (d > .3 && d < D + .6 && Math.abs(dx * v - dz * u) < haba && (!a || d < a.d)) a = { d, h }; } return a ? { x: a.h.x, z: a.h.z, t: a.h.id } : { x: s[0], z: s[1], t: null }; }
 export class Waza { constructor() { this.modosu(); }
-  modosu() { this.ato = { tobu: 0, kake: 0, bun: 0, oku: 0, tobi: 0, clock: 0 }; this.hasiri = this.clock = 0; }
-  tick(dt) { for (const k in this.ato) this.ato[k] = Math.max(0, this.ato[k] - dt); this.hasiri = Math.max(0, this.hasiri - dt); this.clock = Math.max(0, this.clock - dt); }
-  tsukau(k) { if (this.ato[k] > 0) return false; this.ato[k] = WAZA[k].yasumi; if (k === 'kake') this.hasiri = WAZA.kake.byou; if (k === 'clock') this.clock = WAZA.clock.byou; return true; }
+  modosu() { this.ato = { tobu: 0, kake: 0, bun: 0, oku: 0, tobi: 0, clock: 0, mi: 0 }; this.hasiri = this.clock = this.kamae = 0; }
+  tick(dt) { for (const k in this.ato) this.ato[k] = Math.max(0, this.ato[k] - dt); this.hasiri = Math.max(0, this.hasiri - dt); this.clock = Math.max(0, this.clock - dt); this.kamae = Math.max(0, this.kamae - dt); }
+  tsukau(k) { if (this.ato[k] > 0) return false; this.ato[k] = WAZA[k].yasumi; if (k === 'kake') this.hasiri = WAZA.kake.byou; if (k === 'clock') this.clock = WAZA.clock.byou; if (k === 'mi') this.kamae = WAZA.mi.byou; return true; }
+  /** 変わり身が決まった */
+  kimatta() { this.ato.mi = WAZA.mi.kimeru; this.kamae = 0; }
   /** クロックアップを途中でやめる（クロックオーバー）。残した時間の割合だけ、次に使えるまでの秒も短くなる */
   yameru() { if (this.clock <= 0) return false; const { yasumi, byou } = WAZA.clock; this.ato.clock = Math.max(1, this.ato.clock - yasumi * .7 * this.clock / byou); this.clock = 0; return true; }
   get bai() { return this.hasiri > 0 ? WAZA.kake.bai : 1; } }
 /** 湯けむり分身：使った人と同じ姿が2人、左右へ走る。分身はタッチの相手にならず、鬼がさわると消える。出した人は、消える前に1回だけ分身と場所を入れ替われる
  *  どの人の画面でも、出した場所と向きから同じ計算で走らせる（位置は送らない） */
 export class Bunshin { constructor(sekai) { this.sekai = sekai; this.M = new Map(); }
-  deru(id, x, z, yaw, mae = 0) { const { kazu, kaku, byou } = WAZA.bun; this.M.set(id, Array.from({ length: kazu }, (_, i) => ({ id: `${id}#${i}`, nushi: id, i, ...this.mae(x, z, yaw, mae, i), yaw: yaw + (i % 2 ? -kaku : kaku), t: byou }))); }
+  deru(id, x, z, yaw, mae = 0) { const { kazu, kaku, byou } = WAZA.bun; this.M.set(id, Array.from({ length: kazu }, (_, i) => ({ id: `${id}#${i}`, nushi: id, i, ...this.mae(x, z, yaw, mae, i), yaw: yaw + (i % 2 ? -kaku : kaku), t: byou }))); if (V175) for (const b of this.M.get(id)) for (let i = 0; i < 6; i++) [b.x, b.z] = this.hanareru(b.x, b.z, .06); }
   /** 出る所：使った人の少し前の左右（本人の画面でも、煙の中から現れるのが見えるように）。壁があればその手前 */
   mae(x, z, yaw, d, i) { if (!d) return { x, z }; const s = i % 2 ? 1 : -1, [X, Z] = this.sekai.move(x, z, -Math.sin(yaw) * d + Math.cos(yaw) * s * d * .33, -Math.cos(yaw) * d - Math.sin(yaw) * s * d * .33); return { x: X, z: Z }; }
-  /** 進める（v152）。影分身が自分で考えて動く：鬼が出した分身は一番近い人を追い、逃げる人が出した分身は鬼から逃げる。
+  /** 壁から0.5mより近ければ、離れる方へ max(m) まで寄せる。両側が壁の狭い路地では動かさない */
+  hanareru(x, z, max) { const f = this.sekai.free; if (!f) return [x, z]; let u = 0, v = 0; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a); if (!f(x + c * .2, z + s * .2)) { u -= c; v -= s; } } const l = Math.hypot(u, v); return l < .35 ? [x, z] : this.sekai.move(x, z, u / l * max, v / l * max); }
+  /** 進める（v175）。鬼の分身は近い人を追う。逃げる人の分身は、1人目が鬼へ向かい触れたら足止め、2人目が鬼から離れるおとり（鬼が触ると消える）。
+   *  どれも道をたどって走り、進めない時は足を止める。michi=道の探し方（oni_renshu.js の bunMichi。無ければまっすぐ）。jibun=自分の id、shirase(b)=自分の分身の行き先が変わった時（ほかの画面と行き先をそろえるために送る） */
+  ugoku(dt0, hito, oni, michi, clock = null, { jibun = null, shirase = null } = {}) { if (!V175) return this.ugokuMae(dt0, hito, oni, michi, clock); const K = [], tsukamae = [], kara = [], { haya, ou, sawaru } = WAZA.bun, O = hito.find(h => h.id === oni), kyori = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); dt0 = Math.min(dt0, .1);
+    for (const [id, L] of this.M) { const dt = clock && !(clock.has ? clock.has(id) : clock === id) ? dt0 * WAZA.clock.okure : dt0, gawa = id === oni, nigeta = hito.filter(h => h.id !== oni && h.id !== id);
+      const N = L.filter(b => { b.t -= dt; const kie = () => { K.push([b.x, this.sekai.floor(b.x, b.z), b.z]); return false; }; if (b.t <= 0) return kie(); const yaku = gawa || b.i % 2 === 0 ? 'ou' : 'nige'; if (b.yaku !== yaku) Object.assign(b, { yaku, a: null, g: null, D: null, mei: false, tM: 0 });
+        const makase = b.mei && id !== jibun; b.tM -= dt; let v = haya, s = null;   // makase=出した人の画面から行き先が届いている
+        if (yaku === 'ou') { const T = gawa ? nigeta : O ? [O] : []; let a = T.find(h => h.id === b.a); if (!a || b.tM <= 0 && !makase) { b.tM = .35; a = [...T].sort((p, q) => kyori(p, b) - kyori(q, b))[T.length > 1 ? b.i % 2 : 0]; if (a && a.id !== b.a) { b.a = a.id; if (id === jibun) shirase?.(b); } }
+          if (a) { v = ou; const d = kyori(a, b); b.mati = b.saigo && d < 2.2 ? (b.mati ?? 0) + dt : 0; if (d < sawaru * (gawa ? .8 : 1) || b.mati > .4 /* 相手が物のかげの狭い所に立っていて、一番近くまで来てもあと少し届かない時 */) { tsukamae.push(a.id); kara.push({ id: a.id, nushi: id, x: b.x, z: b.z, yaw: b.yaw }); return kie(); } s = !michi || d < 2.5 && michi.massugu(b.x, b.z, a.x, a.z) ? [a.x, a.z] : michi.e(b, a.x, a.z, dt); } }
+        else if (O) { const d = kyori(O, b); if (d < sawaru) return kie(); if (!makase && (b.tM <= 0 || !b.g)) { b.tM = 1.4; const l = d || 1, g = michi ? michi.nige(b, O) : [b.x + (b.x - O.x) / l * 12, b.z + (b.z - O.z) / l * 12]; if (g && (!b.g || Math.hypot(g[0] - b.g[0], g[1] - b.g[1]) > 1)) { b.g = g; if (id === jibun) shirase?.(b); } } if (b.g) { if (Math.hypot(b.g[0] - b.x, b.g[1] - b.z) > .6) s = michi ? michi.e(b, ...b.g, dt) : b.g; else b.tM = Math.min(b.tM, .25); } }
+        const h = b.i % 2 && L.find(o => o !== b); if (h && kyori(h, b) < .9) v *= .7;   // 2人が重なって走らないように、2人目が少し遅れる
+        if (s) { const l = Math.hypot(s[0] - b.x, s[1] - b.z); if (l > .05) { const k = Math.min(1, v * dt / l), w = Math.atan2(-(s[0] - b.x), -(s[1] - b.z)) - b.yaw, [X, Z] = this.sekai.move(b.x, b.z, (s[0] - b.x) * k, (s[1] - b.z) * k); if (Math.hypot(X - b.x, Z - b.z) < v * dt * .25 && k < 1) b.gk = -1; /* 進めないので、道を探し直す */ b.x = X; b.z = Z; b.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * (1 - Math.exp(-dt * 10)); } }
+        [b.x, b.z] = this.hanareru(b.x, b.z, dt * (s && b.semai ? .4 : 1.5)); return true; }); N.length ? this.M.set(id, N) : this.M.delete(id); } return { K, tsukamae, kara }; }
+  /** 出した人の画面で決まった行き先（追う相手 a か、逃げる先 g）に合わせる。いる所が0.8mよりずれていたら、それも合わせる */
+  meirei(id, i, a, [x, , z, gx, , gz]) { const b = (this.M.get(id) ?? []).find(b => b.i === i); if (!b?.yaku) return; b.mei = true; if (b.yaku === 'ou') b.a = a; else b.g = [gx, gz]; if (Math.hypot(b.x - x, b.z - z) > .8 && this.sekai.free?.(x, z) !== false) { b.x = x; b.z = z; b.gk = -1; } }
+  /** v174 までの進め方（v152）。影分身が自分で考えて動く：鬼が出した分身は一番近い人を追い、逃げる人が出した分身は鬼から逃げる。
    *  hito=いる人全員 [{ id, x, z }]、oni=鬼の id、michi(x,z,X,Z)=X,Z へ向かう次の足場（練習相手と同じ道の探し方。無ければまっすぐ）。消えた分身の場所と、つかまえた相手を返す */
-  ugoku(dt0, hito, oni, michi, clock = null /* クロックアップ中の人の id。その人以外の分身は遅くなる */) { const K = [], tsukamae = [], { haya, ou, hiraku, byou, sawaru } = WAZA.bun; dt0 = Math.min(dt0, .1); const O = hito.find(h => h.id === oni);
+  ugokuMae(dt0, hito, oni, michi, clock = null /* クロックアップ中の人の id。その人以外の分身は遅くなる */) { const K = [], tsukamae = [], { haya, ou, hiraku, byou, sawaru } = WAZA.bun; dt0 = Math.min(dt0, .1); const O = hito.find(h => h.id === oni);
     for (const [id, L] of this.M) { const dt = clock && !(clock.has ? clock.has(id) : clock === id) ? dt0 * WAZA.clock.okure : dt0, nigeta = hito.filter(h => h.id !== oni && h.id !== id), N = L.filter(b => { b.t -= dt; let v = haya, w = null; const tatta = byou - b.t;
       if (tatta > hiraku) { if (id === oni) { const a = [...nigeta].sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[nigeta.length > 1 ? b.i % 2 : 0]; if (a) { v = ou; b.tM = (b.tM ?? 0) - dt; if (b.tM <= 0) { b.tM = .35; b.saki = michi?.(b.x, b.z, a.x, a.z) ?? [a.x, a.z]; } const s = Math.hypot(a.x - b.x, a.z - b.z) < 2.5 ? [a.x, a.z] : b.saki; w = Math.atan2(-(s[0] - b.x), -(s[1] - b.z)); if (Math.hypot(a.x - b.x, a.z - b.z) < sawaru * .8) { tsukamae.push(a.id); K.push([b.x, this.sekai.floor(b.x, b.z), b.z]); return false; } } }
         else if (O) { const d = Math.hypot(O.x - b.x, O.z - b.z); if (d < 12 && !(b.kabe > 0)) w = Math.atan2(-(b.x - O.x), -(b.z - O.z)) + (b.i % 2 ? -.5 : .5); if (d < sawaru) { K.push([b.x, this.sekai.floor(b.x, b.z), b.z]); return false; } } }
@@ -93,5 +136,5 @@ export class Bunshin { constructor(sekai) { this.sekai = sekai; this.M = new Map
   /** 入れ替わる相手：いまの場所から一番遠い分身 */
   saki(id, x, z) { return (this.M.get(id) ?? []).reduce((a, b) => !a || Math.hypot(b.x - x, b.z - z) > Math.hypot(a.x - x, a.z - z) ? b : a, null); }
   /** i 番の分身を (x,z) へ移す */
-  kawaru(id, i, x, z) { const b = (this.M.get(id) ?? []).find(b => b.i === i); if (b) { b.x = x; b.z = z; } return b; }
+  kawaru(id, i, x, z) { const b = (this.M.get(id) ?? []).find(b => b.i === i); if (b) { b.x = x; b.z = z; b.gk = -1; } return b; }
   get zenin() { return [...this.M.values()].flat(); } }
