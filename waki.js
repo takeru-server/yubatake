@@ -120,6 +120,8 @@ export const suda169 = POOL => `void main(){ float f=vI.y, g=max(f,0.), u=vI.x, 
       float ao=.62*smoothstep(1.,.45,e)*smoothstep(-.02,.10,f)*mix(1.,.45,h99)*(1.-ura)*(1.-al); oc=vec4((col*al+vec3(.012,.016,.017)*ao)/max(al+ao,1e-3),al+ao); oc.a*=smoothstep(-.10,-.01,vP.y-${f1(POOL)}+(d-.35)*.12);
       float m=smoothstep(-.05,.09,f-ry*.035+(d-.35)*.12); up.a*=1.-smoothstep(-.02,.14,f-ry*.05+(.35-d)*.16); oc=vec4(mix(up.rgb,oc.rgb,m),mix(up.a,oc.a,m)); } else oc=up;
     oc.a*=uWk*smoothstep(1.,.93,e); if(oc.a<.012) discard; gl_FragColor=oc; }`;
+// v170：着水の霧の板が、右の滝の足元の黒い岩（x=6.5）に重なって白い塊に見え、霧の下の端が暗い横線に見えていた。霧を薄くし、岩の前には出さない。夜はさらに薄くする。main.js の湯気と同じ印。?v170=old で前の姿
+const V170 = V169 && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v170') === 'old');
 // 左と中央の上の面（崖の上を流れる浅い湯）。岩の絵に付けた薄黄緑の通り道（x=2.85 と .05）に合わせる
 export const IWA56 = `{ vec2 p=vP.xz, px=dFdx(p), py=dFdy(p), T=vU, Tx=dFdx(T), Ty=dFdy(T); if(vI.z<.5){ float na=min(abs(p.x-2.85),abs(p.x-.05)*.8); vec4 o=uwa(p,px,py,.56-na*1.35,vec2(T.x,T.y*.42-time*.5),Tx,Ty*.6,0.); o.a*=.9*smoothstep(17.4,18.2,p.y)*uWk; if(o.a<.012) discard; gl_FragColor=o; return; } }`;
 // 岩に沿う所（左の段々・中央の上のほう）は、崖の形の上を湯が下る計算（tools/make_iwanagare.py → assets/ochi/nagare.*）の道筋・時刻・厚み・泡立ち・岩から離れた距離で描く
@@ -201,7 +203,7 @@ export async function buildWaki({ scene, camera, renderer, rt, U, tA, tB, NG, su
       vW=p; vD=vec4(al,k,ka.z*17.+ka.w*3.,.25+.75*ka.w*ka.w); gl_Position=al>.003?projectionMatrix*e:vec4(2.,2.,2.,1.); }`,
     fragmentShader: `uniform float night,asa,time; ${IRO} uniform sampler2D tW; uniform vec3 uSd; varying vec2 vC; varying vec4 vD; varying vec3 vW;
     void main(){ float a=vD.x, d=dot(vC,vC); if(d>1.) discard; float gya=pow(max(dot(normalize(vW-cameraPosition),normalize(uSd)),0.),2.); vec3 c; if(vD.y<1.5){ a*=1.-d*d; c=mix(KAGE*1.3,AKARI*1.6,vD.w)+HINA*gya*.45*vD.w; }
-      else { vec4 n=texture2D(tW,vC*.16+vec2(vD.z,vD.z*.37-time*.03)), n2=texture2D(tW,vC*.42+vec2(vD.z*.7,time*.05)); a*=smoothstep(1.,.05,d+(n.r-.5)*1.3)*(1.-d)*(.55+.9*n2.r); c=AWA*(.9+.34*(n.r-.3)); } if(a<.004) discard; gl_FragColor=vec4(c,a); }` }));
+      else { vec4 n=texture2D(tW,vC*.16+vec2(vD.z,vD.z*.37-time*.03)), n2=texture2D(tW,vC*.42+vec2(vD.z*.7,time*.05)); a*=smoothstep(1.,.05,d+(n.r-.5)*1.3)*(1.-d)*(.55+.9*n2.r); ${V170 ? 'a*=mix(.42,.28,night)*smoothstep(6.32,6.0,vW.x+(n2.g-.5)*.3);' : ''} c=AWA*(.9+.34*(n.r-.3)); } if(a<.004) discard; gl_FragColor=vec4(c,a); }` }));
   tu.renderOrder = 8.5; tu.frustumCulled = false; tu.name = 'waki_tubu'; const gr = new THREE.Group(); gr.name = 'waki_gumi'; gr.add(...L, tu); if (N56 && V59) gr.add(await koishi(suda[0].geometry, tY, hane, U.night));
   renderer.setRenderTarget(rt); const q = renderer.compileAsync(gr, camera, scene); renderer.setRenderTarget(null); await q; scene.add(gr); const t0 = performance.now(), id = setInterval(() => { uK.value = Math.min(1, (performance.now() - t0) / 1000); if (V70) chaku.ca.value.set(1, .48, .30, uK.value); if (uK.value === 1) { clearInterval(id); const sp = V70 && scene.userData.sibuki?.geometry.attributes.position; if (sp) { for (let i = 1000; i < sp.count; i++) sp.setY(i, -99); sp.needsUpdate = true; } /* 前の大きさのそろった丸い点（右の滝の300粒）をやめる */ for (const m of [...suda, iwa]) (m.moto ?? m).visible = false; } }, 33); return gr;
 }
