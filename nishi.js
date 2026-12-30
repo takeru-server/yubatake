@@ -1,5 +1,5 @@
 // 西の河原通りの先（草津温泉プリン本店の前まで、約100m。v155）。?v155=old で前の姿（x=46 で行き止まり、簡単な建物）
-import { HANI, V162, V186 } from './sanpo.js';
+import { HANI, V162, V186, V189 } from './sanpo.js';
 export const V155 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v155') !== 'old';
 // v164：一井の裏の坂の右（益成屋の裏の棟・土留め・坂の白線と溝）、路地の先の階段（roji.js）、坂の上の立体の木（ishidan_ki.js）。?v164=old で前の姿
 export const V164 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v164') !== 'old';
@@ -49,7 +49,7 @@ function zairyo(U, o, ex) { const m = new THREE.MeshStandardMaterial(o); m.onBef
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(nA.y*mix(.30,1.7,nN)*vec3(1.,.84,.60)+nN*1.5*gaito(nP,normalize(nQ))${V187 ? '+nN*vec3(.105,.072,.034)' : ''});`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n float nHi=${V187 ? 'mix(hinata(nP,normalize(nS)),.45,nN)' : 'hinata(nP,normalize(nS))'}; reflectedLight.directDiffuse*=nHi; reflectedLight.directSpecular*=nHi;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n { float a=nA.x*mix(.72,1.,smoothstep(7.6,14.,nP.y)), dn=1.-step(.5,nN), z=max(dot(material.diffuseColor,vec3(.3,.59,.11)),.004), tn=${V162 ? '1.' : 'mix(1.,smoothstep(63.,77.,nP.x),step(.7,nQ.y))'}; vec3 L=reflectedLight.indirectDiffuse;
- L=mix(L,dot(L,vec3(.3,.59,.11))*material.diffuseColor/z*vec3(1.02,1.,.97),nK.y*dn*tn)*mix(1.,mix(nK.x,1.1,nHi),dn*mix(.35,1.,tn)); L+=material.diffuseColor*vec3(1.,.95,.88)*dn*tn*nK.z*(1.-nHi)*exp(-max(nP.y-7.7,0.)/6.);   /* 昼の日陰：空の青を弱め、向かいの壁と道の照り返しを足す。強さは写真の色の平均に寄せた */
+ L=mix(L,dot(L,vec3(.3,.59,.11))*material.diffuseColor/z*vec3(1.02,1.,.97),nK.y*dn*tn)*mix(1.,mix(nK.x,1.1,nHi)${V189 ? '+smoothstep(.5,.8,nQ.y)*nHi*(nK.x-1.1)*.85' : ''},dn*mix(.35,1.,tn)); L+=material.diffuseColor*vec3(1.,.95,.88)*dn*tn*nK.z*(1.-nHi${V189 ? '*(1.-.7*smoothstep(.5,.8,nQ.y))' : ''})*exp(-max(nP.y-7.7,0.)/6.);   /* 昼の日陰：空の青を弱め、向かいの壁と道の照り返しを足す。強さは写真の色の平均に寄せた */
  reflectedLight.indirectDiffuse=L*a; reflectedLight.indirectSpecular*=a*a*mix(1.,mix(.15,1.,nHi),dn*tn); }`); };
   m.customProgramCacheKey = () => 'nishi_g' + ex.length; return m; }
 // 種類（aA.z）：0 しっくい、1 縦の木目、2 塗った金物、3 石・コンクリート、4 横の木目
@@ -128,7 +128,7 @@ export async function nishi({ scene, camera, renderer, rt, U, H, karui }) {
   const SHI = '#d9d4c6', KU = '#35261d';
   const shitsugai = (F, s, y, d) => { hako(F, s, s + .8, y, y + .58, d, d + .3, '#c9c6bb', 'kana'); for (let i = 0; i < 9; i++) hako(F, s + .06, s + .5, y + .06 + i * .053, y + .08 + i * .053, d + .3, d + .312, '#7d7b74', 'kana'); hako(F, s + .05, s + .1, y - .3, y, d, d + .3, '#b5b2a8', 'kana'); hako(F, s + .7, s + .75, y - .3, y, d, d + .3, '#b5b2a8', 'kana'); };
   const kusa = (x, y, z, r, na, n = 3, col = '#fff') => { for (let i = 0; i < n; i++) { const a = i * Math.PI / n + x, c = Math.cos(a) * r, s = Math.sin(a) * r, q = R[na]; for (const v of [1, -1]) { const w = [[x - c, y - r, z - s], [x + c, y - r, z + s], [x + c, y + r, z + s], [x - c, y + r, z - s]], t = [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]; if (v < 0) { w.reverse(); t.reverse(); } Z.yon(w, [-s / r * v * .4, .9, c / r * v * .4], col, [.95, 0, 0], t); } } };
-  const hachi = (x, z, r = .2) => { const y = michiY(x), F = waku([x - r * .7, z - r * .7], [x + r * .7, z - r * .7]); hako(F, 0, r * 1.4, 0, .3, 0, r * 1.4, '#4a3228', 'ishi'); kusa(x, y + .3 + r * .9, z, r * 1.7, 'hana', 3); };
+  const hachi = (x, z, r = .2) => { const y = michiY(x), F = V189 && z > 1 ? waku([x + r * .7, z + r * .7], [x - r * .7, z + r * .7]) : waku([x - r * .7, z - r * .7], [x + r * .7, z - r * .7]); hako(F, 0, r * 1.4, 0, .3, 0, r * 1.4, '#4a3228', 'ishi'); kusa(x, y + .3 + r * .9, z, r * 1.7, 'hana', 3); };
 
   // ===== 南側 =====
   if (V164) { // 益成屋の裏の棟：地図の輪郭（way 954965052）では、坂の右に z=-32 まで建物が続く。v155 で地図の簡単な形を消した時に、ここが空いて崖が見えていた。高さ・窓・戸は推定。当たりは前から輪郭どおりにある

@@ -106,6 +106,7 @@ const HIRAMEN = (() => { if (typeof location !== 'undefined' && new URLSearchPar
 export const hiraY = (x, z) => { let y = -99; if (x > -34 && x < -14 && z > 13 && z < 36) for (const { a, b, c, q } of HIRAMEN) { const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / q, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / q; if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])); } return y; };
 // v162：壁を抜けて歩けた所・細いすき間・路地の終わり。?v162=old なら前のまま
 export const V162 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v162') !== 'old';
+export const V189 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v189') !== 'old';   // v189：歩いて点検の直し（tools/v189/台帳.md）。?v189=old で前の姿
 export const V186 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v186') !== 'old';   // v186：街の点検（tools/v180/台帳.md）の直し。?v186=old で前の姿と動き
 // 路地の終わりの板塀と車止め（dome162.js が描き、下の makeWorld が通れない所にする）。p=線、h=高さ、kui=車止め。奥が作られていない所を隠すための物で、実物にあるかは未確認
 export const DOME162 = V162 ? [

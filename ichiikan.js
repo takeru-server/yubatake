@@ -3,7 +3,7 @@
 // 描く回数：建物1回、店2回、窓ガラス1回（前から同じ材質）、店のガラス・網の模様・枠・貼り物・敷物で5回。寸法と、確認できた事・推定の区別は 一井_実物メモ.md
 import * as THREE from 'three';
 import { yomu } from './goza.js';
-import { hotelKit } from './hotel.js';
+import { hotelKit } from './hotel.js'; import { V189 } from './sanpo.js';
 const Q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 export const ICHIIKAN = Q.get('ichii') !== 'old';
 const DY = .35, KEN = [41.66, 36.62, 31.58, 26.54, 21.5, 16.46, 11.42, 6.38], WC = [4.32, 9.03, 14.6, 19.25, 24.74, 29.46], YY = 6.78, YT = 8.95;   // make_ichiikan.py と同じ値。変えるときは両方直す
@@ -39,6 +39,9 @@ export async function buildIchiikan({ frame, block, put, U, scene, plain }) {
     m.onBeforeCompile = (s, r) => { f.call(m, s, r); F2((a, b) => { if (!s.fragmentShader.includes(a)) console.warn('ichiikan.js：書き足す場所が見つからない', a); s.fragmentShader = s.fragmentShader.replace(a, () => b); }); }; m.customProgramCacheKey = () => (k === 'ki' ? k0 : `${n}${na}_mono`) + (n === 'ichiimise' ? 'M' : ''); m.needsUpdate = true; };
   const onaji = kae => { kae('vMapUv-vec2(0.,.2142857)', 'vMapUv'); };   // 夜に光る所：goza.js は絵の別の場所から色を取る。ここでは同じ場所の色を使う
   kaeru('ichiikan', 'mono', kae => { onaji(kae); kae('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv,.6);');   // 遠くの縦みぞのちらつきを減らす
+    if (V189) kae('#include <color_fragment>', `#include <color_fragment>
+      if(vNy>.9){ vec3 q=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition; if(q.y<7.7&&q.x>25.&&q.x<34.&&q.z>-52.&&q.z<-7.){ vec2 u=q.zx/vec2(.9,.6), i=floor(u), f=.5-abs(fract(u)-.5), w=fwidth(u)+1e-4, g=smoothstep(vec2(0.),w+vec2(.004,.006),f-vec2(.006,.009)); float h=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5);
+        diffuseColor.rgb=mix(vec3(.062,.066,.074),vec3(.092,.098,.108),h)*mix(vec3(1.75,1.35,.95),vec3(1.),gN)*mix(.35,1.,g.x*g.y); } }`);   // 昼の日陰は空の青が乗って紺色に見えるので、昼だけ青を抜く（強さは推定）   // v189：店の前の床は模様の無い真っ黒な面に見えたので、角の歩道（town.js の nishi186）と同じ黒い石の板の色と目地にする（黒い石の板はストリートビューで確認。板の大きさは推定）
     kae('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gN*diffuseColor.rgb*vec3(.050,.040,.034);'); });   // 夜の壁：ほかの建物と同じ弱い街明かり（一井だけの灯りがあるかは未確認）
   // 店の中は、昼も灯りが点いている（写真 1130-02 で、昼に電球色の点の灯りが見える）。昼の強さは推定
   // v74：カフェ（z=-27.5 より南）だけ昼の灯りを強くする。写真に中は写らないので、強さは「外から机といすが分かる」ことで決めた推定

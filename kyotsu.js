@@ -2,7 +2,7 @@
 // 1) 空の見え方：軒の下・窓の奥・建物のすき間・壁ぎわほど、空からの光を弱める。前もって計算した立体の表（assets/sora.webp、tools/make_sora.js）を1回読むだけなので軽い
 // 2) 建物だけ：足元の汚れと雨のはね、大小2段の色むら、近くで見たときの細かい粒（形と強さは推定）
 import * as THREE from 'three';
-import { V187 } from './chikei187.js';
+import { V187 } from './chikei187.js'; import { V189 } from './sanpo.js';
 // 夜の弱い照り返しの中心 [x, y, z, 強さ, 遠さの効き]：玉屋の裏の路地4つ、湯けむり亭の屋根の下1つ（どれも推定）
 const HI187 = [[28.4, 3.6, 36.8, .20, .06], [35, 3.4, 36, .45, .06], [42, 3.2, 36.5, .45, .06], [40.5, 3.4, 47.8, .50, .05], [-12.25, 7.35, .3, .75, .10]];
 export const V91 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v91') !== 'old';   // v91：絵を貼っていない一色の床・壁・ひさしの裏に、今ある water.webp で粒・木目・しみを付ける。?v91=old で前の姿
@@ -50,6 +50,7 @@ if(kyF.x>.5){ vec3 kp=KY_P, kd=abs((vec4(normalize(vNormal),0.)*viewMatrix).xyz)
       if(kyH>.5&&kl<16.){ float hk=1.-smoothstep(9.,16.,kl), L=dot(diffuseColor.rgb,vec3(.3,.59,.11)); vec3 q=diffuseColor.rgb;   /* v91：床＝粒・土ぼこり・しみ、暗い壁とひさしの裏＝木目、明るい壁＝ごく弱いむらと雨だれ（形と強さは推定） */
         if(kd.y>.7&&kp.y<cameraPosition.y){ float t=textureLod(tKy,kq*1.13+.21,lo+.2).g, z=textureLod(tKy,kq*7.3,lo+2.9).r; q*=mix(.72,1.30,t)*mix(.66,1.38,z); if(L<.5) q=mix(q,vec3(.13,.122,.108)*mix(.7,1.3,z),(.08+.26*(1.-L*2.))*smoothstep(.30,.75,b*.6+t*.4)); q*=1.-.28*smoothstep(.50,.72,a*.55+t*.45); }
         else { bool yo=kd.y>.7; vec2 e=yo?kq.yx:kq; float ku=1.-smoothstep(.10,.32,L), m1=ku>.01?textureLod(tKy,e*vec2(8.7,.31),lo+3.1).r:.5, m2=textureLod(tKy,e*vec2(2.3,.09),lo+1.2).g;
+          ${V189 ? 'if(yo){ m1=mix(.5,m1,.35); m2=mix(.5,m2,.45); } /* v189：軒の裏のすぐ下に立つと、強い木目が1点から広がる筋に見えたので弱める（強さは推定） */' : ''}
           q*=mix(mix(.93,1.05,b),mix(.58,1.50,m1)*mix(.78,1.24,m2),ku); q=mix(q,vec3(.105,.098,.088),ku*.16*smoothstep(.45,.8,b*.5+m2*.5)); if(!yo) q*=1.-(1.-ku)*.13*smoothstep(.52,.80,m2); }
         diffuseColor.rgb=mix(diffuseColor.rgb,q,hk); if(kyA>1.01) kyA*=pow(L94/max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.002),.4*ky94); }
       float g=(1.-smoothstep(.02,.35+1.1*b*a+.25*b,d))*kv*step(-1.5,d); diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.57,.52),g*kyG); }
