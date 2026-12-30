@@ -18,6 +18,8 @@ const RAD = Math.PI / 180;
 // 縦長の画面で横の視野が minH 度より狭くなるときだけ、縦の視野を maxV 度まで広げる。横長の画面では base のまま
 export function shiya(base, aspect, minH = 40, maxV = 80) { const v = 2 * Math.atan(Math.tan(minH * RAD / 2) / aspect) / RAD; return Math.max(base, Math.min(v, maxV)); }
 // キー・スティックの入力（右 sx、前 sf、長さ1まで）を、向き yaw の地面の上の速度に直す
+/** 足の利き（1秒あたり）。普段は9で、すぐ動き出してすぐ止まる。雪が積もると小さくなり、動き出しが遅く、止まる時も曲がる時も滑る。tsumori=積もった量0〜1 */
+export const YUKI_KIKI = 2.4, suberi = tsumori => 9 + (YUKI_KIKI - 9) * Math.min(1, Math.max(0, tsumori));
 export function sokudo(sx, sf, yaw, v) { const l = Math.hypot(sx, sf), k = l > 1 ? v / l : v, s = Math.sin(yaw), c = Math.cos(yaw); return [(sx * c - sf * s) * k, (-sx * s - sf * c) * k]; }
 const nameraka = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // スティックの倒し具合 l（輪の縁で1。指が輪の外へ出ると1より大きい）から歩く速さ(m/s)を決める。小さく倒すとゆっくり、中ほど〜8割は普通の歩き、縁まで倒すと早歩き
@@ -273,7 +275,7 @@ export function soraSousa(C, kyori, ground, kabe = () => false, dekita = () => t
 
 // ---------- 画面とつなぐ部分 ----------
 if (typeof document !== 'undefined') {
-  const $ = id => document.getElementById(id), Qs = new URLSearchParams(location.search);
+  const $ = id => document.getElementById(id), Qs = new URLSearchParams(location.search), V147 = Qs.get('v147') !== 'old';
   let THREE, app, world, ground, ready = false, starting = false, walking = false, touched = false;
   let x = HAJIME.x, y = 0, z = HAJIME.z, yaw = mukiTo(HAJIME.to[0] - HAJIME.x, HAJIME.to[1] - HAJIME.z), pitch = HAJIME.pitch, vx = 0, vz = 0, dan = null, yA = 0, yB = 0, yT = 1, sizumi = 1, hosu = 0, yure = 0, danH = 1, naname = 0, sa = 0, tF = 1;   // dan=いまいる段の高さ（階段の外は null）、yA→yB=段の上げ下げ、sizumi=着地で沈む動き、hosu=歩いた歩数、yure=上下の揺れの大きさ
   const YURASU = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);   // OSの「視差効果を減らす」がオンなら揺らさない
@@ -363,7 +365,7 @@ if (typeof document !== 'undefined') {
   /** main.js の tick から毎コマ呼ぶ。dt はミリ秒 */
   function tick(dt) { if (!ready) { if (!starting && window.__app?.ground && window.__app.S && window.__app.scene) init().catch(e => console.error('歩く操作の準備に失敗', e)); return; }
     const t = Math.min(dt, 100) / 1000, c = app.camera;
-    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, (d.S ? HAYAARUKI : pad.v) * (window.Sanpo.bairitsu ?? 1) /* 鬼ごっこ（oni.js）だけが変える */), k = 1 - Math.exp(-t * 9); let f = world.ashimoto(ground, x, z), h = 1, fumu = false; if (f?.i >= 0) { const w = Math.hypot(ux, uz); if (w > .01) h = danHayasa(w, (ux * f.u + uz * f.v) * f.up > 0) / w; } danH += (h - danH) * (1 - Math.exp(-t / .13)); h = danH;   // 階段の出入りでは、速さを約0.4秒かけて変える
+    if (walking) { const d = input.dir(), [ux, uz] = sokudo(d.sx, d.sf, yaw, (d.S ? HAYAARUKI : pad.v) * (window.Sanpo.bairitsu ?? 1) /* 鬼ごっこ（oni.js）だけが変える */), yki = (V147 ? app.tsumori : 0) || 0, k = 1 - Math.exp(-t * suberi(yki)); let f = world.ashimoto(ground, x, z), h = 1, fumu = false; if (f?.i >= 0) { const w = Math.hypot(ux, uz); if (w > .01) h = danHayasa(w, (ux * f.u + uz * f.v) * f.up > 0) / w; } danH += (h - danH) * (1 - Math.exp(-t / .13)); h = danH;   // 階段の出入りでは、速さを約0.4秒かけて変える
       vx += (ux * h - vx) * k; vz += (uz * h - vz) * k; const px = x, pz = z, v = Math.hypot(vx, vz); if (v > .01) { const [X, Z] = world.move(x, z, vx * t, vz * t); x = X; z = Z; }
       // 足元の高さ：階段では1段ずつ、約0.17秒で上げ下げし、下りの着地で1.4cmだけ沈む。ほかは坂としてなめらかに
       f = world.ashimoto(ground, x, z); const Y = f ? f.y : ground(x, z), id = f?.i >= 0 ? f.y : null, s = t > 0 ? Math.hypot(x - px, z - pz) / t : 0;
