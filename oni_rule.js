@@ -4,6 +4,8 @@ export const KIMARI = { nige: 6, jikan: 180, todoku: 1.35, takasa: 1.2, yasumi: 
 export const BASHO = [[.6, -42], [.6, 36.6], [-10.3, 6], [14, -20], [-12, -17], [-8, 38], [8, -60], [-20, 14]];   // 始まりの場所 x,z（0番が鬼。立てない所なら、近くの立てる所へ寄せられる）
 /** v175：変わり身の術と、道をたどる影分身。?v175=old で前の動きに戻る */
 export const V175 = new URLSearchParams(globalThis.location?.search ?? '').get('v175') !== 'old';
+/** v176：ボタンの並べ直しと、飛雷神のフリック。前に戻す時は ?v176=old */
+export const V176 = new URLSearchParams(globalThis.location?.search ?? '').get('v176') !== 'old';
 const num = Number.isFinite, moji = (s, n) => [...(typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
 export const namae = s => moji(s, 10) || 'ななし';
 // 点数：逃げた時間1秒で1点、タッチすると+10点、されると-10点（わざと捕まって点を稼げないように、同じだけ引く）、時間が来た時に鬼でなければ+30点。0点より下にはしない
@@ -86,7 +88,9 @@ export class Shirushi { constructor() { this.M = new Map(); }
   /** 人に付いた印は、その人と一緒に動き、時間が来るか、その人がいなくなると消える。basho(id)=その人の場所 [x,y,z] */
   ugoku(dt, basho) { for (const L of this.M.values()) L.forEach((o, i) => { if (!o?.t) return; const p = basho(o.t); if (!p || (o.nokori -= dt) <= 0) { L[i] = null; return; } o.p = [p[0], p[1], p[2]]; }); }
   /** 飛ぶ先：向いている方に一番近い印。近すぎる印は選ばない。無ければ null */
-  saki(id, x, z, yaw) { let a = null; (this.M.get(id) ?? []).forEach((o, i) => { if (!o) return; const dx = o.p[0] - x, dz = o.p[2] - z, d = Math.hypot(dx, dz); if (d < WAZA.tobi.tikai) return; const w = Math.atan2(-dx, -dz) - yaw, k = Math.abs(Math.atan2(Math.sin(w), Math.cos(w))); if (!a || k < a.k) a = { i, k, d, p: o.p, t: o.t }; }); return a; } }
+  saki(id, x, z, yaw) { let a = null; (this.M.get(id) ?? []).forEach((o, i) => { if (!o) return; const dx = o.p[0] - x, dz = o.p[2] - z, d = Math.hypot(dx, dz); if (d < WAZA.tobi.tikai) return; const w = Math.atan2(-dx, -dz) - yaw, k = Math.abs(Math.atan2(Math.sin(w), Math.cos(w))); if (!a || k < a.k) a = { i, k, d, p: o.p, t: o.t }; }); return a; }
+  /** 番号で選んだ印（v176）。近すぎる印は tikai=true */
+  no(id, i, x, z) { const o = this.M.get(id)?.[i]; if (!o) return null; const d = Math.hypot(o.p[0] - x, o.p[2] - z); return { i, d, p: o.p, t: o.t, tikai: d < WAZA.tobi.tikai }; } }
 /** 印を投げる：向いている方へまっすぐ飛び、途中に人がいればその人に付く。いなければ、届く中で一番遠い立てる所に刺さる。戻り値 { x, z, t 付いた人の id } */
 export function nageru(chizu, x, z, yaw, hito = [], { tooi, haba } = WAZA.oku) { const u = -Math.sin(yaw), v = -Math.cos(yaw); let s = [x, z], D = 0; for (let d = .5, ma = 0; d <= tooi && ma < 3; d += .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) { s = [X, Z]; D = d; ma = 0; } else ma += .25; }
   let a = null; for (const h of hito) { const dx = h.x - x, dz = h.z - z, d = dx * u + dz * v; if (d > .3 && d < D + .6 && Math.abs(dx * v - dz * u) < haba && (!a || d < a.d)) a = { d, h }; } return a ? { x: a.h.x, z: a.h.z, t: a.h.id } : { x: s[0], z: s[1], t: null }; }
@@ -138,3 +142,18 @@ export class Bunshin { constructor(sekai) { this.sekai = sekai; this.M = new Map
   /** i 番の分身を (x,z) へ移す */
   kawaru(id, i, x, z) { const b = (this.M.get(id) ?? []).find(b => b.i === i); if (b) { b.x = x; b.z = z; b.gk = -1; } return b; }
   get zenin() { return [...this.M.values()].flat(); } }
+// ---------- ボタンの指の動き（v176）。画面の部品は oni_waza.js ----------
+/** nazoru=これより大きく動いたら見回しに変わる(px)、hajiku=これより動いたら「はじいた」(px)、ugoku=これより動いたら長押しにしない(px)、naga=長押しの秒、mi=変わり身だけは、指を離さなくてもこの秒で出す */
+export const YUBI = { nazoru: 14, hajiku: 24, ugoku: 10, naga: .35, mi: .15 };
+/** はじいた向き（右と下が正の px）→ 印の番号。左=0、左上=1、上=2。ほかの向きは null */
+export function hajikiMuki(dx, dy) { const a = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360; return a < 60 || a > 215 ? null : a < 112.5 ? 2 : a < 157.5 ? 1 : 0; }
+/** 飛雷神のボタンに置いた指1本。ボタンの中心 (cx,cy) と半径 r。離した時の答えは { k: 'muku' 向いた方へ飛ぶ | 'i' 選んだ印へ飛ぶ（i=番号）| 'yame' 何もしない } */
+export class Hajiki { constructor(x, y, cx, cy, r) { Object.assign(this, { x0: x, y0: y, x, y, cx, cy, r, t: 0, soto: false, ugoita: false, naga: false }); this.ugoku(x, y); }
+  ugoku(x, y) { this.x = x; this.y = y; if (this.d > YUBI.ugoku) this.ugoita = true; if (!this.naka) this.soto = true; if (this.erabu !== null) this.eranda = true; /* 一度でも印を選んだら、戻して離した時は取り消し（ボタンの中だけで動かした時も） */ }
+  get d() { return Math.hypot(this.x - this.x0, this.y - this.y0); }
+  get naka() { return Math.hypot(this.x - this.cx, this.y - this.cy) <= this.r; }
+  /** 今、指している印。ボタンの外なら中心から、中なら置いた所からの向きで決める。1度外へ出てから中へ戻したら、取り消し */
+  get erabu() { if (this.naga || this.naka && this.soto || this.d < YUBI.hajiku) return null; return this.naka ? hajikiMuki(this.x - this.x0, this.y - this.y0) : hajikiMuki(this.x - this.cx, this.y - this.cy); }
+  /** 時間を進める。長押しが決まった時だけ true */
+  tick(dt) { if (this.naga || this.ugoita || (this.t += dt) < YUBI.naga) return false; return this.naga = true; }
+  hanasu() { if (this.naga) return { k: 'yame' }; const i = this.erabu; if (i !== null) return { k: 'i', i }; return { k: this.soto || this.eranda || this.d >= YUBI.hajiku ? 'yame' : 'muku' }; } }
