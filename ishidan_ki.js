@@ -1,11 +1,14 @@
 // 光泉寺の石段の近くに立つ、立体の木（v148）。針葉樹2種・葉の落ちた広葉樹2種を、同じ形のくり返し（InstancedMesh）で14本。描く回数は4回、三角形は約3.4万
 // 形と絵は tools/v148/make_ki.py で計算して描いた（写真の画素は使っていない）。枝ぶりと色は CC0写真 1130-02 を見てまねた。?v148=old で出さない
-import { saki } from './yomi.js';
+import { saki } from './yomi.js'; import { V164 } from './nishi.js';
 // [種類, x, z, 高さの倍率, 向き]。場所・大きさ・樹種はすべて推定（写真で山門のまわりに見える木の並びに寄せ、石段・踊り場・山門・道・地図の建物の輪郭を避けた）
 export const KI148 = [
   ['momi', -2.4, -105.2, .92, .4], ['sugi', 1.4, -108.2, .95, 1.9], ['momi', -7.0, -108.0, 1.02, 3.1], ['sugi', -11.4, -107.4, .92, 5.0], ['keyaki', -8.8, -103.4, .72, .9], ['sakura', -1.2, -101.4, .72, 2.2],   // 左の斜面
   ['momi', 14.4, -104.6, .76, 5.2], ['sakura', 12.6, -100.4, .42, 4.0], ['keyaki', 15.6, -108.8, .98, 2.7], ['sugi', 19.4, -109.2, .95, .2],   // 右の斜面
   ['momi', 3.2, -119.6, 1.0, 1.2], ['keyaki', 2.2, -124.4, .95, 4.4], ['sugi', 17.6, -122.4, 1.05, 3.6], ['momi', 24.6, -115.9, .95, 2.0]];   // 山門の後ろ（この辺りは地面の形が無い所があり、根元は山門の床と茂みの陰になる）
+// v164：一井の裏の坂の右、土留めの上の木。前は1枚の絵の木で、近くで見ると点描のかたまりに見えていた。場所・大きさ・樹種は推定。その近くの絵の木（main.js の「山の広葉樹」）は、下の kesu で消す
+export const KI164 = [['momi', 72.4, -35.2, .52, .7], ['keyaki', 73.4, -40.6, .62, 2.1], ['sugi', 72.2, -45.4, .66, 4.0], ['momi', 74.6, -48.2, .70, 1.5], ['keyaki', 72.6, -53.6, .66, 5.2], ['sugi', 76.6, -37.2, .62, 3.0], ['sugi', 73.2, -59.5, .74, .3]];
+function kesu(scene) { scene.traverse(o => { const g = o.geometry, A = g?.attributes?.A, K = g?.attributes?.K; if (!A || !K || !g.isInstancedBufferGeometry) return; let n = 0; for (let i = 0; i < g.instanceCount; i++) { const x = A.getX(i), z = A.getZ(i); if (x > 70 && x < 90 && z > -62 && z < -34) continue; A.array.copyWithin(n * 4, i * 4, i * 4 + 4); K.array[n] = K.array[i]; n++; } g.instanceCount = n; A.needsUpdate = K.needsUpdate = true; }); }
 export async function ishidanKi({ THREE, scene, U, ground }) {
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('v148') === 'old') return null;
   const A = './assets/v148/', [J, B, im] = await Promise.all([saki(A + 'ki.json').then(r => r.json()), saki(A + 'ki.bin').then(r => r.arrayBuffer()), new THREE.ImageLoader().loadAsync(A + 'ki.webp')]);
@@ -30,8 +33,9 @@ export async function ishidanKi({ THREE, scene, U, ground }) {
       #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'ki148';
   const G = new THREE.Group(), o = new THREE.Object3D(); G.name = 'ishidanKi';
-  for (const [na, q] of Object.entries(J.ki)) { const L = KI148.filter(k => k[0] === na), g = new THREE.BufferGeometry(), P = new Int16Array(B, q.pos, q.n * 3); if (!L.length) continue;
+  for (const KI of V164 ? [KI148, KI164] : [KI148]) for (const [na, q] of Object.entries(J.ki)) { const L = KI.filter(k => k[0] === na), g = new THREE.BufferGeometry(), P = new Int16Array(B, q.pos, q.n * 3); if (!L.length) continue;
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P, v => v * q.st), 3)); g.setAttribute('aN', new THREE.BufferAttribute(new Int8Array(B, q.no, q.n * 4), 4, true)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(B, q.uv, q.n * 2), 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(B, q.ix, q.ni), 1));
-    const M = new THREE.InstancedMesh(g, m, L.length); M.name = 'ki148_' + na; L.forEach(([, x, z, s, r], i) => { o.position.set(x, ground(x, z) - .1, z); o.rotation.set(0, r, 0); o.scale.set(s, s, s); o.updateMatrix(); M.setMatrixAt(i, o.matrix); }); M.computeBoundingSphere(); M.onBeforeRender = () => { uYu.value = window.__app?.tsumori ?? 0; }; G.add(M); }
+    const M = new THREE.InstancedMesh(g, m, L.length); M.name = (KI === KI148 ? 'ki148_' : 'ki164_') + na; L.forEach(([, x, z, s, r], i) => { o.position.set(x, ground(x, z) - .1, z); o.rotation.set(0, r, 0); o.scale.set(s, s, s); o.updateMatrix(); M.setMatrixAt(i, o.matrix); }); M.computeBoundingSphere(); M.onBeforeRender = () => { uYu.value = window.__app?.tsumori ?? 0; }; G.add(M); }
+  if (V164) { kesu(scene); const L = G.children.filter(o => o.name.startsWith('ki164_')); setInterval(() => { const A = window.__app, c = A?.camera?.position; if (!c || !A.junbiZumi) return; const v = c.x > 26 || c.y > 18; for (const o of L) o.visible = v; }, 300); }   // 坂の木は、湯畑のまわりの道からは建物に隠れて見えないので、近い時と空から見る時だけ描く
   scene.add(G); return G;
 }

@@ -1,6 +1,8 @@
 // 西の河原通りの先（草津温泉プリン本店の前まで、約100m。v155）。?v155=old で前の姿（x=46 で行き止まり、簡単な建物）
 import { HANI, V162 } from './sanpo.js';
 export const V155 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v155') !== 'old';
+// v164：一井の裏の坂の右（益成屋の裏の棟・土留め・坂の白線と溝）、路地の先の階段（roji.js）、坂の上の立体の木（ishidan_ki.js）。?v164=old で前の姿
+export const V164 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v164') !== 'old';
 const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sst = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, sen = (L, v) => { if (v <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (v <= L[i][0]) { const [a, p] = L[i - 1], [b, q] = L[i]; return p + (q - p) * (v - a) / (b - a); } return L.at(-1)[1]; };
 
 // ---------- 道の高さ ---------- 国土地理院の標高（1m）の、道のまん中の値をならした線
@@ -13,6 +15,8 @@ export const michiY = x => sen(MICHI, x);
 export function nishiY(x, z, y0) { const w = sst(47, 50, x); let y = y0; const m = michiY(x), a = sen(MINAMI, x), b = sen(KITA, x);
   if (z >= a - .5 && z <= b) y = m; else if (z > b) y = m + (Math.min(y0, m + .1) - m) * sst(b, b + 2.5, z); else if (x > 69 && z > -20) y = Math.min(y0, m);
   if (x > 58.5 && x < 69.5 && z < -3) y = Math.max(m, sen(URA, z)); else if (x <= 58.5 && z < -7) y = 7.1;
+  if (V164 && x >= 69.5 && x < 75 && z < -9.9 && z > -17) y = Math.max(m, sen(URA, z));   // v164：坂の右のくぼみ。坂より最大0.8m低く、境目が土の段に見えていたので、坂と同じ高さにそろえる。土留めの所は、斜面が土留めの手前へはみ出さないように、裏側まで坂の高さで掘る
+  if (V164 && x >= 69.5 && x < 71 && z < -16.9 && z > -76) y = sen(URA, z);
   return y0 + (y - y0) * w; }
 
 // ---------- 地図の簡単な形の代わりに、下で作る建物 ----------
@@ -125,6 +129,14 @@ export async function nishi({ scene, camera, renderer, rt, U, H, karui }) {
   const hachi = (x, z, r = .2) => { const y = michiY(x), F = waku([x - r * .7, z - r * .7], [x + r * .7, z - r * .7]); hako(F, 0, r * 1.4, 0, .3, 0, r * 1.4, '#4a3228', 'ishi'); kusa(x, y + .3 + r * .9, z, r * 1.7, 'hana', 3); };
 
   // ===== 南側 =====
+  if (V164) { // 益成屋の裏の棟：地図の輪郭（way 954965052）では、坂の右に z=-32 まで建物が続く。v155 で地図の簡単な形を消した時に、ここが空いて崖が見えていた。高さ・窓・戸は推定。当たりは前から輪郭どおりにある
+    const yon0 = K.yon; K.yon = (q, n, c, a, uv) => yon0(q, n, c, [a[0], Math.max(a[1], Math.abs(n[0]) > .5 ? .02 : 0), a[2]], uv);   // 西向きの壁は、夜に空の青だけを受けて青く見えたので、弱い街明かりを足す（強さは画面で合わせた推定）
+    const h = 7.7, A = [], W1 = waku([69.05, -31.9], [68.72, -16.2]), W2 = waku([72.5, -16.3], [72.5, -10.2]); for (const s of [1, 4.7, 8.4, 12.1]) { A.push([s, s + 1.9, 5.55, 6.8]); if (s > 11) A.push([s, s + 1.9, 3.0, 4.2]); }
+    kabe(W1, 0, W1.L, 0, h, 0, A, SHI); A.forEach((a, i) => mado(W1, a, 0, { n: 2, col: '#2c2a2c', em: i % 3 ? .1 : .4, oku: .3 })); karada(W1, W1.L, h, 11, SHI, '#3d3f42'); for (const y of [5.0, 7.3]) hako(W1, 0, W1.L, y, y + .18, 0, .05, KU, 'yoko'); for (const s of [0, 3.6, 7.3, 11, W1.L - .18]) hako(W1, s, s + .18, 0, h, 0, .05, KU); yane(W1, -.5, W1.L + .5, h - .1, .75, h + 1.7, -5.5, '#3d3f42', { taruki: karui ? 0 : .5 }); shitsugai(W1, 9.6, 3.6, 0);
+    const F = waku([68.72, -16.17], [72.6, -16.17]); hako(F, 0, F.L, 0, 2.3, 0, .035, '#4a3426', 'yoko'); hako(F, 1.0, 1.9, 1.3, 3.35, .02, .07, '#5b5f60', 'kana'); hako(F, .85, 2.05, 3.55, 3.63, 0, .7, '#45474a', 'kana'); hako(F, 1.72, 1.77, 2.2, 2.45, .07, .13, '#b5b2a8', 'kana'); hako(F, 0, F.L, 5.0, 5.18, 0, .05, KU, 'yoko');
+    const v = [1.6, 3.4, 4.0, 5.2]; kabe(W2, 0, W2.L, 0, h, 0, [v], SHI); mado(W2, v, 0, { n: 2, col: '#2c2a2c', em: .1, oku: .3 }); hako(W2, 0, W2.L, 0, 2.1, 0, .035, '#4a3426', 'yoko'); hako(W2, 0, W2.L, 5.4, 5.58, 0, .05, KU, 'yoko'); karada(W2, W2.L, h, 11.6, SHI, '#3d3f42'); hako(W2, W2.L - 1.1, W2.L - 1.0, .4, h, .02, .12, '#8d8f8e', 'kana');
+    // 土留め：棟の先、坂の右の一段高い土地（標高データで坂より1〜2m高い）の縁。形は推定
+    for (let i = 0; i < 22; i++) { const z = -32 - i * 2, T = waku([68.55, z - 2], [68.55, z]), t = Math.max(14.9, H(72, z - 1) + .35) - michiY(68.55); hako(T, 0, 1.985, 2, t, -1.7, 0, i % 2 ? '#8d887c' : '#938e82', 'ishi', .95); hako(T, 0, 2, t, t + .14, -1.7, .06, '#a5a196', 'ishi'); } K.yon = yon0; }
   { // 益成屋の裏：平屋の張り出しと、奥の3階建て
     const F = waku([69, -1.8], [78, -1.6]), L = 9.03, top = 3.05; const w1 = [.5, 3.9, .35, 2.35], w2 = [4.5, 6.9, 1.2, 2.45]; kabe(F, 0, L, 0, top, 0, [w1, w2], SHI); mado(F, w1, 0, { n: 5, col: '#2a211c', e: 'kurai', em: .1, oku: 1.1 }); mado(F, w2, 0, { n: 2, col: '#5b3a24', w: .07, e: 'kaaten', em: .5, oku: .35 }); hako(F, 0, L, 0, .32, 0, .12, '#8a8375', 'ishi'); yane(F, -.2, L + .1, top - .1, .75, top + .75, -1.9, '#45474a', { taruki: .45 });
     hako(F, -.1, L, top - .17, top - .07, .72, .82, '#51483f', 'kana');                                                               // 雨どい
@@ -210,6 +222,7 @@ export async function nishi({ scene, camera, renderer, rt, U, H, karui }) {
   obi(87.8, 98.6, Lz(KABE_M), Lz(SEN_M, -.12), 3, 1, .045); obi(77, 86.2, Lz(SEN_K, .25), Lz(KABE_K, .3), 3, 2, .045); obi(89.5, 102.4, Lz(SEN_K, .3), Lz(KABE_K), 5, 3, .045); obi(109, 128, Lz(KABE_M), Lz(SEN_M, -.12), 5, 4, .045);
   obi(68.9, 128, Lz(SEN_M), Lz(SEN_M, .13), 1, 6, .052); obi(67, 77, Lz(SEN_K, -.13), Lz(SEN_K), 1, 6, .052); obi(89, 128, Lz(SEN_K, -.13), Lz(SEN_K), 1, 6, .052); obi(93, 128, x => (sen(SEN_M, x) + sen(SEN_K, x)) / 2 - .19, x => (sen(SEN_M, x) + sen(SEN_K, x)) / 2 + .19, 1, 5, .052); obi(68.9, 87.8, Lz(SEN_M, -.3), Lz(SEN_M, -.06), 1, 7, .05);
 
+  if (V164) for (let z = -5; z > -52; z -= 1) { const w = z => 59.95 + Math.max(0, -11.1 - z) * .0462, q = (x, z) => [x, ue(x, z, .045), z], L = (a, b, k) => M.yon([q(a(z), z), q(b(z), z), q(b(z - 1), z - 1), q(a(z - 1), z - 1)], [0, 1, 0], '#fff', [.95, .05, k, 0]); if (z < -10) L(z => w(z) + .12, z => w(z) + .5, 7); if (z < -6) L(() => 67.55, () => 67.68, 6); }   // v164：坂の左の溝のふたと、右の白線（推定）
   const o = new THREE.Group(); o.name = 'nishi'; const oku = (g, m, na) => { const q = new THREE.Mesh(g, m); q.name = 'nishi_' + na; q.userData.noSora = true; q.receiveShadow = true; o.add(q); return q; };
   oku(K.geo(), zairyo(U, { vertexColors: true, roughness: .84 }, KABE), 'kabe'); oku(Z.geo(), zairyo(U, { vertexColors: true, map, alphaTest: .4, roughness: .8 }, '/* e */'), 'e'); oku(M.geo(), zairyo(U, { roughness: .93 }, MICHI_G), 'michi');
   const gm = new THREE.MeshStandardMaterial({ color: '#0d1215', transparent: true, opacity: .16, roughness: .06, envMapIntensity: 1.6, depthWrite: false }), gq = oku(G.geo(), gm, 'gara'); gq.renderOrder = 1; gq.receiveShadow = false;
