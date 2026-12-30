@@ -1,0 +1,40 @@
+// 大東舘の黒い平屋の前に止まる、ベビーカステラの軽トラと三角コーン（v154）。?v154=old で出さない。描く回数2回（車体・看板）
+// 形と場所はストリートビュー（2026年10月、P2_h36）から。車の長さを軽トラの3.3mとみなして測った推定（場所は±60cm見込み）。写真のとおり、売り場の戸は閉じた姿
+import * as THREE from 'three';
+export const V154 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v154') !== 'old';
+const AT = [-19.0, 30.35], MUKI = -.216, KORN = [[-20.95, 28.9, 4.824], [-21.25, 29.5, 4.852], [-21.6, 29.0, 4.801]], YUKA = 4.888, KATA = -.052;   // 車の真ん中、前の向き（+x から）、コーンの場所と高さ。YUKA＝車の下の床の高さ、KATA＝手前への傾き（ground は床の板を含まず28cm低いので、4つの車輪の所で測った値を使う）
+/** 車の形：u=前から後ろへ(m)、y=高さ、w=横（手前が +） */
+function katachi() { const P = [], C = [], I = [], SHIRO = [.62, .635, .65], NEZU = [.42, .44, .46], KURO = [.025, .027, .03], GARASU = [.045, .06, .07];
+  const men = (L, c) => { const o = P.length / 3; for (const v of L) { P.push(...v); C.push(...c); } for (let i = 1; i < L.length - 1; i++) I.push(o, o + i, o + i + 1); };
+  /** 横から見た輪郭 L=[[u,y]…]（反時計回り）を、w0〜w1 の厚みにする */
+  const nobasu = (L, w0, w1, c) => { const S = THREE.ShapeUtils.triangulateShape(L.map(([u, y]) => new THREE.Vector2(u, y)), []), o = P.length / 3; for (const w of [w1, w0]) for (const [u, y] of L) { P.push(u, y, w); C.push(...c); } for (const [a, b, d] of S) { I.push(o + a, o + b, o + d); I.push(o + L.length + a, o + L.length + d, o + L.length + b); } L.forEach(([u, y], i) => { const [u2, y2] = L[(i + 1) % L.length]; men([[u, y, w1], [u, y, w0], [u2, y2, w0], [u2, y2, w1]], c); }); };
+  const hako = (u0, u1, y0, y1, w0, w1, c) => nobasu([[u0, y0], [u1, y0], [u1, y1], [u0, y1]], w0, w1, c), en = (u, y, r, n = 18) => Array.from({ length: n }, (_, i) => [u + Math.cos(i / n * 6.2832) * r, y + Math.sin(i / n * 6.2832) * r]);
+  const W = .735, arch = (u, r) => Array.from({ length: 9 }, (_, i) => [u - Math.cos(i / 8 * Math.PI) * r, .27 + Math.sin(i / 8 * Math.PI) * r]);   // 車輪の上の丸い切り欠き
+  nobasu([[.02, .36], [.46, .36], ...arch(.78, .33).slice(1, -1), [1.1, .36], [1.38, .36], [1.38, 1.77], [.98, 1.78], [.64, 1.72], [.3, 1.2], [.09, 1.1], [.01, .72]], -W, W, SHIRO);   // 運転席
+  nobasu([[1.38, .32], [2.34, .32], ...arch(2.67, .33).slice(1, -1), [3.0, .32], [3.3, .34], [3.3, .64], [1.38, .64]], -.70, .70, SHIRO);   // 荷台の下
+  nobasu([[1.4, .64], [3.3, .64], [3.3, 2.5], [1.4, 2.5]], -.75, .75, [.59, .61, .65]);   // 箱
+  nobasu([[.75, 1.81], [1.4, 1.81], [1.4, 2.5], [1.25, 2.485], [1.08, 2.42], [.92, 2.29], [.81, 2.11]], -.72, .72, SHIRO);   // 運転席の上の丸いふくらみ
+  nobasu([[3.3, 2.18], [3.48, 2.18], [3.46, 2.29], [3.4, 2.38], [3.3, 2.42]], -.7, .7, SHIRO);   // 後ろの小さなひさし
+  for (const s of [1, -1]) { const w = s * (W + .004), m = (L, c, d = 0) => { const K = L.map(([u, y]) => [u, y, w + s * d]); men(s > 0 ? K : K.reverse(), c); };
+    m([[.5, 1.2], [1.2, 1.24], [1.24, 1.62], [.82, 1.62]], GARASU); m([[.8, 1.62], [1.26, 1.62], [1.26, 1.67], [.79, 1.67]], KURO, .01); m([[1.1, 1.05], [1.24, 1.05], [1.24, 1.1], [1.1, 1.1]], KURO, .006);   // 横の窓・雨よけ・取っ手
+    hako(.38, .46, 1.12, 1.34, s > 0 ? W : -W - .14, s > 0 ? W + .14 : -W, KURO);   // 鏡
+    for (const y of [1.24, 2.05]) hako(1.42, 3.28, y, y + .012, s > 0 ? .75 : -.762, s > 0 ? .762 : -.75, NEZU); for (const [u, y] of [[1.6, 1.05], [3.02, 1.02], [1.64, .62], [3.0, .59]]) hako(u, u + .08, y, y + .05, s > 0 ? .75 : -.775, s > 0 ? .775 : -.75, KURO);   // 戸の合わせ目と金具
+    for (const u of [.78, 2.67]) { nobasu(en(u, .27, .27), s > 0 ? .56 : -.72, s > 0 ? .72 : -.56, KURO); nobasu(en(u, .27, .165), s > 0 ? .72 : -.728, s > 0 ? .728 : -.72, [.5, .52, .54]); nobasu(en(u, .27, .05, 8), s > 0 ? .728 : -.734, s > 0 ? .734 : -.728, KURO); }
+    hako(.015, .06, .72, .92, s > 0 ? .5 : -.71, s > 0 ? .71 : -.5, [.75, .72, .62]); }   // 前の灯
+  men([[.302, 1.21, -.64], [.302, 1.21, .64], [.625, 1.69, .58], [.625, 1.69, -.58]], GARASU); men([[.005, .36, -.68], [.005, .36, .68], [.0, .52, .68], [.0, .52, -.68]], NEZU); men([[-.004, .5, -.17], [-.004, .5, .17], [-.004, .67, .17], [-.004, .67, -.17]], [.8, .62, .05]);   // 前の窓・下の帯・黄色い札（番号は入れない）
+  for (const u of [1.42, 1.94, 2.83, 3.28]) hako(u, u + .02, 2.5, 2.57, .70, .72, NEZU);
+  return { P, C, I }; }
+/** 看板：黄緑の点線の枠と、だいだい色の「ベビーカステラ」。写真を見て描いた */
+function kanban() { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#e9ecee'; g.fillRect(0, 0, 1024, 256); g.strokeStyle = '#d8d49a'; g.lineWidth = 16; g.setLineDash([22, 12]); g.strokeRect(44, 30, 936, 196); g.setLineDash([]); g.strokeStyle = '#8f9a8a'; g.lineWidth = 3; g.strokeRect(62, 48, 900, 160); g.fillStyle = '#e07a14'; g.font = '900 92px "Yu Gothic","Hiragino Sans",sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; const J = [...'ベビーカステラ']; J.forEach((j, i) => { g.save(); g.translate(300 + i * 80, 130 + (i % 2 ? 4 : -4)); g.rotate((i % 3 - 1) * .05); g.fillText(j, 0, 0); g.restore(); });
+  g.fillStyle = '#c9cdb4'; for (const x of [140, 200]) { g.beginPath(); g.arc(x, 128, 25, 0, 6.3); g.fill(); } g.fillStyle = '#5b4a35'; for (const x of [133, 147, 193, 207]) { g.beginPath(); g.arc(x, 126, 3.5, 0, 6.3); g.fill(); }   // 左の2つの顔（写真では色があせている）
+  g.fillStyle = '#e8cf8e'; g.beginPath(); g.moveTo(848, 122); g.lineTo(938, 122); g.lineTo(926, 184); g.lineTo(860, 184); g.fill(); g.strokeStyle = '#c79a4c'; g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(860 + i * 13, 124); g.lineTo(866 + i * 11, 184); g.stroke(); } g.fillStyle = '#a4501c'; for (const [x, y] of [[872, 112], [914, 112], [893, 94], [893, 116]]) { g.beginPath(); g.arc(x, y, 23, 0, 6.3); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+export function buildKuruma({ scene }) { if (!V154) return null; const { P, C, I } = katachi(), y0 = YUKA, si = Math.sin(MUKI), co = Math.cos(MUKI);
+  const sekai = (u, y, w) => { const a = 1.65 - u; return [AT[0] + a * co - w * si, y0 + y + w * KATA, AT[1] - a * si - w * co]; };   // 前=+x、手前（写真で見える側）=−z
+  for (let i = 0; i < P.length; i += 3) [P[i], P[i + 1], P[i + 2]] = sekai(P[i], P[i + 1], P[i + 2]);
+  for (const [x, z, h] of KORN) { const wa = (r0, a0, r1, a1, c) => { for (let i = 0; i < 12; i++) { const o = P.length / 3, p = (r, k, y) => P.push(x + Math.cos(k / 12 * 6.2832) * r, h + y, z + Math.sin(k / 12 * 6.2832) * r); p(r0, i, a0); p(r0, i + 1, a0); p(r1, i + 1, a1); p(r1, i, a1); for (let j = 0; j < 4; j++) C.push(...c); I.push(o, o + 2, o + 1, o, o + 3, o + 2); } }, A = [.62, .045, .02], S = [.75, .75, .73], r = y => .125 - .1 * y / .7; wa(.18, 0, .18, .03, A); wa(.18, .03, r(.03), .031, A); [[.03, .2, A], [.2, .34, S], [.34, .46, A], [.46, .58, S], [.58, .7, A]].forEach(([a, b, c]) => wa(r(a), a, r(b), b, c)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); const n = g.toNonIndexed(); n.computeVertexNormals();
+  const M = new THREE.Mesh(n, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .05, envMapIntensity: .7, side: THREE.DoubleSide })); M.castShadow = M.receiveShadow = true; M.name = 'kasutera'; scene.add(M);
+  const K = [], U2 = [], J = []; for (const s of [1, -1]) { const o = K.length / 3, w = s * .756, L = [[1.44, 2.08], [3.27, 2.08], [3.27, 2.47], [1.44, 2.47]]; L.forEach(([u, y], i) => { K.push(...sekai(u, y, w)); const f = [0, 1, 1, 0][i]; U2.push(s > 0 ? f : 1 - f, i > 1 ? 1 : 0); }); J.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(i => o + i)); }
+  const k = new THREE.BufferGeometry(); k.setAttribute('position', new THREE.Float32BufferAttribute(K, 3)); k.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2)); k.setIndex(J); k.computeVertexNormals(); const N = new THREE.Mesh(k, new THREE.MeshStandardMaterial({ map: kanban(), roughness: .5, side: THREE.DoubleSide })); N.name = 'kasuteraKanban'; N.receiveShadow = true; scene.add(N);
+  const a = sekai(.35, 0, 0), b = sekai(2.95, 0, 0); return { M, N, kabe: [{ p: [[a[0], a[2]], [b[0], b[2]]], w: .75 }] }; }   // ぶつかる所：真ん中の線から左右75cm
