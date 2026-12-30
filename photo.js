@@ -1,14 +1,15 @@
 // 実物の画像を、撮影した位置から立体へ映す（映写機と同じ向き）。撮影地点から見えない面・車などで隠れた所は映さず、作った質感のまま残す
 // 画像：assets/daito/P1.webp, P2.webp（tools/make_daito_pano.py、(c) 2026 Google）
 import * as THREE from 'three';
-import { TOKI } from './hotel.js';
+import { TOKI } from './hotel.js'; import { V186 } from './sanpo.js';
 // 高さは測った値から0.7m下げてある（town.js の DY と同じ）
 // 地点：f=画像、at=撮影位置、r=[方位の左,右,見上げ角の下,上]
 export const DAITO = { id: 'daito', shots: [{ f: 'daito/P2', at: [-18.21, 6.8, 19.30], r: [-2, 102, -12, 36] }, { f: 'daito/P1', at: [-14.12, 5.75, 31.11], r: [-14, 150, -24, 64], far: 18.5 }],
   // 1つの面には1つの地点の画像だけを使う（2枚を混ぜると文字が二重になる）。湯畑側を向いた面と黒い平屋は近いP1、ほかはP2を先に使う
   mix: 'if((w.x>-16.2&&w.z>37.2&&w.y<7.15)||(w.x>-15.4&&w.z>33.4&&w.y<4.95)) return vec4(0.); /* 手前の棟の1階と、その前の台：近すぎて写真が斜めに流れるので、塗り壁と窓の形だけにする */ if(w.x<-38.4&&w.z<51.2||w.x<-43.2&&w.x>-46.4&&w.y>8.56&&w.z<60.38) return vec4(0.); /* 奥の棟の湯畑側の面と、その下の長い庇・戸：写真が一部にしかなく、境目がちぎれ、歩くと写真と作った色が入れ替わってちらつくので、作った質感だけにする */ bool one=(w.z<53.&&abs(dot(N,vec3(.844,0.,-.535)))>.8)||(w.y<8.45&&w.z<40.); return one?over(p1,p0):over(p0,p1);' };
 export const HIRA = { id: 'hira', shots: [{ f: 'hira/P2', at: [-18.21, 6.8, 19.30], r: [62, 164, -31, 53] }, { f: 'hira/P1', at: [-14.12, 5.75, 31.11], r: [120, 182, -5, 45] }, { f: 'hira/P3', at: [-20.973, 7.149, 6.138], r: [38, 62, -6, 31] }],
-  mix: 'if(abs(dot(N,vec3(.212,0.,-.977)))>.8&&w.y>8.&&w.y<14.5) { if(dot(w.xz-vec2(-27.93,25.65),vec2(.212,-.977))<7.5) p2.a=0.; return over(over(p2,p0),p1); } return over(over(p0,p1),p2);' };
+  // v186：左の横の壁と、その脇の低い小屋には写真を映さない（撮影地点からほとんど真横に見える面で、のれんや軒の色が横へ伸びて、橙と茶の筋になっていた）
+  mix: (V186 ? 'vec2 ho=vec2(dot(w.xz-vec2(-27.93,25.65),vec2(.212,-.977)),dot(w.xz-vec2(-27.93,25.65),vec2(.977,.212))); if(ho.x<.02||ho.x<.5&&(abs(dot(N,vec3(.212,0.,-.977)))>.6||ho.y<-.15&&ho.y>-7.)) return vec4(0.); ' : '') + 'if(abs(dot(N,vec3(.212,0.,-.977)))>.8&&w.y>8.&&w.y<14.5) { if(dot(w.xz-vec2(-27.93,25.65),vec2(.212,-.977))<7.5) p2.a=0.; return over(over(p2,p0),p1); } return over(over(p0,p1),p2);' };
 // P1の位置は、この建物の点がP2・P3と合うように合わせ直した値。P2は逆光なので後に回し、近くで写っている1階だけ先に使う
 export const KURO = { id: 'kuro', shots: [{ f: 'kuro/P1', at: [-13.568, 5.40, 31.226], r: [164, 190, -6, 28] }, { f: 'kuro/P2', at: [-18.21, 6.8, 19.30], r: [126, 190, -14, 54] }, { f: 'kuro/P3', at: [-20.973, 7.149, 6.138], r: [50, 100, -26, 62] }],
   mix: 'if(dot(w.xz-vec2(-26.26,15.42),vec2(.184,-.983))>6.17&&w.y<12.) return p2; if(abs(dot(N,vec3(.184,0.,-.983)))>.8) return over(over(p2,p0),p1); if(w.y<8.) return over(over(p1,p2),p0); return over(over(p0,p2),p1);' };

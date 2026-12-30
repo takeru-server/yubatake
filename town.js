@@ -4,8 +4,8 @@ import { saki } from './yomi.js'; import { V91, V100, V106 } from './kyotsu.js';
 import * as THREE from 'three';
 import { KAGE, ROJI_HI, KABE_HI } from './hotel.js'; import { V63 } from './iwa.js';
 import { buildIchii } from './ichii.js'; import { ICHIIKAN, buildIchiikan } from './ichiikan.js';
-import { buildDaito } from './daito.js'; import { DAITOKAN, buildDaitokan } from './daitokan.js';
-import { buildTearai } from './kanban.js'; import { V51 } from './okimono.js';
+import { buildDaito } from './daito.js'; import { DAITOKAN, buildDaitokan, mise186 } from './daitokan.js';
+import { nishiY } from './nishi.js'; import { buildTearai } from './kanban.js'; import { V51 } from './okimono.js';
 import { buildSeven, NAKA } from './seven.js'; import { buildSebun, buildGute } from './sebun.js';
 import { buildHira } from './hira.js';
 import { buildKuro } from './kuro.js';
@@ -15,7 +15,7 @@ import { buildMinami, fudeMat, uvE } from './minami.js';
 import { buildMichi } from './michi.js';
 import { buildYoshindo, buildTamaya } from './mise.js';
 import { buildRoji } from './roji.js'; import { SHATEKI, YUJI } from './sanpo.js';
-import { V80, NISHI, KOUSHI } from './sanpo.js'; import { V162, buildDome, awase, mizo162 } from './dome162.js'; import { V88 } from './yomi.js';
+import { V80, NISHI, KOUSHI, V186 } from './sanpo.js'; import { V162, buildDome, awase, mizo162 } from './dome162.js'; import { V88 } from './yomi.js';
 import { buildKomono, buildKabe } from './komono.js';
 import { V55, yado55 } from './yado55.js'; import { V64, HASIRA64 } from './hiroba58.js';
 import { ANA, SHOPS, omiseKit, ryokan } from './omise.js';
@@ -83,6 +83,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
 
   // 1階の店をくり抜いた建物。A=店の中（omise.js）、a..b=建物の幅、D=奥行き、y0..y1=建物の高さ
   const OK = omiseKit({ frame, put, block, plain, wallM, H, C, U, yLow: scene.userData.yLow }), omise = (k, f) => SHOPS[k](OK, f, ANA[k], { block }), kuri = (f, a, b, D, y0, y1, k, m, rm) => { const [s0, s1, h0, h1, d] = ANA[k], q = (s, e) => xz(f, s, e); if (h0 > y0) prism(behind(f, a, b, D), y0, h0 - .015, m, rm); prism([q(a, -.02), q(s0, -.02), q(s0, -d), q(s1, -d), q(s1, -.02), q(b, -.02), q(b, -D), q(a, -D)], h0 - .015, h1 + .01, m, rm); if (y1 > h1) prism(behind(f, a, b, D), h1 + .01, y1, m, rm); };
+  mise186({ frame, block, C }, OK);
   buildHira({ frame, block, put, prism, U, H: (x, z) => H(x, z) - DY, road, wallM, K: OK });
 
   buildKuro({ frame, block, put, prism, U, wallM, scene, H: (x, z) => H(x, z) }, OK); dy = 0;
@@ -205,8 +206,24 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     // 道に沿う帯。z0・z1=x の式、h=地面からの高さ
     const obi = (x0, x1, st, z0, z1, h, m, u) => { for (let x = x0; x < x1 - .01; x += st) { const X = Math.min(x1, x + st - (u || 0)), a = [x, H(x, z0(x)) + h, z0(x)], b = [X, H(X, z0(X)) + h, z0(X)], c = [X, H(X, z1(X)) + h, z1(X)], d = [x, H(x, z1(x)) + h, z1(x)]; geo([...a, ...d, ...c, ...a, ...c, ...b], Array(12).fill(0), m); } };
     const kb = x => -7.61 - .0765 * (x - 35), en = x => -5.95 - .02 * (x - 42), k = v => () => v;   // 一井の壁、歩道の縁
+    if (V186) { // v186：帯の高さは、描いている地面の三角と歩く床の高いほうに合わせる（前は標高の式だけで決めたので、地面の三角の下にもぐって破片に見え、x>47 では床より最大0.6m高かった）。白線は、壁用の足元の汚れがかかって昼に暗くなっていた
+      const G = [], P = [], Q = [], N = new THREE.Vector3(), G0 = (x, z) => x > 47 ? nishiY(x, z, H(x, z)) : H(x, z); scene.updateMatrixWorld(true);
+      scene.traverse(o => { const m = [o.material].flat()[0]; if (!o.isMesh || !m?.isMeshStandardMaterial || !/^hikari[ap]/.test(m.customProgramCacheKey())) return; const p = o.geometry.attributes.position, I = o.geometry.index, v = [0, 1, 2].map(() => new THREE.Vector3()); for (let i = 0, n = I ? I.count : p.count; i < n; i += 3) { v.forEach((q, k) => q.fromBufferAttribute(p, I ? I.getX(i + k) : i + k).applyMatrix4(o.matrixWorld)); if (Math.max(v[0].x, v[1].x, v[2].x) < 30 || Math.min(v[0].x, v[1].x, v[2].x) > 68 || Math.max(v[0].z, v[1].z, v[2].z) < -10.5 || Math.min(v[0].z, v[1].z, v[2].z) > 2) continue; G.push(v.flatMap(q => [q.x, q.y, q.z])); } });
+      const cel = new Map(); for (const t of G) for (let i = Math.floor(Math.min(t[0], t[3], t[6])); i <= Math.max(t[0], t[3], t[6]); i++) for (let j = Math.floor(Math.min(t[2], t[5], t[8])); j <= Math.max(t[2], t[5], t[8]); j++) { const k = i * 1000 + j; if (!cel.has(k)) cel.set(k, []); cel.get(k).push(t); }
+      const men = (x, z) => { let y = -99; for (const t of cel.get(Math.floor(x) * 1000 + Math.floor(z)) ?? []) { const [a, , c, d, , f, g, , i] = t, D = (d - a) * (i - c) - (g - a) * (f - c); if (Math.abs(D) < 1e-6) continue; const u = ((x - a) * (i - c) - (g - a) * (z - c)) / D, w = ((d - a) * (z - c) - (x - a) * (f - c)) / D; if (u > -1e-4 && w > -1e-4 && u + w < 1.0001) y = Math.max(y, t[1] + u * (t[4] - t[1]) + w * (t[7] - t[1])); } return y; }, memo = new Map(), Y = (x, z) => { const k = x.toFixed(3) + ',' + z.toFixed(3); if (!memo.has(k)) memo.set(k, Math.max(G0(x, z), men(x, z))); return memo.get(k); };
+      const yon = (q, c, y = 1) => { for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...q[i]); Q.push(c.r, c.g, c.b); N0.push(0, y, 0); } }, N0 = [], iro = c => new THREE.Color(c);
+      // 帯：st ごと・幅 .3m ごとに分ける。suso=[左の縁, 右の縁] に地面まで下りる面を足す
+      const obi2 = (x0, x1, st, z0, z1, h, c, suso) => { c = iro(c); for (let x = x0; x < x1 - .001; x += st) { const X = Math.min(x1, x + st), n = Math.max(1, Math.ceil((z1(x) - z0(x)) / .3)); for (let i = 0; i < n; i++) { const Z = (a, k) => z0(a) + (z1(a) - z0(a)) * k / n, t = (a, k) => [a, Y(a, Z(a, k)) + h, Z(a, k)]; yon([t(x, i), t(x, i + 1), t(X, i + 1), t(X, i)], c); } if (suso) { const a = [x, Y(x, z1(x)) + h, z1(x)], b = [X, Y(X, z1(X)) + h, z1(X)]; yon([a, [a[0], a[1] - .45, a[2]], [b[0], b[1] - .45, b[2]], b], c, .5); } } };
+      const hasi = (x, h, c) => { c = iro(c); for (let i = 0; i < 6; i++) { const z = k => kb(x) + (en(x) + .09 - kb(x)) * k / 6, a = [x, Y(x, z(i)) + h, z(i)], b = [x, Y(x, z(i + 1)) + h, z(i + 1)]; yon([a, b, [b[0], b[1] - .4, b[2]], [a[0], a[1] - .4, a[2]]], c, .5); } };
+      const E1 = 59.9, IS = ['#4e5257', '#474b51', '#54585c'], ME = '#25282c'; for (let i = 0, x = 31; x < E1 - .01; x += .9, i++) { const X = Math.min(E1, x + .9); for (let j = 0; j < 4; j++) { const za = v => j === 3 ? kb(v) + .02 : en(v) - (j + 1) * .6, zb = v => en(v) - j * .6; if (za(x) < zb(x) - .05) obi2(x, X, .3, v => Math.max(kb(v) + .02, za(v)), zb, .035, IS[(i * 5 + j * 7) % 3]); } }
+      for (let j = 1; j < 4; j++) obi2(31, E1, .3, x => en(x) - j * .6 - .008, x => en(x) - j * .6 + .008, .040, ME); for (let x = 31.9; x < E1 - .1; x += .9) obi2(x - .008, x + .008, .016, x => kb(x) + .03, en, .040, ME);
+      obi2(31, E1, .3, en, x => en(x) + .10, .055, '#6c6e6e', 1); hasi(31, .05, '#4e5257'); hasi(E1, .05, '#4e5257');
+      obi2(31, 60.4, .25, x => en(x) + .95, x => en(x) + 1.09, .02, '#cbc9c1'); obi2(33, 67, .25, k(-1.62), k(-1.48), .02, '#cbc9c1'); obi2(42.6, 61, .25, k(-1.22), k(-.94), .024, '#7c4a37'); for (let x = 43.1; x < 61; x += .5) obi2(x - .01, x + .01, .02, k(-1.22), k(-.94), .029, '#4a3128'); obi2(42.6, 61, .25, k(-.94), k(-.60), .028, '#b9b5ab'); obi2(42.6, 48, .25, k(-.60), k(1.6), .032, '#8d8a84');
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new F32(P, 3)); g.setAttribute('normal', new F32(N0, 3)); g.setAttribute('color', new F32(Q, 3)); const m = awase(dim(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .85, side: THREE.DoubleSide })), U, 'n186'); m.vertexColors = true; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; const o = new THREE.Mesh(g, m); o.name = 'nishi186'; o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o);
+    } else {
     obi(31, 62.5, .5, x => kb(x) + .02, en, .03, kuroi); obi(31, 62.5, .5, en, x => en(x) + .09, .045, me); for (let z = 1; z < 4; z++) obi(31, 62.5, .5, x => en(x) - z * .6, x => en(x) - z * .6 + .015, .036, me); for (let x = 31.6; x < 62; x += .9) obi(x, x + .015, .015, x => kb(x) + .03, en, .036, me);
     obi(31, 66, .5, x => en(x) + .95, x => en(x) + 1.09, .02, sen); obi(33, 67, .5, k(-1.62), k(-1.48), .02, sen); obi(42.6, 61, .5, k(-1.22), k(-.94), .022, mizo, .02); obi(42.6, 61, .5, k(-.94), k(-.60), .026, hodo); obi(42.6, 48, .5, k(-.60), k(1.6), .03, C.gray);
+    }
     { // 一井の1階の窓：3Dの柱の間隔に合わせた（実物の間は約7mで、もっと広い）
       const f = frame([34.2, kb(34.2) - .02], [59.9, kb(59.9) - .02]); for (let i = 0; i < 5; i++) { const a = .62 + i * 5.03, b = a + 3.98, x = 34.2 + (a + b) / 2, y0 = Math.max(H(34.2 + a, kb(x) + .3), H(34.2 + b, kb(x) + .3)) + .30, y1 = 9.72, n = 3, w = (b - a) / n; block(f, a, b, y0 - .9, y0, 0, .10, wh); block(f, a, b, y0, y1, .02, .06, C.glass); if (V88) MADO88.push([f, a, b, y0, y1]); else { OK.men(f, OK.M.naka, 'oku', a + .05, b - .05, y0 + .75, y1 - .42, .07, 2); block(f, a + .05, b - .05, y0 + .05, y0 + .85, .06, .075, film); } for (let y = y0 + .12; !V88 && y < y0 + .8; y += .14) for (let s = a + .1 + (y * 50 % 2 | 0) * .05; s < b - .12; s += .16) block(f, s, s + .07, y, y + .045, .075, .079, sen);
         for (let j = 0; j <= n; j++) block(f, a + j * w - .035, a + j * w + .035, y0, y1, .05, .13, C.wood); for (const y of [y0, y1 - .42, y1 - .06]) block(f, a, b, y, y + .06, .05, .14, C.wood); } }

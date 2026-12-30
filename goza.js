@@ -2,7 +2,7 @@
 // hi.webp＝空の光がどれだけ届くか（軒下・奥まった所の陰と、木からの照り返し）。時間ごとの空の明るさに掛けて使う。太陽の直射と影は、ほかの建物と同じ仕組みのまま
 // yo.webp＝夜、玄関の電球・小さい灯・窓から届く光。夜だけ足す
 import * as THREE from 'three';
-import { saki, hodoku } from './yomi.js';
+import { saki, hodoku } from './yomi.js'; import { V186 } from './sanpo.js';
 export const GOZA = typeof location === 'undefined' || new URLSearchParams(location.search).get('goza') !== 'old';
 export const buildGoza = o => yomu({ ...o, na: 'goza' });
 // 近づくとめくれるのれん：[絵の中の上下（uv の 1792 分のいくつか）, 横の分け数, 縦の分け数]。頂点の並びは make_goza.py の noren()（左の表・裏、右の表・裏の順、上の段から、柱側から中央へ）
@@ -19,22 +19,25 @@ function noren(P, N, uv, n) { const A = new Float32Array(n * 4), no = [new THREE
 // 昼の明るさの下限（v76）：深い庇の下は、焼き込んだ空の光がほぼ0で真っ黒になる。実際は、日なたの地面と向かいの壁の照り返し・点けたままの電球で中が見える
 // K=照り返しの下限、Y=電球の光を昼に足す割合、G=ガラスの中の明かりを昼に足す割合、最後の数=この高さ(m)より下だけに効かせる。夜は足さない。?v76=old で前の姿
 const V76 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v76') !== 'old', HIRU = { daitokan: [.3, .2, .2, 7.75], goza: [.16, .12, .14, 13.5] };
+// v186：射的の店の左の、2階へ上る石の階段（s＝上る向き、d＝横）。w＝この階段の中だけ1。夜の電球の場所と強さは推定（夜の写真が無い）
+const KAIDAN = `varying vec3 vK6; const vec3 L6=vec3(-20.5,12.4,-48.4); float kai6(vec3 p){ vec2 q=p.xz-vec2(-14.47,-53.12); float s=-dot(q,vec2(.93564,.35296)), d=dot(q,vec2(.35296,-.93564)); return smoothstep(-.1,1.1,s)*smoothstep(-4.8,-5.0,d)*smoothstep(-7.95,-7.7,d)*smoothstep(13.6,13.,p.y); }\n`;
 const TEX = {};   // 木目と板葺きの絵は、建物どうしで1枚を使い回す
 /** 焼き込んだ建物 assets/<na>/ を読んで置く。木目・板葺きの絵は assets/goza/ の物を使う */
 export async function yomu({ scene, U, na }) {
   const D = `./assets/${na}/`, G0 = './assets/goza/', J = await (await saki(D + na + '.json')).json(), b0 = await (await saki(D + na + (J.tz ? '.t.bin' : '.bin'))).arrayBuffer(), bin = J.tz ? hodoku(b0, J.tz) : b0, L = new THREE.TextureLoader();
   const T = (n, srgb, rep) => { const url = (rep ? G0 : D) + n + '.webp'; if (TEX[url]) return TEX[url]; const t = TEX[url] = L.load(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-  const uNo = { value: [new THREE.Vector4(), new THREE.Vector4()] }, NO = na === 'goza', u = { tHi: { value: T('hi') }, tYo: { value: T('yo') }, gN: U.night, gA: U.asa, gK: { value: new THREE.Vector4(...(V76 && HIRU[na.replace('_s', '')] || [0, 0, 0, -99])) } }; (window.__hiru ??= {})[na] = u.gK;
+  const uNo = { value: [new THREE.Vector4(), new THREE.Vector4()] }, NO = na === 'goza', KAI = V186 && na === 'shateki', u = { tHi: { value: T('hi') }, tYo: { value: T('yo') }, gN: U.night, gA: U.asa, gK: { value: new THREE.Vector4(...(V76 && HIRU[na.replace('_s', '')] || [0, 0, 0, -99])) } }; (window.__hiru ??= {})[na] = u.gK;
   const mk = (map, nor, k) => { const m = new THREE.MeshStandardMaterial({ map, normalMap: nor, roughness: .86, vertexColors: true }); if (nor) m.normalScale.set(k, k);
     m.onBeforeCompile = h => { Object.assign(h.uniforms, u); if (NO && !nor) { h.uniforms.uNo = uNo; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aNo; uniform vec4 uNo[2];').replace('#include <begin_vertex>', `#include <begin_vertex>
         if(aNo.w>.5){ vec4 n=aNo.w<1.5?uNo[0]:uNo[1]; float l=length(n.zw); vec2 d=cameraPosition.xz-n.xy, e=n.zw/max(l,.01); float a=max(abs(dot(d,e))-l,0.), b=dot(d,vec2(-e.y,e.x)); transformed+=aNo.xyz*(1.-smoothstep(1.,2.8,length(vec2(a,b)))); }`); }   /* のれん：カメラが2.8mより近づくと開き始め、1mで開ききる */
       h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aL, aG; varying vec2 vL, vG; varying float vNy, vHy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=aL; vG=aG; vNy=normal.y; vHy=position.y;');
-      h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tHi,tYo; uniform float gN,gA; uniform vec4 gK; varying float vHy; varying vec2 vL,vG; varying float vNy;')
+      if (KAI) h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vK6;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK6=position;');
+      h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\n' + (KAI ? KAIDAN : '') + 'uniform sampler2D tHi,tYo; uniform float gN,gA; uniform vec4 gK; varying float vHy; varying vec2 vL,vG; varying float vNy;')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,vG.y);')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 yo=texture2D(tYo,vL).rgb; yo*=yo*${J.yo.toFixed(3)}; totalEmissiveRadiance+=gN*yo*diffuseColor.rgb*2.6; float hk=(1.-gN)*step(vHy,gK.w); totalEmissiveRadiance+=hk*gK.y*yo*diffuseColor.rgb*2.6; ${nor ? '' : 'if(vG.x>0.){ vec3 gm=texture2D(map,vMapUv-vec2(0.,.2142857)).rgb; totalEmissiveRadiance+=gN*vG.x*1.35*vec3(1.,.80,.56)*gm; totalEmissiveRadiance+=hk*gK.z*vG.x*1.35*vec3(1.,.85,.66)*gm; }'}`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        { vec3 h=texture2D(tHi,vL).rgb; h*=h*${J.hi.toFixed(3)}; h=mix(h,sqrt(h),.35); h=min(h/mix(.64,1.,max(vNy,0.)),vec3(1.25))*mix(2.3,1.3,max(vNy,0.))*vec3(1.08,1.,.90); h=max(h,gK.x*hk*vec3(1.12,1.,.82)); float l=dot(h,vec3(.2)); vec3 rf=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); reflectedLight.indirectDiffuse*=h; reflectedLight.indirectSpecular*=mix(min(l,1.),1.5*smoothstep(-.02,.45,rf.y)+.07,vG.y); }`); };
+        { vec3 h=texture2D(tHi,vL).rgb; h*=h*${J.hi.toFixed(3)}; h=mix(h,sqrt(h),.35); h=min(h/mix(.64,1.,max(vNy,0.)),vec3(1.25))*mix(2.3,1.3,max(vNy,0.))*vec3(1.08,1.,.90); h=max(h,gK.x*hk*vec3(1.12,1.,.82)); ${KAI ? 'float w6=kai6(vK6); h=max(h,w6*(1.-gN)*vec3(1.2,1.12,1.)); totalEmissiveRadiance+=w6*(1.-gN)*(diffuseColor.rgb+.012)*vec3(.40,.37,.33); totalEmissiveRadiance+=w6*gN*diffuseColor.rgb*vec3(1.,.66,.36)*1.5/(1.+.5*dot(vK6-L6,vK6-L6));' : ''} float l=dot(h,vec3(.2)); vec3 rf=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); reflectedLight.indirectDiffuse*=h; reflectedLight.indirectSpecular*=mix(min(l,1.),1.5*smoothstep(-.02,.45,rf.y)+.07,vG.y); }`); };
     m.customProgramCacheKey = () => na + (nor ? 1 : 0); return m; };
   const M = { ki: mk(T('ki', 1, 1), T('ki_n', 0, 1), .9), mono: mk(T('mono', 1), null, 0) }; if (J.m.some(m => m.k === 'yane')) M.yane = mk(T('yane', 1, 1), T('yane_n', 0, 1), 1.1);
   // 前庭の地面：建物が落とす空の陰（黒を重ねる）と、夜の明かり（足す）を1回で描く

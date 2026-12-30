@@ -1,5 +1,5 @@
 // 西の河原通りの先（草津温泉プリン本店の前まで、約100m。v155）。?v155=old で前の姿（x=46 で行き止まり、簡単な建物）
-import { HANI, V162 } from './sanpo.js';
+import { HANI, V162, V186 } from './sanpo.js';
 export const V155 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v155') !== 'old';
 // v164：一井の裏の坂の右（益成屋の裏の棟・土留め・坂の白線と溝）、路地の先の階段（roji.js）、坂の上の立体の木（ishidan_ki.js）。?v164=old で前の姿
 export const V164 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v164') !== 'old';
@@ -14,7 +14,8 @@ export const michiY = x => sen(MICHI, x);
 /** x>47 の地面の高さ。y0＝標高のまま */
 export function nishiY(x, z, y0) { const w = sst(47, 50, x); let y = y0; const m = michiY(x), a = sen(MINAMI, x), b = sen(KITA, x);
   if (z >= a - .5 && z <= b) y = m; else if (z > b) y = m + (Math.min(y0, m + .1) - m) * sst(b, b + 2.5, z); else if (x > 69 && z > -20) y = Math.min(y0, m);
-  if (x > 58.5 && x < 69.5 && z < -3) y = Math.max(m, sen(URA, z)); else if (x <= 58.5 && z < -7) y = 7.1;
+  if (V186 && x < 69.5) { if (x <= 58.5 && z < -10.2) y = 7.1; else if (z < -3 && (x > 57 || z < -7)) y = m + (Math.max(m, sen(URA, z)) - m) * sst(57, 60.2, x); }   // v186：歩道の幅は道と同じ高さにし、角の坂へなだらかにつなぐ
+  else if (x > 58.5 && x < 69.5 && z < -3) y = Math.max(m, sen(URA, z)); else if (x <= 58.5 && z < -7) y = 7.1;
   if (V164 && x >= 69.5 && x < 75 && z < -9.9 && z > -17) y = Math.max(m, sen(URA, z));   // v164：坂の右のくぼみ。坂より最大0.8m低く、境目が土の段に見えていたので、坂と同じ高さにそろえる。土留めの所は、斜面が土留めの手前へはみ出さないように、裏側まで坂の高さで掘る
   if (V164 && x >= 69.5 && x < 71 && z < -16.9 && z > -76) y = sen(URA, z);
   return y0 + (y - y0) * w; }
@@ -194,7 +195,7 @@ export async function nishi({ scene, camera, renderer, rt, U, H, karui }) {
   { // 群龍館：1階が引っ込み、2階が張り出す
     const F = waku([102.5, 1.6], [89.5, 3.6]), L = F.L, W = '#e3ded1', B = '#5b3a35', q = -1.7, a = [8.6, 11.9, .85, 2.3], b = [4.2, 6.7, .1, 2.3], c = [.8, 3.4, 1.0, 2.3]; kabe(F, 0, L, 0, 2.85, q, [a, b, c], W, 'shi', .85); mado(F, a, q, { n: 4, col: '#4c3022', e: 'yado', em: .75, oku: .9 }); mado(F, c, q, { n: 3, col: '#3a2a22', e: 'kurai', em: .2 }); koushi(F, .85, 3.35, 1.0, 2.3, q + .02, .1, .04, .04, '#3d2d24', .9);
     men(F, 4.2, 6.7, .1, 2.3, q - 1.2, 'yado', .8); koushi(F, 4.2, 6.7, .1, 2.2, q - .06, .1, .045, .05, '#a5683a', .95); for (const s of [4.2, 5.42, 6.62]) hako(F, s, s + .09, .1, 2.3, q - .1, q + .04, '#8a5430'); hako(F, 4.2, 6.7, 2.2, 2.32, q - .1, q + .05, '#8a5430', 'yoko'); for (let i = 0; i < 4; i++) hako(F, 4.6 + i * .44, 5.0 + i * .44, 1.75, 2.2, q + .1, q + .115, '#a9a672', 'ki'); men(F, 3.55, 4.0, .85, 2.15, q + .08, 'gunryu', .5); hako(F, 3.52, 4.03, .82, 2.18, q, q + .07, '#33221a'); hako(F, 7.2, 7.55, 1.75, 2.1, q, q + .18, '#efe3c6', 'kana', 1, 1); hako(F, 7.18, 7.57, 1.9, 1.93, q, q + .195, '#1c1918', 'kana');
-    { const p = F.p; K.yon([p(0, 2.85, q), p(L, 2.85, q), p(L, 2.85, 0), p(0, 2.85, 0)], [0, -1, 0], '#d8d2c4', [.6, 0, 0]); } hako(F, 0, L, 2.85, 3.45, -.12, 0, W, 'shi'); hako(F, -.05, L + .05, 3.42, 3.56, -.1, .12, '#d5d0c4', 'shi'); hako(F, -.05, L + .05, 3.56, 4.7, -.1, .18, B, 'kana'); for (let i = 1; i < 6; i++) hako(F, -.05, L + .05, 3.56 + i * .19, 3.575 + i * .19, .18, .2, '#38211e', 'kana'); for (const s of [0, 4.2, 8.4, L - .4]) hako(F, s, s + .4, 2.72, 4.1, -.6, .34, '#4c302c', 'kana');
+    { const p = F.p; K.yon([p(0, 2.85, q), p(L, 2.85, q), p(L, 2.85, 0), p(0, 2.85, 0)], [0, -1, 0], '#d8d2c4', [.6, 0, 0]); } hako(F, 0, L, 2.85, 3.45, -.12, 0, W, 'shi'); hako(F, -.05, L + .05, 3.42, 3.56, -.1, .12, '#d5d0c4', 'shi'); hako(F, -.05, L + .05, 3.56, 4.7, -.1, .18, B, 'kana'); for (let i = 1; i < 6; i++) hako(F, -.05, L + .05, 3.56 + i * .19, 3.575 + i * .19, .18, .2, '#38211e', 'kana'); for (const s of V186 ? [-.02, 4.2, 8.4, L - .38] : [0, 4.2, 8.4, L - .4]) hako(F, s, s + .4, 2.72, 4.1, -.6, .34, '#4c302c', 'kana');
     const A = [0, 1, 2, 3].map(i => [.7 + i * 3.2, 2.8 + i * 3.2, 4.85, 6.15]); kabe(F, 0, L, 4.7, 6.6, 0, A, W); A.forEach((w, i) => { mado(F, w, 0, { n: 3, col: '#47322a', em: i % 2 ? .5 : .2, oku: .3 }); for (const y of [5.1, 5.35]) hako(F, w[0] - .05, w[1] + .05, y, y + .035, .22, .255, '#cfc9ba', 'kana'); }); yane(F, -.3, L + .3, 6.5, .6, 7.7, -4, '#46433f'); karada(F, L, 6.6, 7, W, '#46433f'); for (const s of [2, 5.5, 10]) hako(F, s, s + .3, 2.8, 2.845, -1, -.7, '#fff2d2', 'kana', 1, 1.2); hachi(97.8, 1.75, .2); }
   { // 白い壁の建物：石の腰壁
     const F = waku([112.4, 2], [102.8, 3.4]), L = F.L, W = '#e4e0d6', A = [[1, 3.7, 3.9, 5.2], [5.3, 6.1, 5.4, 6.6], [5.3, 6.1, 3.2, 4.4], [8.3, 9.1, 1.0, 2.6]], d = [.4, 4.4, 1.05, 2.9]; kabe(F, 0, L, 1.05, 7.8, 0, [...A, d], W); A.forEach((a, i) => mado(F, a, 0, { n: i ? 1 : 3, col: '#4a2e25', em: i === 3 ? 0 : .3, e: i === 3 ? 'kurai' : 'kaaten', oku: .25 })); koushi(F, .4, 4.4, 1.05, 2.9, .02, .11, .055, .05, '#33292a'); kabe(F, .4, 4.4, 1.05, 2.9, -.1, [], '#171413', 'ki', .5); for (const y of [4.45, 4.75]) hako(F, .8, 3.9, y, y + .04, .16, .2, '#a7a296', 'kana');

@@ -5,7 +5,7 @@ import { saki, V88, V103, ODORI } from './yomi.js'; import { KOUTOU } from './ho
 import * as THREE from 'three';
 import { photoMat } from './yama.js'; import { V98, V110 } from './kyotsu.js';
 import { hotelKit } from './hotel.js';
-import { MINAMI, V75 } from './sanpo.js';
+import { MINAMI, V75, V186 } from './sanpo.js';
 import { kit } from './kanban.js';
 import { GOZA, buildGoza } from './goza.js'; import { SHATEKI, buildShateki } from './shateki.js'; import { YUJI, buildYuji } from './yuji.js'; import { NAKA, buildNaka } from './naka.js'; import { teri } from './teri.js';
 const F32 = THREE.Float32BufferAttribute;
@@ -23,7 +23,8 @@ export async function buildMinami({ put, block, U, wallM, H, frame, roof, prism,
   const V148 = new URLSearchParams(location.search).get('v148') !== 'old', mT = V148 ? photoMat(U, wallM)(t, [.19, .135, .085]) : null; if (mT) { const f = mT.onBeforeCompile; mT.onBeforeCompile = (s, r) => { f.call(mT, s, r); s.fragmentShader = s.fragmentShader.replace('void main() {', 'void main() { if ( fract( 52.98 * fract( dot( gl_FragCoord.xy, vec2( .0671, .00584 ) ) ) ) >= smoothstep( -82., -74., cameraPosition.z ) ) discard;'); }; mT.customProgramCacheKey = () => 'minami_tooku'; }
   const V146 = new URLSearchParams(location.search).get('v146') !== 'old';
   const TSUKURU = /^(覆い屋|御座之湯|小さい屋根|白旗の湯の塔|白黒の棟|入口の棟|東屋の小屋|紅葉|石段)/;   // 形で作るので、写真の切り抜きは使わない（白黒の棟は草津館で、town.js に形がある）
-  for (const o of J) { if (TSUKURU.test(o.n) || V75 && o.n === '山門') continue; if (V146 && o.n === '源泉閣 大屋根') { // 棟を、撮影位置からの線に沿って手前へ寄せる（池の側からの見え方は同じ）。裏の屋根面と両脇を足して閉じる（裏の形は推定）
+  for (const o of J) { if (V186 && o.n === '源泉閣 庇') { const f = frame([-14.6, -86.6], [-3.64, -86.6]), b = plain('#2c2420'); lean(f, 0, f.L, 11.45, 1.8, undefined, .3); block(f, .05, f.L - .05, 11.24, 11.34, 1.5, 1.6, b); for (let s = .2; s < f.L; s += .6) block(f, s, s + .06, 11.28, 11.36, .05, 1.74, b); continue; }   // v186：写真を引き伸ばした1枚板で、下から見ると横の筋になっていたので、瓦のひさしを形で作る（瓦と垂木は推定）
+    if (TSUKURU.test(o.n) || V75 && o.n === '山門') continue; if (V146 && o.n === '源泉閣 大屋根') { // 棟を、撮影位置からの線に沿って手前へ寄せる（池の側からの見え方は同じ）。裏の屋根面と両脇を足して閉じる（裏の形は推定）
       const k = (6.55 + 91.5) / (6.55 + 95); for (const q of o.v) if (q[2] < -94) { q[0] = -8.15 + (q[0] + 8.15) * k; q[1] = 7.16 + (q[1] - 7.16) * k; q[2] = -91.5; }
       const w = o.v, R = w[4].slice(0, 3), L = w[5].slice(0, 3), r = w[3].slice(0, 3), l = w[0].slice(0, 3), a = [-2.3, 18.75, -92.2], b = [-13, 18.75, -98.7], P = [R, a, b, R, b, L, r, a, R, l, L, b].flat(), ya = plain('#4b4644', .9); ya.side = THREE.DoubleSide; geo(P, Array(P.length / 3 * 2).fill(0), ya); }
     const v = o.v, T = THREE.ShapeUtils.triangulateShape(v.map(q => new THREE.Vector2(q[3] * 3.8, q[4])), []), ix = T.flat(); geo(ix.flatMap(i => v[i].slice(0, 3)), ix.flatMap(i => v[i].slice(3)), V148 && /^(斜面|奥の白い家の屋根)$/.test(o.n) ? mT : m); if (!o.d) continue;
