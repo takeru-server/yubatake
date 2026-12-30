@@ -1,5 +1,5 @@
 // 鬼ごっこの練習相手。1人だけの時に、自分の画面の中だけで動く（ほかの人へは送らない）。歩ける所を升目にし、升目の上の近さを数えて、追う道・逃げる道を決める
-import { Heya, KIMARI, BASHO, WAZA, V175 } from './oni_rule.js';
+import { Heya, KIMARI, BASHO, WAZA, V175, V178 } from './oni_rule.js';
 export const MASU = .6, HAYA = { oniru: 3.7, zenryoku: 4.35, nigeru: 3.9, aruku: 1.4 };   // 升目の大きさ(m)。体の半径 .32 の2倍より小さくして、薄い柵の向こうの升とつながらないようにする。追う速さ・ときどき出す全力・逃げる速さ・歩く速さ(m/s)。人の小走りは 4.0、鬼の時は 4.6
 /** 歩ける所の升目。kara=立てるか（free）を1升ずつ調べ、調べた分は覚えておく */
 export class Chizu { constructor(free, [x0, x1, z0, z1], s = MASU) { this.w = Math.ceil((x1 - x0) / s); this.h = Math.ceil((z1 - z0) / s); Object.assign(this, { free, x0, z0, s, aru: new Int8Array(this.w * this.h).fill(-1), kyu: new Int32Array(this.w * this.h) }); }
@@ -39,6 +39,7 @@ export class Renshu {
     if (oni && s.f === 'oni' && s.y <= 0) { if (this.tK > .4) { this.tK = 0; this.D = this.chizu.kazoeru(a.x, a.z, 3000, this.D ?? undefined); } if (d < 7 && !this.ki && this.rnd() < dt * .5) this.ki = 2.5; v = this.ki ? HAYA.zenryoku : HAYA.oniru; m = d < 3 && this.chizu.massugu(this.x, this.z, a.x, a.z) ? [a.x, a.z] : this.chizu.tsugi(this.D, this.x, this.z); }
     else if (!oni && (s.f === 'oni' || s.f === 'nige')) { const tsuku = this.saki && Math.hypot(this.saki[0] - this.x, this.saki[1] - this.z) < 1.2; if (!this.saki || tsuku && d < 30 || this.tG > (d < 26 ? 1.2 : 5)) { this.tG = 0; this.erabu(a); } v = d < 28 || s.f === 'nige' ? HAYA.nigeru : HAYA.aruku; m = tsuku || !this.saki ? null : this.chizu.tsugi(this.D, this.x, this.z); }
     else if (s.f === 'matsu' || s.f === 'owari') { if (d > 4) { if (this.tK > .8) { this.tK = 0; this.D = this.chizu.kazoeru(a.x, a.z, 3000, this.D ?? undefined); } m = this.chizu.tsugi(this.D ?? this.chizu.kazoeru(a.x, a.z), this.x, this.z); v = d > 10 ? HAYA.nigeru : HAYA.aruku; } }
+    if (V178) { this.neru = !oni && s.f === 'oni' && this.miA > 0 && d > (this.neru ? WAZA.neru.tikai : WAZA.neru.tooi); if (this.neru) { this.miA = Math.max(0, this.miA - dt * (WAZA.neru.bai - 1)); v = 0; m = null; } }   // チャクラを練る：鬼が遠くて、変わり身を待っている間だけ
     if (this.osoi > 0) v *= .5; if (this.okure) v *= WAZA.clock.okure; let w = null; if (m) { const l = Math.hypot(m[0] - this.x, m[1] - this.z); if (l > .05) { const g = this.kiki(); if (g > 8) { const k = Math.min(1, v * dt / l), [X, Z] = this.sekai.move(this.x, this.z, (m[0] - this.x) * k, (m[1] - this.z) * k); this.x = X; this.z = Z; w = Math.atan2(-(m[0] - X), -(m[1] - Z)); } else w = this.suberu(dt, g, (m[0] - this.x) / l * v, (m[1] - this.z) / l * v); } } else if (d < 12) w = Math.atan2(-(a.x - this.x), -(a.z - this.z));
     if (w !== null) this.yaw += Math.atan2(Math.sin(w - this.yaw), Math.cos(w - this.yaw)) * (1 - Math.exp(-dt * 7)); this.h.tick(dt, this.p); }
   /** 雪の上：行きたい速さへ、少しずつ近づく。壁に当たった分の勢いは消える */

@@ -6,6 +6,8 @@ export const BASHO = [[.6, -42], [.6, 36.6], [-10.3, 6], [14, -20], [-12, -17], 
 export const V175 = new URLSearchParams(globalThis.location?.search ?? '').get('v175') !== 'old';
 /** v176：ボタンの並べ直しと、飛雷神のフリック。前に戻す時は ?v176=old */
 export const V176 = new URLSearchParams(globalThis.location?.search ?? '').get('v176') !== 'old';
+/** v178：チャクラを練る。前に戻す時は ?v178=old */
+export const V178 = new URLSearchParams(globalThis.location?.search ?? '').get('v178') !== 'old';
 const num = Number.isFinite, moji = (s, n) => [...(typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
 export const namae = s => moji(s, 10) || 'ななし';
 // 点数：逃げた時間1秒で1点、タッチすると+10点、されると-10点（わざと捕まって点を稼げないように、同じだけ引く）、時間が来た時に鬼でなければ+30点。0点より下にはしない
@@ -76,7 +78,8 @@ export class Heya {
 }
 // 能力：湯けむり渡り＝向いている方へ一瞬で移る（跡に湯けむりが残るので、どこへ行ったかは見える）、早駆け＝少しの間だけ速く走る。鬼も逃げる人も同じように使える
 export const WAZA = { tobu: { na: '瞬身の術', yasumi: 20, tooi: 8, tikai: 2.5 }, kake: { na: '重りを外す', yasumi: 24, byou: 3, bai: 2.4 }, clock: { na: 'クロックアップ', na2: 'クロックオーバー', yasumi: 40, byou: 5, okure: .35 }, bun: { na: '影分身の術', na2: '天手力', kawaru: 20, yasumi: 26, byou: 8, haya: 4, kazu: 2, kaku: .7, sawaru: 1.2, ou: 4.3, hiraku: .5, tomeru: 2, osoi: .5 }, oku: { na: '飛雷神の印', yasumi: 3, kazu: 3, tooi: 14, haba: 1.3, hito: 12 }, tobi: { na: '飛雷神の術', yasumi: 25, tame: .3, tikai: 5, ushiro: 2.4 },
-  mi: { na: '変わり身の術', byou: 1, ato: .2, yasumi: 15, kimeru: 40, muteki: 1, tikai: 6, tooi: 9 } /* 変わり身の術（逃げる人だけ）：byou=押した後の受け付ける秒、ato=触られた後に押しても間に合う秒、yasumi=空振りの後・kimeru=決まった後の、次に使えるまでの秒、muteki=移った後に触られない秒、tikai・tooi=移る距離 */ };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
+  mi: { na: '変わり身の術', byou: 1, ato: .2, yasumi: 15, kimeru: 40, muteki: 1, tikai: 6, tooi: 9 } /* 変わり身の術（逃げる人だけ）：byou=押した後の受け付ける秒、ato=触られた後に押しても間に合う秒、yasumi=空振りの後・kimeru=決まった後の、次に使えるまでの秒、muteki=移った後に触られない秒、tikai・tooi=移る距離 */,
+  neru: { na: 'チャクラを練る', bai: 3, tooi: 28, tikai: 18 } /* 押し続けている間、待ち時間が減る速さが bai 倍になる（動けない）。tooi・tikai=練習相手が、鬼がこれより遠いと練り始め、これより近いとやめる距離(m) */ };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
 /** 湯けむり渡りの行き先。向いている方の、街の道につながる立てる所のうち、一番遠い所（柵や段は越えられる）。無ければ null */
 export function tobuSaki(chizu, x, z, yaw, { tooi, tikai } = WAZA.tobu) { if (!chizu?.omo) return null; const u = -Math.sin(yaw), v = -Math.cos(yaw); for (let d = tooi; d >= tikai; d -= .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) return [X, Z]; } return null; }
 /** 変わり身の行き先：触られた所 p から6〜9mで、鬼（か分身）kara から見て横か後ろの、街の道につながる立てる所。無ければ null */
@@ -95,8 +98,10 @@ export class Shirushi { constructor() { this.M = new Map(); }
 export function nageru(chizu, x, z, yaw, hito = [], { tooi, haba } = WAZA.oku) { const u = -Math.sin(yaw), v = -Math.cos(yaw); let s = [x, z], D = 0; for (let d = .5, ma = 0; d <= tooi && ma < 3; d += .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) { s = [X, Z]; D = d; ma = 0; } else ma += .25; }
   let a = null; for (const h of hito) { const dx = h.x - x, dz = h.z - z, d = dx * u + dz * v; if (d > .3 && d < D + .6 && Math.abs(dx * v - dz * u) < haba && (!a || d < a.d)) a = { d, h }; } return a ? { x: a.h.x, z: a.h.z, t: a.h.id } : { x: s[0], z: s[1], t: null }; }
 export class Waza { constructor() { this.modosu(); }
-  modosu() { this.ato = { tobu: 0, kake: 0, bun: 0, oku: 0, tobi: 0, clock: 0, mi: 0 }; this.hasiri = this.clock = this.kamae = 0; }
-  tick(dt) { for (const k in this.ato) this.ato[k] = Math.max(0, this.ato[k] - dt); this.hasiri = Math.max(0, this.hasiri - dt); this.clock = Math.max(0, this.clock - dt); this.kamae = Math.max(0, this.kamae - dt); }
+  modosu() { this.ato = { tobu: 0, kake: 0, bun: 0, oku: 0, tobi: 0, clock: 0, mi: 0 }; this.hasiri = this.clock = this.kamae = 0; this.neru = false; }
+  /** 待っている術があるか。鬼は変わり身を使えないので数えない */
+  matu(oni = false) { for (const k in this.ato) if (this.ato[k] > 0 && !(oni && k === 'mi')) return true; return false; }
+  tick(dt) { const n = this.neru ? WAZA.neru.bai : 1; /* 続いている術の残りは、練っても早くならない */ for (const k in this.ato) this.ato[k] = Math.max(0, this.ato[k] - dt * n); this.hasiri = Math.max(0, this.hasiri - dt); this.clock = Math.max(0, this.clock - dt); this.kamae = Math.max(0, this.kamae - dt); }
   tsukau(k) { if (this.ato[k] > 0) return false; this.ato[k] = WAZA[k].yasumi; if (k === 'kake') this.hasiri = WAZA.kake.byou; if (k === 'clock') this.clock = WAZA.clock.byou; if (k === 'mi') this.kamae = WAZA.mi.byou; return true; }
   /** 変わり身が決まった */
   kimatta() { this.ato.mi = WAZA.mi.kimeru; this.kamae = 0; }
