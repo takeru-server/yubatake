@@ -16,8 +16,12 @@ export const V184 = new URLSearchParams(globalThis.location?.search ?? '').get('
 export const V185 = new URLSearchParams(globalThis.location?.search ?? '').get('v185') !== 'old';
 /** v183：鬼の影分身が追いつけるようにする（鬼と同じ速さ・1人1回の瞬身・2人目の回り込み）と、クロックアップで遅くされた人の術の煙などもゆっくりにする。前に戻す時は ?v183=old */
 export const V183 = new URLSearchParams(globalThis.location?.search ?? '').get('v183') !== 'old';
+/** v190：初めて遊ぶ人が迷う所の直し（操作の案内をもう一度出す・止まった理由を書く・同じ名前に番号を付ける・影分身の2度押し）。前に戻す時は ?v190=old */
+export const V190 = new URLSearchParams(globalThis.location?.search ?? '').get('v190') !== 'old';
 const num = Number.isFinite, moji = (s, n) => [...(typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
 export const namae = s => moji(s, 10) || 'ななし';
+/** 画面に出す名前。同じ名前の人が2人以上いたら「ななし1」「ななし2」と番号を付ける（id の順なので、どの人の画面でも同じ番号）。L=[{ id, na }]、答えは id→名前（v190） */
+export const yobina = L => { const M = new Map(), S = [...L].sort((a, b) => a.id < b.id ? -1 : 1); for (const z of S) { const O = S.filter(o => o.na === z.na); M.set(z.id, V190 && O.length > 1 ? `${[...z.na].slice(0, 9).join('')}${O.indexOf(z) + 1}` : z.na); } return M; };
 // 点数：逃げた時間1秒で1点、タッチすると+10点、されると-10点（わざと捕まって点を稼げないように、同じだけ引く）、時間が来た時に鬼でなければ+30点。0点より下にはしない
 export const TEN = { sawaru: 10, nige: 30 };
 export const tensu = r => Math.max(0, Math.floor(r.s) + (r.a - r.b) * TEN.sawaru + (r.k ? TEN.nige : 0));
@@ -211,4 +215,5 @@ export class Hajiki { constructor(x, y, cx, cy, r) { Object.assign(this, { x0: x
   get erabu() { if (this.naga || this.naka && this.soto || this.d < YUBI.hajiku) return null; return this.naka ? hajikiMuki(this.x - this.x0, this.y - this.y0) : hajikiMuki(this.x - this.cx, this.y - this.cy); }
   /** 時間を進める。長押しが決まった時だけ true */
   tick(dt) { if (this.naga || this.ugoita || (this.t += dt) < YUBI.naga) return false; return this.naga = true; }
-  hanasu() { if (this.naga) return { k: 'yame' }; const i = this.erabu; if (i !== null) return { k: 'i', i }; return { k: this.soto || this.eranda || this.d >= YUBI.hajiku ? 'yame' : 'muku' }; } }
+  /** 指を離した。mada=印を投げる待ち時間中か、byou=置いてからの秒。待ち時間中に長く押した時は、飛ばずに「まだ」と返す（v190。前は、印を付けるつもりで長く押すと飛んでしまった） */
+  hanasu(mada = false, byou = 0) { if (V190 && mada && !this.naga && !this.ugoita && byou >= YUBI.naga) return { k: 'mada' }; if (this.naga) return { k: 'yame' }; const i = this.erabu; if (i !== null) return { k: 'i', i }; return { k: this.soto || this.eranda || this.d >= YUBI.hajiku ? 'yame' : 'muku' }; } }
