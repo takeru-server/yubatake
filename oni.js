@@ -1,7 +1,7 @@
 // 鬼ごっこの画面。湯畑（main.js・sanpo.js）はそのまま使い、ここでは表示とやり取りだけを足す。空から見る操作と視点選びは、隠れた人が見えてしまうので使えない（oni.html の見た目の指定で隠す）
 import { Heya, KIMARI, BASHO, TEN, juni, namae, WAZA, Waza, tobuSaki, Bunshin } from './oni_rule.js';
 import { konoNaka, toku } from './oni_tsunagi.js';
-import { junbi, hito } from './oni_hito.js';
+import { junbi, hito, aru } from './oni_hito.js';
 import { Chizu, Renshu } from './oni_renshu.js';
 import { tokiKawari } from './oni_toki.js';
 import { botan as wazaBotan, kemuri } from './oni_waza.js';
@@ -50,6 +50,6 @@ function mawasu(dt) { const p = S.getPose(); if (!p || !H) return; const t = Mat
   const na = (i, n) => (i === s.oni && s.f !== 'matsu' ? '鬼 ' : '') + n; S.setOthers([...[...H.hito.values()].filter(h => h.p).map(h => ({ id: h.id, name: na(h.id, h.na), x: h.p[0], y: h.p[1], z: h.p[2], yaw: h.p[3] })), ...(bn?.zenin ?? []).map(b => ({ id: b.id, name: na(b.nushi, b.nushi === H.id ? H.na : H.hito.get(b.nushi)?.na ?? ''), x: b.x, y: S.sekai.floor(b.x, b.z), z: b.z, yaw: b.yaw }))]); hyouji(p); }
 /** 最初の人が現れた時に画面が止まらないよう、名前を入れている間に、足元の下で2人分を描いておく */
 const V140 = new URLSearchParams(location.search).get('v140') !== 'old';
-async function narashi() { const app = window.__app, s = app.scene, p = S.getPose(), L = [...['a', 'i'].map(i => hito(i)), { g: S.nafuda('鬼'), kesu() { } /* 材質を捨てると、できた描画プログラムも消えて作り直しになるので、残しておく */ }]; if (app.jun) { if (V140) await Promise.all(L.map(h => app.jun(h.g, true))); /* 昼に開いて夜に初めて会うと、その場で作り始めて約0.8秒止まっていた。今の時間の分は後にする（後に作った方が使われるため） */ await Promise.all(L.map(h => app.jun(h.g))); } for (const h of L) { h.g.position.set(p.x, p.y - 30, p.z); h.g.traverse(o => o.frustumCulled = false); s.add(h.g); } setTimeout(() => { for (const h of L) { s.remove(h.g); h.kesu(); } }, 1500); }
-const mt = setInterval(() => { S = window.Sanpo; if (!S?.getPose()) return; clearInterval(mt); if (new URLSearchParams(location.search).get('v133') !== 'old') junbi().then(async () => { await narashi(); S.sugata = hito; }).catch(e => console.warn('人のデータが読めないので、簡単な人形のままにする', e)); const m = S.tick; S.tick = dt => { m(dt); mawasu(dt); }; if (!S.walking) S.start(); }, 200);
+async function narashi() { const app = window.__app, s = app.scene, p = S.getPose(), L = [...['f', 'm'].map(n => hito(n, n)), { g: S.nafuda('鬼'), kesu() { } /* 材質を捨てると、できた描画プログラムも消えて作り直しになるので、残しておく */ }]; if (app.jun) { if (V140) await Promise.all(L.map(h => app.jun(h.g, true))); /* 昼に開いて夜に初めて会うと、その場で作り始めて約0.8秒止まっていた。今の時間の分は後にする（後に作った方が使われるため） */ await Promise.all(L.map(h => app.jun(h.g))); } for (const h of L) { h.g.position.set(p.x, p.y - 30, p.z); h.g.traverse(o => o.frustumCulled = false); s.add(h.g); } setTimeout(() => { for (const h of L) { s.remove(h.g); h.kesu(); } }, 1500); }
+const mt = setInterval(() => { S = window.Sanpo; if (!S?.getPose()) return; clearInterval(mt); if (new URLSearchParams(location.search).get('v133') !== 'old') junbi().then(async () => { await narashi(); hito.aru = id => aru(id, async g => { const j = window.__app?.jun; if (!j) return; await j(g, true); await j(g); }); S.sugata = hito; }).catch(e => console.warn('人のデータが読めないので、簡単な人形のままにする', e)); const m = S.tick; S.tick = dt => { m(dt); mawasu(dt); }; if (!S.walking) S.start(); }, 200);
 window.__oni = { hairuYo, heyaNa, get T() { return T; }, get jo() { return jo; }, get H() { return H; }, tsukau, get wz() { return wz; } };
