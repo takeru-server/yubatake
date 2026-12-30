@@ -1,7 +1,7 @@
-// 大東舘の黒い平屋の前に止まる、ベビーカステラの軽トラと三角コーン（v154）。?v154=old で出さない。描く回数2回（車体・看板）
+// 大東舘の黒い平屋の前に止まる、ベビーカステラの軽トラと三角コーン（v154）。描く回数2回（車体・看板）
 // 形と場所はストリートビュー（2026年10月、P2_h36）から。車の長さを軽トラの3.3mとみなして測った推定（場所は±60cm見込み）。写真のとおり、売り場の戸は閉じた姿
 import * as THREE from 'three';
-export const V154 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v154') !== 'old';
+export const V154 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v154') === 'on';   // 12/30 利用者の決定で外した（いつもある車ではない）。?v154=on の時だけ出す
 const AT = [-19.0, 30.35], MUKI = -.216, KORN = [[-20.95, 28.9, 4.824], [-21.25, 29.5, 4.852], [-21.6, 29.0, 4.801]], YUKA = 4.888, KATA = -.052;   // 車の真ん中、前の向き（+x から）、コーンの場所と高さ。YUKA＝車の下の床の高さ、KATA＝手前への傾き（ground は床の板を含まず28cm低いので、4つの車輪の所で測った値を使う）
 /** 車の形：u=前から後ろへ(m)、y=高さ、w=横（手前が +） */
 function katachi() { const P = [], C = [], I = [], SHIRO = [.62, .635, .65], NEZU = [.42, .44, .46], KURO = [.025, .027, .03], GARASU = [.045, .06, .07];
