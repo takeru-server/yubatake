@@ -228,6 +228,6 @@ export async function nishi({ scene, camera, renderer, rt, U, H, karui }) {
   const gm = new THREE.MeshStandardMaterial({ color: '#0d1215', transparent: true, opacity: .16, roughness: .06, envMapIntensity: 1.6, depthWrite: false }), gq = oku(G.geo(), gm, 'gara'); gq.renderOrder = 1; gq.receiveShadow = false;
   o.visible = false; scene.add(o); o.updateMatrixWorld(true); renderer.initTexture(map);
   // 描画プログラムは、昼と夜の両方を見せる前に用意する（歩いている途中で止まらないように）
-  const pl = []; scene.traverse(q => q.isPointLight && pl.push(q)); const mode = pl.map(q => q.visible), junbi = f => { pl.forEach((q, i) => q.visible = f ? !mode[i] : mode[i]); const t0 = renderer.getRenderTarget(); renderer.setRenderTarget(rt); o.visible = true; const p = renderer.compileAsync(o, camera, scene); o.visible = false; renderer.setRenderTarget(t0); pl.forEach((q, i) => q.visible = mode[i]); return p; };
+  const pl = []; scene.traverse(q => q.isPointLight && pl.push(q)); const mode = pl.map(q => q.visible), junbi = f => { const ima = pl.map(q => q.visible); /* 待つ間に昼夜が変わっていても、今の点き方へ戻す */ pl.forEach((q, i) => q.visible = f ? !mode[i] : mode[i]); const t0 = renderer.getRenderTarget(); renderer.setRenderTarget(rt); o.visible = true; const p = renderer.compileAsync(o, camera, scene); o.visible = false; renderer.setRenderTarget(t0); pl.forEach((q, i) => q.visible = ima[i]); return p; };
   await junbi(false); await junbi(true); o.visible = true;
   return { o, sankaku: [K.n, Z.n, G.n, M.n] }; }
