@@ -1,6 +1,6 @@
 // v172：源泉池の岸の岩（写真 1128-08・1129-19）、滝つぼの岸の岩（1129-15）、池の中の石（1129-20）。?v172=old で前の姿
 // 形は3種類だけ（こぶのある丸い溶岩、小さい岩、角ばった岩）。同じ形をまとめて描き、遠い岩は面の少ない形にする。位置・大きさ・色は写真を見て決めた推定
-import * as THREE from 'three';
+import * as THREE from 'three'; import { V173 } from './toi173.js';
 export const V172 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v172') === 'old');
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
@@ -60,9 +60,10 @@ export function buildKishi172(o) { const { scene, fbm, U, teri, tDt, tJr, PW, PO
   wakeru(); const nI = G.length;
   IKE.forEach(([x, z, w, c], i) => G.push([2, x, PW - w * .02, z, w * .58, w * .31, w * .42, 1.1 + i * 2.1, .15 * (h(i, 41) - .5), .2 * (h(i, 42) - .5), c, [1.35, 1.1, .85]]));
   { // 滝つぼの岸：角ばった大岩2つ、柵ぎわの小石の山、湯の当たる所を仕切る黒い石の列
-    const kui = (x, z) => lineD(KUI, x, z), O = [[-.62, 31.62, .84, .56, .50, .1, 2.0], [-4.24, 31.64, .92, .46, .47, -.93, 2.9]]; for (const [x, z, a, b, c, r, v] of O) G.push([2, x, POOL + b * .42, z, a, b, c, r, 0, .06, v, [1.06, 1, .92]]);
+    const kui = (x, z) => lineD(KUI, x, z), O = [V173 ? [-.30, 31.74, .84, .56, .50, .27, 2.0] : [-.62, 31.62, .84, .56, .50, .1, 2.0], [-4.24, 31.64, .92, .46, .47, -.93, 2.9]]; for (const [x, z, a, b, c, r, v] of O) G.push([2, x, POOL + b * .42, z, a, b, c, r, 0, .06, v, [1.06, 1, .92]]);
+    if (V173) for (const [x, z, a, r] of [[-3.45, 32.38, .46, .2], [-2.80, 32.36, .50, 1.4], [-2.15, 32.22, .48, 2.3], [-1.55, 32.05, .44, .7]]) G.push([2, x, POOL + .03, z, a, .30, a * .78, r, 0, 0, 1.5, [1.06, 1, .92]]);   // v173：小石の山の芯。小石は、この上から水ぎわへ積む
     const oo = (x, z) => Math.min(...O.map(([a, b, l, , w, r]) => { const c = Math.cos(r), n = Math.sin(r), X = x - a, Z = z - b; return Math.hypot((X * c - Z * n) / l, (X * n + Z * c) / w) - .9; }));
-    for (const [x, y, z, s, ky, q] of tsumu([-5.4, 1, 30.6, 33.1], (x, z) => inside(o.pond, x, z) && kui(x, z) < (x > -3.7 && x < -1.4 ? 1.15 : .85) && oo(x, z) > 0 && (z > 31.3 || x < -4.2) && x < -1.0 ? Math.min(kui(x, z) - .05, .3) : 0, (x, z) => POOL - .12 + .12 * (1 - sst(.1, 1.1, kui(x, z))), () => POOL + .75, [[26, .17, .25], [70, .10, .16], [80, .05, .09]], 57)) G.push([h(q, 43) < .75 ? 2 : q % 2, x, y, z, s * 1.12, s * ky, s, 6.283 * h(q, 44), (h(q, 45) - .5) * .8, (h(q, 46) - .5) * .8, mix(.9, 2.6, h(q, 47)) * mix(1, .6, 1 - sst(.0, .12, y - POOL))]);
+    for (const [x, y, z, s, ky, q] of tsumu([-5.4, 1, 30.6, 33.1], (x, z) => inside(o.pond, x, z) && kui(x, z) < (x > -3.7 && x < -1.4 ? V173 ? 1.45 : 1.15 : .85) && oo(x, z) > 0 && (z > 31.3 || x < -4.2) && x < -1.0 ? Math.min(kui(x, z) - .05, .3) : 0, (x, z) => V173 && x > -3.7 && x < -1.3 ? POOL - .10 + .34 * (1 - sst(.45, 1.15, kui(x, z))) : POOL - .12 + .12 * (1 - sst(.1, 1.1, kui(x, z))), () => POOL + .75, V173 ? [[34, .16, .26], [90, .10, .16], [90, .055, .09]] : [[26, .17, .25], [70, .10, .16], [80, .05, .09]], 57)) G.push([h(q, 43) < .75 ? 2 : q % 2, x, y, z, s * 1.12, s * ky, s, 6.283 * h(q, 44), (h(q, 45) - .5) * .8, (h(q, 46) - .5) * .8, mix(.9, 2.6, h(q, 47)) * mix(1, .6, 1 - sst(.0, .12, y - POOL))]);
     for (let i = 0; i < 40; i++) { const f = i / 39, u = h(i, 48), s = i % 4 === 0 ? .20 + .07 * u : .10 + .08 * u; G.push([i % 5 < 3 ? 2 : i % 2, -1.68 - .55 * f + .09 * Math.sin(i * 2.4) + (h(i, 49) - .5) * .26, POOL + .03 + (i % 3 === 2 ? .13 : 0), 28.45 + 4.0 * f + (h(i, 50) - .5) * .12, s * 1.15, s * .85, s, 6.283 * h(i, 51), .3 * (h(i, 52) - .5), .3 * (h(i, 53) - .5), .55 + .5 * h(i, 54)]); } }
   { const I = G.splice(nI, IKE.length); wakeru(); G.push(...I); }
   // 描き方。絵は、前からある砂利と細かい凹凸の2枚だけを使う
