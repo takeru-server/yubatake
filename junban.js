@@ -27,7 +27,7 @@ export function junban({ scene, camera, renderer, rt, nl }) {
   const KUMITA = new Map(), AMARI = new Set(), yoruKa = () => nl.some(l => l.visible), kagi165 = (y, o, m) => +y + m.uuid + (o.isInstancedMesh ? 'I' : ''), tarinai = (o, y) => mats(o).some(m => X.get(m).needsLights && KUMITA.has(kagi165(!y, o, m)) && !KUMITA.get(kagi165(y, o, m))?.isReady());
   // 昼と夜が切り替わった最初のコマで、まだ用意の無い物があれば隠し、裏で作ってから出す（その場で作ると、このPCで約11秒止まった）
   let jotai, tameshiChu = 0; if (V165K) { const kaku = renderer.render; renderer.render = function (sc, cam) { if (sc === scene && !tameshiChu && !scene.overrideMaterial) { const y = yoruKa(); if (jotai !== undefined && y !== jotai) { scene.traverse(o => { if (nuru(o) && o.material && !KAKUSU.has(o) && tarinai(o, y)) { kakusu(o); AMARI.add(o); } }); if (AMARI.size) nokoriE(async () => { }); } jotai = y; } return kaku.call(this, sc, cam); }; }
-  const matsu = async (M, ms) => { const t = ima(); M = [...M]; for (;;) { M = M.filter(m => !dekita(m) || eMada(m)); if (!M.length || ima() - t > ms) return M.length; await new Promise(r => setTimeout(r, 10)); } };
+  const matsu = async (M, ms, kaku) => { const t = ima(); M = [...M]; const n0 = M.length; for (;;) { M = M.filter(m => !dekita(m) || eMada(m)); kaku?.(1 - M.length / n0); if (!M.length || ima() - t > ms) return M.length; await new Promise(r => setTimeout(r, 10)); } };
 
   // v115：表示のあとの仕事は、全部ここを通して1つずつ行う。JS の時間だけでは GPU 側の待ちが見えないので、仕事のあとの2コマが遅れた分を「重さ」として測り、その分だけ休む
   const HITO = []; let mawari = false, omoi = 100, fu = 17, yasumi = 0, saigo = 0, sawari = -1e9, yubi = -1e9, tobu = 0, akiE = null;
@@ -74,9 +74,9 @@ export function junban({ scene, camera, renderer, rt, nl }) {
     ATO = ATO.filter(([o]) => { if (mats(o).every(m => mae.has(m)) && !o.isInstancedMesh) { MAE.push(o); return false; } if (o.visible) kakusu(o); return true; });
     const M = new Set(MAE.flatMap(mats)); tsukuru(MAE); const g = new THREE.PlaneGeometry(2, 2), oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     for (const [m, to] of post) { tsukuru([new THREE.Mesh(g, m)], new THREE.Scene(), oc, to); M.add(m); } for (const [s, to] of hoka) { const L = []; s.traverse(o => { if (nuru(o)) { L.push(o); mats(o).forEach(m => M.add(m)); } }); tsukuru(L, s, camera, to); }
-    api.kazu = { mae: MAE.length, ato: ATO.length }; api.nokori = await matsu(M, ms);
+    api.kazu = { mae: MAE.length, ato: ATO.length }; api.nokori = await matsu(M, ms, v => { if (window.__susumi) window.__susumi[0] = .62 + .33 * v; });   // v177：できた数だけ、読み込みの画面の数字を進める
     if (V115) { M.forEach(tsukatta); const t = ima(), Q = kumi(); let n = 0; Q.forEach(q => { q.s = Math.max(...q.L.map(o => { const b = o.geometry.boundingSphere; return b.radius / Math.max(1, b.center.clone().applyMatrix4(o.matrixWorld).distanceTo(camera.position)); })); }); Q.sort((a, b) => b.s - a.s);   // 見かけの大きい物は、1.2秒ぶんだけ表示の前に済ませる
-      while (Q.length && ima() - t < SAKI_MS) { const i = Q.findIndex(q => ![...q.M].some(eMada)); if (i < 0) break; const q = Q.splice(i, 1)[0]; tsukuru(q.L); await matsu(q.M, SAKI_MS); const L = q.L.filter(o => o.visible); if (L.length) { tameshi(L); renderer.readRenderTargetPixels(chibi, 0, 0, 1, 1, new Uint16Array(4)); } q.L.forEach(dasu); n += q.L.length; }
+      while (Q.length && ima() - t < SAKI_MS) { if (window.__susumi) window.__susumi = [.95 + .04 * (ima() - t) / SAKI_MS, '最初の景色を描いています']; const i = Q.findIndex(q => ![...q.M].some(eMada)); if (i < 0) break; const q = Q.splice(i, 1)[0]; tsukuru(q.L); await matsu(q.M, SAKI_MS); const L = q.L.filter(o => o.visible); if (L.length) { tameshi(L); renderer.readRenderTargetPixels(chibi, 0, 0, 1, 1, new Uint16Array(4)); } q.L.forEach(dasu); n += q.L.length; }
       ATO = Q.flatMap(q => q.L.map(o => [o, q.n.get(o)])); api.kazu.saki = n; } }
 
   // できた物を、画面に出さない小さい絵へ1回だけ描いておく（振り向いた時に、絵の送り込みや描き方の仕上げで止まらないように）

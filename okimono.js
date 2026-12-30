@@ -3,6 +3,7 @@
 // 描く回数：岩1・木1・そのほか1・灯1・藻1
 import { V58 } from './hiroba58.js';
 import * as THREE from 'three'; import { iwaMat } from './iwa.js';
+import { V172 } from './kishi172.js';
 export const OKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('okimono') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old');
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rn = s => { let a = s; return () => (a = a * 16807 % 2147483647) / 2147483647; };
 /** o: scene, U, H, ground, PW, POOL, HIT, CH, sideV, cdir, iwaT, teri, wood（木の絵）, karui, poolE（源泉池の輪郭） */
@@ -28,9 +29,9 @@ export function buildOkimono({ scene, U, H, PW, POOL, HIT, CH, sideV, cdir, iwaT
     const L = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t))), C3 = a => ({ r: a[0], g: a[1], b: a[2] }), so = (x, y, z) => .5 + vn(x * 2.3, y * 2.3, z * 2.3) + .5 * vn(x * 7, y * 7, z * 7);
     // 色は iwaMat の灰茶の岩への掛け算：1より大きいほど湯の花で白い。水ぎわは黄緑の藻
     const mo = (c, x, y, z) => C3(L([1.5, 2.1, .62], c, (y - POOL - .02 - .10 * so(x, y, z)) / .10)), siro = (x, y, z, ny) => mo(L([1.9, 1.95, 2.05], [4.0, 4.05, 4.1], .10 + .75 * ny + .8 * (so(x, y, z) - .5)), x, y, z), hai = (x, y, z, ny) => mo(L([1.15, 1.08, 1.22], [3.4, 3.35, 3.4], (ny - .55) * 1.2 + (so(x, y, z) - .62) * 1.6 + (z - 31.9) * .5), x, y, z), maru = (x, y, z, ny) => mo(L([1.5, 1.5, 1.6], [3.1, 3.1, 3.2], .15 + .7 * ny + .9 * (so(x, y, z) - .5)), x, y, z), D = karui ? .55 : 1, dt = n => Math.max(2, Math.round(n * D));
-    ishi(-4.42, POOL + .20, 31.86, .50, .52, 1.12, .60, 11, dt(13), siro, 11); ishi(-5.02, POOL + .10, 30.88, .30, .30, .44, .5, 29, dt(8), siro); ishi(-3.62, POOL + .10, 32.42, .32, .30, .46, 1.25, 17, dt(8), siro);
+    if (!V172) { ishi(-4.42, POOL + .20, 31.86, .50, .52, 1.12, .60, 11, dt(13), siro, 11); ishi(-5.02, POOL + .10, 30.88, .30, .30, .44, .5, 29, dt(8), siro); ishi(-3.62, POOL + .10, 32.42, .32, .30, .46, 1.25, 17, dt(8), siro);
     const r = rn(5); for (let i = 0; i < 26; i++) { const t = r(), s = .10 + .09 * r(), x = -3.25 + 1.0 * t + (r() - .5) * .3, z = 32.35 - .75 * t * r() - .1, up = i % 3 === 0 ? .20 : 0; ishi(x, POOL + .05 + up + .05 * r(), z, s * (1 + .4 * r()), s * .82, s, r() * 6, 40 + i, dt(4), maru, 4); }
-    ishi(-1.15, POOL + .22, 31.72, .80, .60, .58, -.35, 71, dt(12), hai, 8); ishi(-2.0, POOL + .10, 31.95, .36, .32, .33, .8, 83, dt(8), hai, 8); }
+    ishi(-1.15, POOL + .22, 31.72, .80, .60, .58, -.35, 71, dt(12), hai, 8); ishi(-2.0, POOL + .10, 31.95, .36, .32, .33, .8, 83, dt(8), hai, 8); } }   // v172：この大岩と丸石は kishi172.js で描く
 
   // ---- 123 源泉池の東の縁の朽ちた板。写真 1129-20 では「杭の列」ではなく、岩から20〜40cm離れて水から少し出た、裂けた厚い板の切れはしが3つほど並ぶ
   if (V55) { const r = rn(9);   // v55：写真 1129-20・1130-12 のとおり、水から数cmだけ出た灰白色の板。長さと高さがばらばらの木の筋を束ねて、縁と端が欠けた形にする
