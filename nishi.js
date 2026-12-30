@@ -1,5 +1,5 @@
 // 西の河原通りの先（草津温泉プリン本店の前まで、約100m。v155）。?v155=old で前の姿（x=46 で行き止まり、簡単な建物）
-import { HANI } from './sanpo.js';
+import { HANI, V162 } from './sanpo.js';
 export const V155 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v155') !== 'old';
 const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sst = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, sen = (L, v) => { if (v <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (v <= L[i][0]) { const [a, p] = L[i - 1], [b, q] = L[i]; return p + (q - p) * (v - a) / (b - a); } return L.at(-1)[1]; };
 
@@ -42,7 +42,7 @@ function zairyo(U, o, ex) { const m = new THREE.MeshStandardMaterial(o); m.onBef
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + ex)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(nA.y*mix(.30,1.7,nN)*vec3(1.,.84,.60)+nN*1.5*gaito(nP,normalize(nQ)));`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n float nHi=hinata(nP,normalize(nS)); reflectedLight.directDiffuse*=nHi; reflectedLight.directSpecular*=nHi;`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n { float a=nA.x*mix(.72,1.,smoothstep(7.6,14.,nP.y)), dn=1.-step(.5,nN), z=max(dot(material.diffuseColor,vec3(.3,.59,.11)),.004), tn=mix(1.,smoothstep(63.,77.,nP.x),step(.7,nQ.y)); vec3 L=reflectedLight.indirectDiffuse;
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n { float a=nA.x*mix(.72,1.,smoothstep(7.6,14.,nP.y)), dn=1.-step(.5,nN), z=max(dot(material.diffuseColor,vec3(.3,.59,.11)),.004), tn=${V162 ? '1.' : 'mix(1.,smoothstep(63.,77.,nP.x),step(.7,nQ.y))'}; vec3 L=reflectedLight.indirectDiffuse;
  L=mix(L,dot(L,vec3(.3,.59,.11))*material.diffuseColor/z*vec3(1.02,1.,.97),nK.y*dn*tn)*mix(1.,mix(nK.x,1.1,nHi),dn*mix(.35,1.,tn)); L+=material.diffuseColor*vec3(1.,.95,.88)*dn*tn*nK.z*(1.-nHi)*exp(-max(nP.y-7.7,0.)/6.);   /* 昼の日陰：空の青を弱め、向かいの壁と道の照り返しを足す。強さは写真の色の平均に寄せた */
  reflectedLight.indirectDiffuse=L*a; reflectedLight.indirectSpecular*=a*a*mix(1.,mix(.15,1.,nHi),dn*tn); }`); };
   m.customProgramCacheKey = () => 'nishi_g' + ex.length; return m; }

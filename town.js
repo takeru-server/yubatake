@@ -15,7 +15,7 @@ import { buildMinami, fudeMat, uvE } from './minami.js';
 import { buildMichi } from './michi.js';
 import { buildYoshindo, buildTamaya } from './mise.js';
 import { buildRoji } from './roji.js'; import { SHATEKI, YUJI } from './sanpo.js';
-import { V80, NISHI, KOUSHI } from './sanpo.js'; import { V88 } from './yomi.js';
+import { V80, NISHI, KOUSHI } from './sanpo.js'; import { V162, buildDome, awase, mizo162 } from './dome162.js'; import { V88 } from './yomi.js';
 import { buildKomono, buildKabe } from './komono.js';
 import { V55, yado55 } from './yado55.js'; import { V64, HASIRA64 } from './hiroba58.js';
 import { ANA, SHOPS, omiseKit, ryokan } from './omise.js';
@@ -92,7 +92,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
 
   await buildHex({ frame, block, put, U, wallM, H, K: OK });
   await buildMinami({ put, block, U, wallM, H, frame, roof, prism, plain, C, lean, scene });
-  buildMichi({ scene, H, put, wood });
+  buildMichi({ scene, H, put, wood }); mizo162(scene.children.at(-1));
 
   { // ---- 湯けむり亭（二段屋根のあずまや）---- 位置・大きさはCC0写真 1130-10・1130-11・1130-12 の3方向から計算。柱の奥の並びは推定。湯船と腰かけは ashiyu.js
     const bar = (a, b, w, h) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), o = new THREE.Object3D(); o.position.copy(A).lerp(B, .5); o.lookAt(B); o.updateMatrix(); put(new THREE.BoxGeometry(w, h, A.distanceTo(B)), wood, o.matrix); };
@@ -201,6 +201,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
    *  形・色・字（山本館、益成屋）はストリートビュー 2026年10月（地点 Z-StViByAZSdslzKeKPgGw）、益成屋の壁の割りは2011年5月。実物の道は地図より1〜2m広く見えるが、建物は地図の輪郭のまま。3階の窓、棚の品、寸法の細部は推定 */
   function nishi(kaw, dk, wh) {
     const aka = plain('#6b3b2b', .7), cha = plain('#5b4635', .8), kuroi = plain(V100 ? '#5f6b77' : '#3b4148', .6), me = plain(V100 ? '#30363c' : '#2a2f35', .7), sen = plain('#b9b8b2'), siro = plain('#e4e0d6'), mizo = plain('#7c4a37'), hodo = plain('#b9b5ab'), film = plain('#5e6b72', .5), MADO88 = [], ao = plain(V88 ? '#3f86dc' : '#1f56a8', .6), eda = (a, b, w, h, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), o = new THREE.Object3D(); o.position.copy(A).lerp(B, .5); o.lookAt(B); o.updateMatrix(); put(new THREE.BoxGeometry(w, h, A.distanceTo(B)), m, o.matrix); };
+    if (V162) { kuroi.color.set('#66686a'); [kuroi, me, sen, siro, mizo, hodo].forEach((m, i) => awase(m, U, 'n' + i)); scene.traverse(q => { for (const m of [q.material].flat()) { const k = m?.isMeshStandardMaterial && m.customProgramCacheKey(); if (k && /^hikari[ap]/.test(k)) awase(m, U, 'h'); } }); awase(road, U, 'r'); }   // v162：手前の日陰の青を、先の道（nishi.js）の色にそろえる
     // 道に沿う帯。z0・z1=x の式、h=地面からの高さ
     const obi = (x0, x1, st, z0, z1, h, m, u) => { for (let x = x0; x < x1 - .01; x += st) { const X = Math.min(x1, x + st - (u || 0)), a = [x, H(x, z0(x)) + h, z0(x)], b = [X, H(X, z0(X)) + h, z0(X)], c = [X, H(X, z1(X)) + h, z1(X)], d = [x, H(x, z1(x)) + h, z1(x)]; geo([...a, ...d, ...c, ...a, ...c, ...b], Array(12).fill(0), m); } };
     const kb = x => -7.61 - .0765 * (x - 35), en = x => -5.95 - .02 * (x - 42), k = v => () => v;   // 一井の壁、歩道の縁
@@ -246,7 +247,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
       lean(f, -.3, L + .4, 10.95, 1.2, kaw, .4); lean(f, -.2, L + .3, 14.15, .7, kaw, .2); roof(f, 0, L, 17.5, 19.3, 9, { m: kaw, edge: dk, tiles: 0, ov: .8, fo: 1.0, th: .14 }); geo([...f.p(0, 17.5, .05), ...f.p(L, 17.5, .05), ...f.p(L / 2, 19.3, .05)], Array(6).fill(0), wh); block(f, 0, L, 17.5, 17.68, .05, .16, cha);
       OK.men(f, OK.M.kan, 'shoji', .5, 3.2, y + .5, 10.4, .13, 3); OK.men(f, OK.M.kan, 'shoji', 4.0, 5.2, y + .5, 10.4, .13, 2);
       const s = frame([67.0, -4.9], [67.0, -2.3]), h = H(67, -3.6); for (const a of [0, 2.5]) block(s, a, a + .1, h - .2, h + 2.35, -.05, .05, dk); block(s, .08, 2.52, h + .85, h + 2.05, -.03, .03, siro); e(s, 104 / 512, 1, .12, 2.48, h + .9, h + 2.0, .035); lean(s, -.25, 2.85, h + 2.35, .35, kaw, .15); for (let a = 0; a < 2.6; a += .16) block(s, a, a + .05, h - .1, h + .7, .5, .54, dk); block(s, 0, 2.6, h + .5, h + .56, .54, .57, dk);   // 白い看板「益成屋」と、手前の低い柵
-      const p = frame([66.3, -3.3], [66.3, -1.3]), z = H(66.3, -2.2); block(p, .95, 1.05, z - .2, z + 4.9, -.05, .05, C.gray); block(p, -.15, 2.05, z + 2.75, z + 3.95, .05, .08, ao); for (const [a, b, c, d] of [[1.0, 1.06, 2.95, 3.65], [.35, 1.03, 3.0, 3.06]]) block(p, a, b, z + c, z + d, .08, .09, siro); block(p, 1.12, 1.72, z + 4.1, z + 4.75, .05, .08, ao); block(p, 1.38, 1.46, z + 4.2, z + 4.65, .08, .09, siro); }   // 青い案内標識（地名の字は遠くて2026年の画面では読めないので入れない）
+      const p = frame([66.3, -3.3], [66.3, -1.3]), z = H(66.3, -2.2); block(p, .95, 1.05, z - .2, z + 4.9, -.05, .05, C.gray); block(p, -.15, 2.05, z + 2.75, z + 3.95, .05, .08, ao); for (const [a, b, c, d] of [[1.0, 1.06, 2.95, 3.65], [.35, 1.03, 3.0, 3.06]]) block(p, a, b, z + c, z + d, .08, .09, siro); block(p, 1.12, 1.72, z + 4.1, z + 4.75, .05, .08, ao); block(p, 1.38, 1.46, z + 4.2, z + 4.65, .08, .09, siro); if (V162) { block(p, -.16, 2.06, z + 2.74, z + 3.96, .015, .05, C.gray); block(p, 1.11, 1.73, z + 4.09, z + 4.76, .015, .05, C.gray); }   /* v162：板の裏は灰色 */ }   // 青い案内標識（地名の字は遠くて2026年の画面では読めないので入れない）
   }
   { // ---- 山本館（黒い木造3階、塔つき）---- 形・高さ・壁の絵はCC0写真 1128-03 から（tools/make_yamamoto.py）。1階は人で隠れるので2階と同じ絵。裏と東側は推定
     const w = frame([29.8, -.6], [29.75, 12.4]), s = frame([40.9, -.55], [29.8, -.6]), kaw = plain('#2c2a2b', .6), dk = plain('#1e1b1b'), wh = plain('#c9c5bb'), top = 15.95, y0 = 5.8, X = 29.8, Z = -.6;
@@ -280,6 +281,7 @@ export async function buildTown({ put, box, roofM, ST, wallM, scene, H, signs, U
     block(f, 0, f.L, 11.1, 11.35, 0, .06, dk); block(f, 0, f.L, 5, 11.1, 0, .05, ta); for (const x of [.1, f.L - .1]) block(f, x - .12, x + .12, 5, 16.2, 0, .08, dk); rect(s, 'nr_s', { top: 16.3, w: 2.3, s0: s.L - 2.3 }, s.L - 2.3, s.L, 10.9, 16.2, .04); }
     const or = YD ? 5.8 : 3.4, p = (x, y, d) => f.p(x, y, d), q = (m, ...v) => { for (let i = 1; i < v.length - 1; i++) geo([...v[0], ...v[i], ...v[i + 1]], [0, 0, 1, 0, 1, 1], m); }; q(kaw, p(-.8, 16.75, .8), p(or, 16.75, .8), p(or, 17.9, -5), p(-.8, 17.9, -5)); q(kaw, p(or, 16.75, .8), p(f.L + .7, 16.1, .8), p(f.L + .7, 16.6, -5), p(or, 17.9, -5)); q(kaw, p(-.8, 17.9, -5), p(or, 17.9, -5), p(or, 16.75, -11), p(-.8, 16.75, -11)); q(dk, p(-.8, 16.55, .8), p(or, 16.55, .8), p(or, 16.75, .8), p(-.8, 16.75, .8)); q(dk, p(or, 16.55, .8), p(f.L + .7, 15.9, .8), p(f.L + .7, 16.1, .8), p(or, 16.75, .8)); q(dk, p(-.4, 16.2, 0), p(-.4, 16.7, .6), p(-.4, 17.8, -5), p(-.4, 16.2, -5)); }
 
+  buildDome({ frame, block, H, C });   // v162：路地の終わりの板塀と車止め（dome162.js）
   { // ---- 湯元館（白壁に木組みの切妻）---- 位置・屋根の色はストリートビュー2地点、正面の絵はCC0写真 1130-11 から（tools/make_yumoto2.py）。左側面・奥行き・下の階の細部は推定
     const f = frame([-.34, 56.2], [-5.65, 51.31]), a = 2.97, b = 10.72, c = 6.8, ye = 10.1, yr = 13.75, D = 15, wh = plain('#dcdcda'), top = bankin('#fff'), low = plain('#33353f', .5), k = (b - a) / 545; J.yu3 ??= { w: 710 / 90, h: 709 / 90 }; J.yu3d ??= { w: 497 / 90, h: 205 / 90 };
     prism(behind(f, a, b, D), 6.2, ye, wh); prism(behind(f, a + .78, b, D), -2, 6.2, wh); face(f, 'yu3', { top: 14.2, s0: 1.8 + 100 / 90 }, [[a, 6.33], [b, 6.33], [b, ye], [c, yr - .1], [a, ye]], .03);
