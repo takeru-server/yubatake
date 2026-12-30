@@ -31,6 +31,7 @@ export function nishiKabe(mae) { const K = (p, w = .1) => ({ p, w }); return { h
 // 建物の並び・階の数・窓やひさしの位置・色は、ストリートビュー（Google 撮影、2026年10月）の3地点を見て決めた。写真は貼っていない（壁・木・看板・店の中の絵は、全部この中で描いている）
 // 平面の位置は OpenStreetMap の輪郭。高さ・奥行きは写真からの目測。裏側と、x=113 より奥は推定
 import * as THREE from 'three';
+import { V187 } from './chikei187.js';
 const YANE = [[60, 0], [60.1, 0], [68.6, 0], [68.7, 17.4], [84.1, 17.4], [84.3, 0], [87.6, 0], [87.8, 12.6], [98.3, 12.6], [98.6, 0], [99.5, 0], [99.7, 16.4], [108.6, 16.4], [108.8, 0], [109.8, 0], [110, 20.5], [128, 20.5]];   // 南の建物の上の端（標高の座標）。日陰の計算に使う
 const LAMP = [[85.6, 11.6, .1], [99.2, 11.4, -.9], [73, 11.6, -.6], [109.4, 11.4, -2.6]];   // 街灯 [x, y, z]
 const f1 = v => (+v).toFixed(3);
@@ -45,8 +46,8 @@ function zairyo(U, o, ex) { const m = new THREE.MeshStandardMaterial(o); m.onBef
     h.vertexShader = 'attribute vec4 aA; varying vec4 nA; varying vec3 nP,nQ;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n nA=aA; nP=position; nQ=normal;');
     h.fragmentShader = 'varying vec4 nA; varying vec3 nP,nQ; uniform sampler2D nW; uniform float nN; uniform vec3 nS,nK;\n' + HIKARI + '\n' + h.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + ex)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(nA.y*mix(.30,1.7,nN)*vec3(1.,.84,.60)+nN*1.5*gaito(nP,normalize(nQ)));`)
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n float nHi=hinata(nP,normalize(nS)); reflectedLight.directDiffuse*=nHi; reflectedLight.directSpecular*=nHi;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(nA.y*mix(.30,1.7,nN)*vec3(1.,.84,.60)+nN*1.5*gaito(nP,normalize(nQ))${V187 ? '+nN*vec3(.105,.072,.034)' : ''});`)
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n float nHi=${V187 ? 'mix(hinata(nP,normalize(nS)),.45,nN)' : 'hinata(nP,normalize(nS))'}; reflectedLight.directDiffuse*=nHi; reflectedLight.directSpecular*=nHi;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n { float a=nA.x*mix(.72,1.,smoothstep(7.6,14.,nP.y)), dn=1.-step(.5,nN), z=max(dot(material.diffuseColor,vec3(.3,.59,.11)),.004), tn=${V162 ? '1.' : 'mix(1.,smoothstep(63.,77.,nP.x),step(.7,nQ.y))'}; vec3 L=reflectedLight.indirectDiffuse;
  L=mix(L,dot(L,vec3(.3,.59,.11))*material.diffuseColor/z*vec3(1.02,1.,.97),nK.y*dn*tn)*mix(1.,mix(nK.x,1.1,nHi),dn*mix(.35,1.,tn)); L+=material.diffuseColor*vec3(1.,.95,.88)*dn*tn*nK.z*(1.-nHi)*exp(-max(nP.y-7.7,0.)/6.);   /* 昼の日陰：空の青を弱め、向かいの壁と道の照り返しを足す。強さは写真の色の平均に寄せた */
  reflectedLight.indirectDiffuse=L*a; reflectedLight.indirectSpecular*=a*a*mix(1.,mix(.15,1.,nHi),dn*tn); }`); };

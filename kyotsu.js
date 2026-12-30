@@ -2,6 +2,9 @@
 // 1) 空の見え方：軒の下・窓の奥・建物のすき間・壁ぎわほど、空からの光を弱める。前もって計算した立体の表（assets/sora.webp、tools/make_sora.js）を1回読むだけなので軽い
 // 2) 建物だけ：足元の汚れと雨のはね、大小2段の色むら、近くで見たときの細かい粒（形と強さは推定）
 import * as THREE from 'three';
+import { V187 } from './chikei187.js';
+// 夜の弱い照り返しの中心 [x, y, z, 強さ, 遠さの効き]：玉屋の裏の路地4つ、湯けむり亭の屋根の下1つ（どれも推定）
+const HI187 = [[28.4, 3.6, 36.8, .20, .06], [35, 3.4, 36, .45, .06], [42, 3.2, 36.5, .45, .06], [40.5, 3.4, 47.8, .50, .05], [-12.25, 7.35, .3, .75, .10]];
 export const V91 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v91') !== 'old';   // v91：絵を貼っていない一色の床・壁・ひさしの裏に、今ある water.webp で粒・木目・しみを付ける。?v91=old で前の姿
 export const V94 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v94') !== 'old';   // v94：昼の日陰の黒い板・軒の裏が黒くつぶれるのを直す。?v94=old で前の姿
 export const V110 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v110') !== 'old';   // v110：川底の濃淡の帯を湯と一緒に流す、あずまやの階段の下のくぼみ、光泉寺の石段の石積み。?v110=old で前の姿
@@ -34,7 +37,9 @@ ${V106 ? `
           vec2 e=kp.xz-vec2(-1.,26.); vec3 E=vec3(1.,.70,.42)*ky106.z*(.4+.6*exp(-r*r*5.))+vec3(.55,.40,1.)*ky106.w*exp(-dot(e,e)/260.);
           reflectedLight.indirectDiffuse+=material.diffuseColor*clamp(pow(.09/max(L,.004),.5),1.,2.5)*E*w*mix(.35,1.,kyS); }` : ''}${V168 ? `
         if(kyNt+kyAs+kyYu<.5&&(kyF.x>.5||kyC>1.5)){ float L8=dot(material.diffuseColor,vec3(.3,.59,.11)), s8=(1.-smoothstep(0.,1.2,dot(reflectedLight.directDiffuse,vec3(PI))/max(dot(material.diffuseColor,vec3(1.)),.003)))*(1.-smoothstep(18.,27.,kp.z)), w8=smoothstep(.10,.40,L8);
-          vec3 f8=mix(vec3(1.),mix(vec3(.30,.31,.34),vec3(.43,.49,.66),w8),s8*mix(.55,1.,smoothstep(.3,.6,kyF.y))); reflectedLight.indirectDiffuse*=f8; reflectedLight.indirectSpecular*=f8; }   /* 黒い板ほど強く下げ、白い壁は空の青を残す。写真を貼った面・灯りのある店は下げる量を半分にする */` : ''}
+          vec3 f8=mix(vec3(1.),mix(vec3(.30,.31,.34),vec3(.43,.49,.66),w8),s8*mix(.55,1.,smoothstep(.3,.6,kyF.y))); reflectedLight.indirectDiffuse*=f8; reflectedLight.indirectSpecular*=f8; }   /* 黒い板ほど強く下げ、白い壁は空の青を残す。写真を貼った面・灯りのある店は下げる量を半分にする */` : ''}${V187 ? `
+        if(kyNt>0.&&kyC>.5&&(kp.x>22.&&kp.z>28.&&kp.z<56.&&kp.x<54.||kp.x<-5.&&kp.x>-20.&&kp.z>-7.&&kp.z<9.)){ float s7=0.; ${HI187.map(([x, y, z, k, a]) => `{ vec3 d=vec3(${[x, y, z].map(v => v.toFixed(2)).join(',')})-kp; float r=dot(d,d); s7+=${k.toFixed(2)}*(.30+.70*max(dot(kn,d)*inversesqrt(r+.01),0.))/(1.+${a.toFixed(3)}*r); }`).join(' ')}
+          reflectedLight.indirectDiffuse+=material.diffuseColor*clamp(pow(.09/max(dot(material.diffuseColor,vec3(.3,.59,.11)),.004),.6),1.,4.)*vec3(1.,.68,.40)*s7*mix(.45,1.,kyS)*kyNt; }   /* v187：夜に真っ黒だった路地と足湯の屋根の下に、窓と電球の弱い照り返し（場所と強さは推定） */` : ''}
       }`);
       if (!KY.includes('y')) F = F.replace('#include <alphamap_fragment>', `
 #ifndef FLAT_SHADED

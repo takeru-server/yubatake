@@ -1,7 +1,8 @@
 // 足湯2か所の湯船：湯けむり亭（屋根の下いっぱいの細長い湯船）と、滝の湯（そら豆形に曲がった屋根なしの湯船）
 // 特徴（石の縁、木の腰かけ、平たい石の底、黒っぽいタイル張りの湯口、弧に沿った板、黒い石碑）は実物の写真から。寸法・湯の深さ・湯口のある端・石碑の位置は推定
 import * as THREE from 'three';
-import { yubune, TAKI, YUKE } from './sanpo.js';
+import { yubune, TAKI, YUKE } from './sanpo.js'; import { V187 } from './chikei187.js';
+const Y187 = V187 ? '*(1.+kage*1.6)' : '';   // v187：湯けむり亭（kage=1）の湯だけ、夜に屋根の下の電球の色を足す（強さは推定）
 // v67：滝の湯のそばの黒い石碑は、ストリートビュー（2026年10月）のこの場所には無い。文字板と模様の板は、湯船の奥の灰色の石（kado57.js の記念の石）の広場の側に付いている。当たりの線も、その石の中へ移す
 export const V67 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v67') !== 'old'; if (V67) Object.assign(TAKI.hi, { x: 4.525, z: 39.975, w: .1 });
 const V84 = typeof location === 'undefined' || new URLSearchParams(location.search).get('v84') !== 'old';   // v84：湯の色・ふちの湯の花・波と映り込み。?v84=old で前の姿
@@ -30,10 +31,10 @@ export function buildAshiyu({ hai, put, box, scene, U, COM, stone, wood, H }) {
         float ab=1.-exp(-fuka*(1.5+1.6*(n-.5))/sqrt(1.-(1.-nv*nv)*.565)), aw=(smoothstep(.30,.0,r)*smoothstep(.30,.55,b.g+w*.3)+.45*smoothstep(.85,.1,r)*smoothstep(.52,.70,b.g*.7+a.b*.3+w*.25))*sp.z;
         float ha=(1.-smoothstep(.0,.03+.34*max(n-.38,0.),e))*.80+(1.-smoothstep(.0,.16,e))*.30*n;
         vec3 d=mix(vec3(.14,.28,.20),vec3(.23,.37,.26),smoothstep(.35,.65,c.r))*mix(1.,.42,kage), hd=vec3(.62,.60,.46)*mix(1.,.40,kage), sky=mix(vec3(.13,.16,.15),vec3(.46,.62,.84),smoothstep(.10,.50,R.y+(c.b-.5)*.2)); sky=mix(sky,vec3(.20,.19,.18),kage*.8);
-        d*=.62+.76*smoothstep(.32,.68,b.r*.5+c.g*.5); vec3 D=lit(d,d*vec3(.22,.17,.14)), S=lit(sky,vec3(.07,.06,.10)); float al=1.-(1.-ab)*(1.-F); vec3 col=(D*ab*(1.-F)+S*F)/max(al,.01)+(1.-night)*(1.-kage)*vec3(1.,.93,.80)*pow(max(dot(R,uSd),0.),500.)*1.5;
+        d*=.62+.76*smoothstep(.32,.68,b.r*.5+c.g*.5); vec3 D=lit(d,d*vec3(.22,.17,.14)${Y187}), S=lit(sky,vec3(.07,.06,.10)); float al=1.-(1.-ab)*(1.-F); vec3 col=(D*ab*(1.-F)+S*F)/max(al,.01)+(1.-night)*(1.-kage)*vec3(1.,.93,.80)*pow(max(dot(R,uSd),0.),500.)*1.5;
         vec3 fo=vec3(.80,.92,.84)*mix(1.,.42,kage); float k=clamp(ha+aw*.6,0.,1.); vec3 kc=mix(lit(hd,hd*vec3(.20,.15,.12)),lit(fo,fo*vec3(.22,.17,.14)),clamp(aw,0.,1.)); gl_FragColor=vec4(mix(col,kc,k),max(al,k)); }` : `${COM} varying vec3 vP; uniform float kage; uniform vec3 sp; void main(){ vec2 p=vP.xz; vec3 V=normalize(cameraPosition-vP); vec4 a=texture2D(tW,p*.33+vec2(.012,.021)*time), b=texture2D(tW,p*.81-vec2(.026,-.017)*time); vec2 g=(vec2(a.r,b.r)-.5)*.16+(vec2(b.g,a.g)-.5)*.05; float r=length(p-sp.xy), w=sin(r*24.-time*8.)*exp(-r*1.7)*sp.z; g+=normalize(p-sp.xy+1e-4)*w*.10;
         vec3 N=normalize(vec3(g.x,1.,g.y)); float F=.02+.98*pow(1.-max(dot(N,V),0.),5.), ca=smoothstep(.09,.0,abs(a.r-b.r+g.x*.6))*.35, aw=(smoothstep(.30,.0,r)*smoothstep(.30,.55,b.g+w*.3)+.45*smoothstep(.85,.1,r)*smoothstep(.52,.70,b.g*.7+a.b*.3+w*.25))*sp.z;
-        vec3 d=mix(vec3(.34,.60,.55),vec3(.80,.92,.84),ca+aw)*mix(1.,.42,kage), sky=mix(vec3(.50,.66,.86),vec3(.20,.19,.18),kage*.8); vec3 col=mix(lit(d,d*vec3(.22,.17,.14)),lit(sky,vec3(.07,.06,.10)),min(F*1.3,.75)); gl_FragColor=vec4(col,clamp(.44+ca*.25+aw*.5+F*.5,0.,.94)); }` })); scene.add(m); };
+        vec3 d=mix(vec3(.34,.60,.55),vec3(.80,.92,.84),ca+aw)*mix(1.,.42,kage), sky=mix(vec3(.50,.66,.86),vec3(.20,.19,.18),kage*.8); vec3 col=mix(lit(d,d*vec3(.22,.17,.14)${Y187}),lit(sky,vec3(.07,.06,.10)),min(F*1.3,.75)); gl_FragColor=vec4(col,clamp(.44+ca*.25+aw*.5+F*.5,0.,.94)); }` })); scene.add(m); };
 
   { // ---- 湯けむり亭 ----
     const { A, B, s0: a, s1: b, d0, d1, rim, y } = YUKE, L = Math.hypot(B[0] - A[0], B[1] - A[1]), e = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [-e[1], e[0]], ry = Math.atan2(n[0], n[1]), q = (s, d) => [A[0] + e[0] * s + n[0] * d, A[1] + e[1] * s + n[1] * d];

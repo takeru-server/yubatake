@@ -9,6 +9,10 @@ export const KI148 = [
 // v164：一井の裏の坂の右、土留めの上の木。前は1枚の絵の木で、近くで見ると点描のかたまりに見えていた。場所・大きさ・樹種は推定。その近くの絵の木（main.js の「山の広葉樹」）は、下の kesu で消す
 export const KI164 = [['momi', 72.4, -35.2, .52, .7], ['keyaki', 73.4, -40.6, .62, 2.1], ['sugi', 72.2, -45.4, .66, 4.0], ['momi', 74.6, -48.2, .70, 1.5], ['keyaki', 72.6, -53.6, .66, 5.2], ['sugi', 76.6, -37.2, .62, 3.0], ['sugi', 73.2, -59.5, .74, .3]];
 function kesu(scene) { scene.traverse(o => { const g = o.geometry, A = g?.attributes?.A, K = g?.attributes?.K; if (!A || !K || !g.isInstancedBufferGeometry) return; let n = 0; for (let i = 0; i < g.instanceCount; i++) { const x = A.getX(i), z = A.getZ(i); if (x > 70 && x < 90 && z > -62 && z < -34) continue; A.array.copyWithin(n * 4, i * 4, i * 4 + 4); K.array[n] = K.array[i]; n++; } g.instanceCount = n; A.needsUpdate = K.needsUpdate = true; }); }
+// v187：山門の先まで地面を作ったので、そこの木の根元が標高どおり（約4m上）になる。池の側から見えるてっぺんの高さが変わらないよう、前からある4本は小さくし、山門の左右・先と、トイレ棟の裏の斜面に足す（場所・大きさ・樹種は推定）
+import { V187 } from './chikei187.js';
+if (V187) { const T = { 3.2: .80, 2.2: .72, 17.6: .88, 24.6: .86 }; for (const k of KI148) if (k[2] < -115 && T[k[1]]) k[3] = T[k[1]];
+  KI148.push(['sugi', -3.4, -113.6, .82, .8], ['momi', -9.8, -115.6, .80, 2.6], ['keyaki', -15.2, -112.6, .74, 5.1], ['sugi', -7.4, -123.4, .72, 1.4], ['sugi', 18.8, -115.4, .72, 2.9], ['keyaki', 10.2, -131.5, .66, .3], ['momi', 23.4, -128.2, .66, 4.6], ['momi', -34.2, -106.2, .56, 1.1], ['sugi', -30.4, -106.8, .60, 3.3], ['keyaki', -38.6, -105.4, .52, 5.6], ['sugi', -26.2, -109.6, .62, 2.2]); }
 export async function ishidanKi({ THREE, scene, U, ground }) {
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('v148') === 'old') return null;
   const A = './assets/v148/', [J, B, im] = await Promise.all([saki(A + 'ki.json').then(r => r.json()), saki(A + 'ki.bin').then(r => r.arrayBuffer()), new THREE.ImageLoader().loadAsync(A + 'ki.webp')]);
