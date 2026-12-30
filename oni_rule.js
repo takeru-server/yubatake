@@ -8,6 +8,8 @@ export const V175 = new URLSearchParams(globalThis.location?.search ?? '').get('
 export const V176 = new URLSearchParams(globalThis.location?.search ?? '').get('v176') !== 'old';
 /** v178：チャクラを練る。前に戻す時は ?v178=old */
 export const V178 = new URLSearchParams(globalThis.location?.search ?? '').get('v178') !== 'old';
+/** v181：チャクラを練る時、渦を巻いて何本もの線が立ち上る。前（v178 の光の幕）に戻す時は ?v181=old */
+export const V181 = new URLSearchParams(globalThis.location?.search ?? '').get('v181') !== 'old';
 const num = Number.isFinite, moji = (s, n) => [...(typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
 export const namae = s => moji(s, 10) || 'ななし';
 // 点数：逃げた時間1秒で1点、タッチすると+10点、されると-10点（わざと捕まって点を稼げないように、同じだけ引く）、時間が来た時に鬼でなければ+30点。0点より下にはしない
