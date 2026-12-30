@@ -10,6 +10,10 @@ export const V176 = new URLSearchParams(globalThis.location?.search ?? '').get('
 export const V178 = new URLSearchParams(globalThis.location?.search ?? '').get('v178') !== 'old';
 /** v181：チャクラを練る時、渦を巻いて何本もの線が立ち上る。前（v178 の光の幕）に戻す時は ?v181=old */
 export const V181 = new URLSearchParams(globalThis.location?.search ?? '').get('v181') !== 'old';
+/** v184：背後の気配の知らせ（赤いにじみ・足音・変わり身のボタンの脈打ち）と、変わり身の受け付け1.5秒・触られた後0.3秒。前（知らせなし、1.0秒・0.2秒）に戻す時は ?v184=old */
+export const V184 = new URLSearchParams(globalThis.location?.search ?? '').get('v184') !== 'old';
+/** v185：術で遅くされた人を、走る姿のままゆっくり動かす。前（歩く姿に変わる）に戻す時は ?v185=old */
+export const V185 = new URLSearchParams(globalThis.location?.search ?? '').get('v185') !== 'old';
 const num = Number.isFinite, moji = (s, n) => [...(typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, n).join('');
 export const namae = s => moji(s, 10) || 'ななし';
 // 点数：逃げた時間1秒で1点、タッチすると+10点、されると-10点（わざと捕まって点を稼げないように、同じだけ引く）、時間が来た時に鬼でなければ+30点。0点より下にはしない
@@ -30,12 +34,13 @@ export class Heya {
     if (m.k === 'bai') { this.hito.delete(m.id); (this.nuketa ??= new Map()).set(m.id, this.ima ?? 0); return; }
     if (m.k === 'pos' && (this.ima ?? 0) - (this.nuketa?.get(m.id) ?? -9) < 2) return;   // ima は戻らない時計（toki は進行役をゆずる時に戻る）
     let h = this.hito.get(m.id);
-    if (m.k === 'pos' || m.k === 'yaa') { if (!h) { if (this.hito.size >= KIMARI.nin - 1) return; this.hito.set(m.id, h = { id: m.id, na: 'ななし', t0: 0, p: null, mi: 0 }); } h.mi = 0; h.na = namae(m.na); if (m.k === 'pos') { h.a = m.a ? 1 : 0; if (m.w) this.kw = Math.max(this.kw ?? 0, .5); if (V175 && m.m && h.a) { h.kari = 0; this.muteki(m.id, .2); } }
+    if (m.k === 'pos' || m.k === 'yaa') { if (!h) { if (this.hito.size >= KIMARI.nin - 1) return; this.hito.set(m.id, h = { id: m.id, na: 'ななし', t0: 0, p: null, mi: 0 }); } h.mi = 0; h.na = namae(m.na); if (m.k === 'pos') { h.a = m.a ? 1 : 0; h.o = m.o ? 1 : 0; /* 影分身に足止めされている（v185。前の版の人からは来ないので0） */ if (m.w) this.kw = Math.max(this.kw ?? 0, .5); if (V175 && m.m && h.a) { h.kari = 0; this.muteki(m.id, .2); } }
       if (m.k === 'yaa') { this.tP = this.tS = 9; return; }
       if (num(m.t0) && m.t0 >= 0) h.t0 = m.t0; if (!(h.kari > 0) /* 変わり身で移った直後は、移る前の場所の知らせが遅れて届いても戻さない */ && Array.isArray(m.p) && m.p.length === 4 && m.p.every(v => num(v) && Math.abs(v) < 1e3)) h.p = m.p; return; }
     if (V175 && m.k === 'mi' && h && this.st.f === 'oni' && m.id !== this.st.oni) this.miUke(m.id);
     if (V175 && m.k === 'kawarimi' && h && this.st.f === 'oni' && (m.id === this.shinkou || m.id === m.t) && typeof m.t === 'string' && m.t !== this.st.oni && (m.t === this.id || this.hito.has(m.t)) && Array.isArray(m.p) && m.p.length === 6 && m.p.every(v => num(v) && Math.abs(v) < 1e3) && !(this.mu?.get(m.t) > .5)) this.miNaru(m);
     if (m.k === 'waza' && h && m.w === 'kawari' && m.t) { this.kw = 1; if (m.t === this.id) this.kj = 1; }   // 人と入れ替わった直後は、2人の新しい位置がそろうまでタッチにしない
+    if (m.k === 'pi' && h && m.t === this.id && num(m.j)) this.okuru({ k: 'po', id: this.id, t: m.id, j: m.j }); if (m.k === 'po' && h && m.t === this.id && num(m.j)) { const s = ((this.ima ?? 0) - m.j) / 2; if (s >= 0 && s < 1) h.lat = h.lat === undefined ? s : h.lat + (s - h.lat) * .4; }   // 通信の遅れを測る（v184）。前の版の人は返事をしないだけ
     if (m.k === 'yuki' && this.boku && h) this.yukiKae(!!m.on);
     if (m.k === 'toz' && this.boku && h) this.tozKae(m.v);
     if (m.k === 'hajime' && this.boku && h) this.hajimeru();
@@ -46,7 +51,7 @@ export class Heya {
   /** 昼夜を、時間で変える（null）か、1つに決める（0〜2）。雪と同じで全員にそろえる */
   tozKae(v) { if (![null, 0, 1, 2].includes(v) || !['matsu', 'owari'].includes(this.st.f)) return false; if (!this.boku) { this.okuru({ k: 'toz', id: this.id, v }); return true; } this.toz = v; this.tS = 9; return true; }
   // ---------- 変わり身の術（v175）。使った人は 'mi' を送るだけで、間に合ったかは進行役が決める ----------
-  // 触れた時：押した後の1秒の中なら変わり身。まだ押していなければ、0.2秒だけ交代を待ち、その間に押した分も間に合った事にする。先に「捕まった」と知らせてから取り消す事は無い
+  // 触れた時：押した後の WAZA.mi.byou 秒の中なら変わり身。まだ押していなければ、WAZA.mi.ato 秒だけ交代を待ち、その間に押した分も間に合った事にする。先に「捕まった」と知らせてから取り消す事は無い
   // 押した知らせと位置の知らせは同じだけ遅れて届くので、待つ秒を通信の遅れの分だけ長くする必要は無い
   /** 押す。使えたら true（待ち時間は Waza が数える） */
   miOsu() { if (!V175 || this.st.f !== 'oni' || this.st.oni === this.id) return false; this.okuru({ k: 'mi', id: this.id }); this.miUke(this.id); return true; }
@@ -64,8 +69,8 @@ export class Heya {
   hajimeru() { if (!this.boku) { this.okuru({ k: 'hajime', id: this.id }); return; } const Z = this.zenin; if (Z.length < 2 || !['matsu', 'owari'].includes(this.st.f)) return;
     const oni = Z[Math.min(Z.length - 1, this.rnd() * Z.length | 0)].id; this.st = { f: 'nige', oni, t: KIMARI.nige, y: 0, n: this.st.n + 1, ban: [oni, ...Z.map(z => z.id).filter(i => i !== oni)], ten: Object.fromEntries(Z.map(z => [z.id, { na: z.na, s: 0, a: 0, b: 0, k: false }])) }; this.tS = 9; }
   tick(dt, pose) { this.toki += dt; this.ima = (this.ima ?? 0) + dt; this.kw = Math.max(0, (this.kw ?? 0) - dt); this.kj = Math.max(0, (this.kj ?? 0) - dt); if (pose) this.pose = pose; for (const h of this.hito.values()) { h.t0 += dt; if ((h.mi += dt) > KIMARI.kieru) this.hito.delete(h.id); }
-    const s = this.st; s.t = Math.max(0, s.t - dt); s.y = Math.max(0, s.y - dt); if (V175) this.miTick(dt); if (this.boku) this.susumeru(dt);
-    if ((this.tP += dt) > .1) { this.tP = 0; this.okuru({ k: 'pos', id: this.id, na: this.na, t0: +this.toki.toFixed(2), p: this.pose, a: +(this.st.f !== 'matsu'), w: +(this.kj > 0), ...(this.mu?.get(this.id) > 0 ? { m: 1 } : {}) }); }
+    const s = this.st; s.t = Math.max(0, s.t - dt); s.y = Math.max(0, s.y - dt); if (V175) this.miTick(dt); if (V184 && s.f === 'oni' && s.oni !== this.id && (this.tL = (this.tL ?? 9) + dt) > 1) { this.tL = 0; this.okuru({ k: 'pi', id: this.id, t: s.oni, j: +this.ima.toFixed(3) }); } if (this.boku) this.susumeru(dt);
+    if ((this.tP += dt) > .1) { this.tP = 0; this.okuru({ k: 'pos', id: this.id, na: this.na, t0: +this.toki.toFixed(2), p: this.pose, a: +(this.st.f !== 'matsu'), w: +(this.kj > 0), ...(this.mu?.get(this.id) > 0 ? { m: 1 } : {}), ...(V185 && this.oso ? { o: 1 } : {}) }); }
     if (this.boku && (this.tS += dt) > .5) { this.tS = 0; this.okuru({ k: 'st', id: this.id, st: this.st, yu: this.yuki, tz: this.toz }); } }
   susumeru(dt) { const s = this.st, Z = this.zenin, kawaru = i => { s.oni = i; s.y = KIMARI.yasumi; this.tS = 9; };
     if (s.f === 'matsu') return; if (Z.length < 2) { this.st = { ...HAJIME(), n: s.n }; this.tS = 9; return; }
@@ -80,8 +85,34 @@ export class Heya {
 }
 // 能力：湯けむり渡り＝向いている方へ一瞬で移る（跡に湯けむりが残るので、どこへ行ったかは見える）、早駆け＝少しの間だけ速く走る。鬼も逃げる人も同じように使える
 export const WAZA = { tobu: { na: '瞬身の術', yasumi: 20, tooi: 8, tikai: 2.5 }, kake: { na: '重りを外す', yasumi: 24, byou: 3, bai: 2.4 }, clock: { na: 'クロックアップ', na2: 'クロックオーバー', yasumi: 40, byou: 5, okure: .35 }, bun: { na: '影分身の術', na2: '天手力', kawaru: 20, yasumi: 26, byou: 8, haya: 4, kazu: 2, kaku: .7, sawaru: 1.2, ou: 4.3, hiraku: .5, tomeru: 2, osoi: .5 }, oku: { na: '飛雷神の印', yasumi: 3, kazu: 3, tooi: 14, haba: 1.3, hito: 12 }, tobi: { na: '飛雷神の術', yasumi: 25, tame: .3, tikai: 5, ushiro: 2.4 },
-  mi: { na: '変わり身の術', byou: 1, ato: .2, yasumi: 15, kimeru: 40, muteki: 1, tikai: 6, tooi: 9 } /* 変わり身の術（逃げる人だけ）：byou=押した後の受け付ける秒、ato=触られた後に押しても間に合う秒、yasumi=空振りの後・kimeru=決まった後の、次に使えるまでの秒、muteki=移った後に触られない秒、tikai・tooi=移る距離 */,
+  mi: { na: '変わり身の術', byou: V184 ? 1.5 : 1, ato: V184 ? .3 : .2, yasumi: 15, kimeru: 40, muteki: 1, tikai: 6, tooi: 9 } /* 変わり身の術（逃げる人だけ）：byou=押した後の受け付ける秒、ato=触られた後に押しても間に合う秒、yasumi=空振りの後・kimeru=決まった後の、次に使えるまでの秒、muteki=移った後に触られない秒、tikai・tooi=移る距離 */,
   neru: { na: 'チャクラを練る', bai: 3, tooi: 28, tikai: 18 } /* 押し続けている間、待ち時間が減る速さが bai 倍になる（動けない）。tooi・tikai=練習相手が、鬼がこれより遠いと練り始め、これより近いとやめる距離(m) */ };   // yasumi=次に使えるまでの秒、tooi・tikai=移る距離(m)、byou=続く秒、bai=速さの倍率
+/** 術で遅くされている倍率（1=ふつう）。clock=クロックアップ中の人の id の集まり、tome=影分身に足止めされているか */
+export const osoiBai = (clock, id, tome) => (clock.size && !clock.has(id) ? WAZA.clock.okure : 1) * (tome ? WAZA.bun.osoi : 1);
+// ---------- 背後の気配（v184）。数はここだけを変える ----------
+/** hikari=赤いにじみと足音が出始める距離(m)、byou=触られるまでがこの秒より短くなったらボタンが脈打つ、kieru=この秒だけ長くなったら脈打ちをやめる、sagasu=この道のり(m)までを調べる、okure=通信の遅れ(片道の秒)の、測る前の見込み */
+export const KEHAI = { hikari: 6, byou: 1.1 /* 受け付け1.5秒より短くして、光った直後に押しても間に合うようにする */, kieru: .5, sagasu: 12, okure: .05 };
+/** [時刻, 値…] の列の i 番目の値の、1秒あたりの変わり方と、時刻 t での値 */
+const katamuki = (L, i, t) => { let a = 0, b = 0, c = 0, d = 0; for (const r of L) { a += r[0]; b += r[i]; } a /= L.length; b /= L.length; for (const r of L) { c += (r[0] - a) * (r[i] - b); d += (r[0] - a) ** 2; } const s = d > 1e-6 ? c / d : 0; return [s, b + s * (t - a)]; };
+/** 速さ (vx,vz) のうち、向き (ux,uz) へ進む分。向きがだいたい合っていれば、そのままの速さとみなす（角を曲がる間は、向きが一瞬ずれても、すぐ後ろを同じ道でたどられるため） */
+const sotte = (vx, vz, ux, uz) => { const v = Math.hypot(vx, vz), c = vx * ux + vz * uz; return Math.abs(c) > v * .6 ? Math.sign(c) * v : c; };
+export class Kehai { constructor() { this.modosu(); }
+  modosu() { this.R = new Map(); this.M = []; this.t = this.ma = 0; this.tuku = false; this.ph = 0; }
+  /** 1コマ進める。me=自分の [x,y,z,向き]、teki=[{ id, p:[x,y,z], todoku 触れる距離, furui その場所が届いてからの秒, kimeru タッチを決めるのがほかの人なら 'oni'（鬼が決める）か 'hoka'、自分なら無し, okure 鬼との通信の遅れ(秒), mada まだ触れない残り秒, bai 術で遅い倍率 }]、michi(相手, 自分, 触れる距離)=触れるまでの道のり、回り道なら { l 道のり, oni 鬼の進む向き, boku 自分から鬼へ向かう道の向き }（oni_renshu.js の fureruMichi）
+   *  答え：L=近い相手 [{ id, k 濃さ0〜1, w 向き（0=前、正=左、±π=後ろ）, ichi 一番危ない人か, fumu 今、足音を出すか }]、byou=触られるまでの秒、myaku=脈打ちの強さ（0=光らせない）、hado=脈打ちの波0〜1 */
+  tick(dt, me, teki, michi) { const t = this.t += dt, HABA = .35, D = [], mm = this.M, mo = mm.at(-1); if (mo && Math.hypot(me[0] - mo[1], me[2] - mo[2]) > 2.5) mm.length = 0; mm.push([t, me[0], me[2]]); while (t - mm[0][0] > HABA) mm.shift(); const [ax] = katamuki(mm, 1, t), [az] = katamuki(mm, 2, t);
+    for (const i of this.R.keys()) if (!teki.some(o => o.id === i)) this.R.delete(i);
+    for (const o of teki) { let r = this.R.get(o.id); if (!r) this.R.set(o.id, r = { P: [], ho: 0, p: null }); if (r.p !== o.p) { const q = r.p; r.p = o.p; if (q && Math.hypot(o.p[0] - q[0], o.p[2] - q[2]) > 2.5) { r.P.length = 0; r.v = undefined; } r.P.push([t - o.furui, o.p[0], o.p[2]]); } while (r.P.length > 1 && t - r.P[0][0] > HABA + .15) r.P.shift();
+      const [vx] = katamuki(r.P, 1, t), [vz] = katamuki(r.P, 2, t), v = Math.hypot(vx, vz), u = Math.min(.35, o.furui);   // 場所は0.1秒おきに届くので、その間は同じ速さで進めておく
+      const q = [o.p[0] + vx * u, o.p[1], o.p[2] + vz * u]; let a = Math.hypot(q[0] - me[0], q[2] - me[2]) > KEHAI.sagasu ? Infinity : michi(q, me, o.todoku); if (a === Infinity && u) a = michi(o.p, me, o.todoku); const l = a.l ?? a; if (!(l < KEHAI.sagasu) || t - r.P[0][0] < .15) { r.v = undefined; continue; }
+      // 近づく速さ＝鬼が道なりにこちらへ来る速さ＋自分が道なりに鬼へ向かう速さ（逃げていれば負）。道のりの差から出すと、角で道の見積もりが跳んだ時に「急に近づいた」と間違える
+      const X = me[0] - q[0], Z = me[2] - q[2], X1 = Math.hypot(X, Z) || 1, [ux, uz] = a.oni ?? [X / X1, Z / X1], [sx, sz] = a.boku ?? [-X / X1, -Z / X1], vo = sotte(vx, vz, ux, uz), va = sotte(ax, az, sx, sz); r.v = r.v === undefined ? vo + va : r.v + (vo + va - r.v) * (1 - Math.exp(-dt * 10));
+      const tika = r.v, nokori = Math.max(0, l - (o.kimeru ? (o.kimeru === 'oni' ? vo * o.okure : 0) - va * (o.okure + .08) : 0) /* 通信の遅れの分：鬼はもう先におり、決める人からは自分が少し前の場所に見えている */), byou = Math.max(o.mada ?? 0, nokori < .05 ? 0 : tika > .2 ? Math.max(0, nokori / tika - (o.kimeru ? o.okure : 0) /* 押した知らせが届くまで */) : Infinity);
+      const dx = o.p[0] - me[0], dz = o.p[2] - me[2], w = Math.atan2(-dx, -dz) - me[3], k = Math.min(1, Math.max(0, (KEHAI.hikari - nokori - o.todoku) / (KEHAI.hikari - 1.6))); r.ho += v * dt / (.68 + .13 * Math.max(0, v / (o.bai ?? 1) - 1.4)); const fumu = r.ho >= 1; if (fumu) r.ho %= 1; D.push({ id: o.id, k, w: Math.atan2(Math.sin(w), Math.cos(w)), byou, abunai: nokori / Math.max(.6, tika), fumu: fumu && k > 0 }); }
+    const ichi = D.reduce((a, b) => !a || b.abunai < a.abunai ? b : a, null), byou = D.reduce((a, b) => Math.min(a, b.byou), Infinity); if (byou < KEHAI.byou + (this.tuku ? KEHAI.kieru : 0)) { this.tuku = true; this.ma = 0; } else if ((this.ma += dt) > .2) this.tuku = false; /* 一瞬だけ物の陰に入った時に、ちらつかせない */ const myaku = this.tuku ? Math.min(1, Math.max(.3, 1 - .7 * byou / KEHAI.byou)) : 0;   // 近いほど強く速く（1秒に1.4回→2.9回。1秒に3回を超える点滅にはしない）
+    if (myaku) this.ph = (this.ph + dt * (.76 + 2.14 * myaku)) % 1; else this.ph = 0; return { L: D.filter(d => d.k > 0).map(d => ({ id: d.id, k: d.k, w: d.w, ichi: d === ichi, fumu: d.fumu })), byou, myaku, hado: myaku ? .5 - .5 * Math.cos(this.ph * 2 * Math.PI) : 0 }; } }
+/** 画面の端ごとの赤の濃さ [左, 右, 下]。前にいる人は見えているので出さない。一番危ない1人を強く、ほかは半分 */
+export const hasiIro = L => L.reduce((a, { k, w, ichi }) => { const q = k * (ichi ? 1 : .5), s = Math.sin(w), yoko = Math.min(1, Math.max(0, (Math.abs(s) - .35) / .5)) * (Math.cos(w) > .8 ? 0 : 1), usiro = Math.min(1, Math.max(0, -Math.cos(w) * 1.5)); return [Math.max(a[0], s > 0 ? q * yoko : 0), Math.max(a[1], s < 0 ? q * yoko : 0), Math.max(a[2], q * usiro)]; }, [0, 0, 0]);
 /** 湯けむり渡りの行き先。向いている方の、街の道につながる立てる所のうち、一番遠い所（柵や段は越えられる）。無ければ null */
 export function tobuSaki(chizu, x, z, yaw, { tooi, tikai } = WAZA.tobu) { if (!chizu?.omo) return null; const u = -Math.sin(yaw), v = -Math.cos(yaw); for (let d = tooi; d >= tikai; d -= .25) { const X = x + u * d, Z = z + v * d, k = chizu.masu(X, Z); if (k >= 0 && chizu.omo[k] && chizu.free(X, Z)) return [X, Z]; } return null; }
 /** 変わり身の行き先：触られた所 p から6〜9mで、鬼（か分身）kara から見て横か後ろの、街の道につながる立てる所。無ければ null */
