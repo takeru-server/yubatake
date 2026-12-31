@@ -23,7 +23,7 @@ export const IRO = `vec3 iro3(vec3 d,vec3 m,vec3 n){ return mix(mix(d,m,asa),n,n
 `;
 const LIT = 'vec3 lit(vec3 d,vec3 n){return mix(d,n,night);}';
 async function dasu({ scene, camera, renderer, rt }, m, uK, owari) {   // 描画プログラムを先に作り、1秒かけて出す
-  renderer.setRenderTarget(rt); const p = renderer.compileAsync(m, camera, scene); renderer.setRenderTarget(null); await p; scene.add(m); const t0 = performance.now(), id = setInterval(() => { uK.value = Math.min(1, (performance.now() - t0) / 1000); if (uK.value === 1) { clearInterval(id); owari?.(); } }, 33); return m; }
+  renderer.setRenderTarget(rt); const p = renderer.compileAsync(m, camera, scene, true); renderer.setRenderTarget(null); await p; scene.add(m); const t0 = performance.now(), id = setInterval(() => { uK.value = Math.min(1, (performance.now() - t0) / 1000); if (uK.value === 1) { clearInterval(id); owari?.(); } }, 33); return m; }
 
 /** 落ちる湯の本体。絵の形：横に J.nk 段（落ち始めからの時刻）、縦は流れの向きのくり返し。ochi_a＝濃さ・空の光の届き方・裏からの光の抜け方、ochi_b＝横の傾き・流れの傾き・高さ。色は焼き込まず、ここで昼・夜・朝の光を当てる
  * o: scene, camera, renderer, rt, U(共通の値。U.uOchi と U.tO を使う), B(樋の端), jv(飛び出す速さ), dir, sideV, tJet(落ちる秒数), POOL, furui(前の面), karui, D2(絵の置き場) */

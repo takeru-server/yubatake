@@ -59,5 +59,5 @@ export async function buildShibuki({ scene, camera, renderer, rt, U, B, jv, dir,
       else { vec4 n=texture2D(tW,vC*(vD.y>2.5?.24:.16)+vec2(vD.z,vD.z*.37-time*.03)), n2=texture2D(tW,vC*.42+vec2(vD.z*.7,time*.05)); a*=smoothstep(1.,.05,d+(n.r-.5)*1.3)*(1.-d)*(.55+.9*n2.r); a*=smoothstep(${f1(POOL)}-.10,${f1(POOL)}+.16,vW.y); c=AWA*(.90+.34*(n.r-.3))*(1.+.10*vC.y)+HINA*gya*.05; c*=mix(vec3(1.),vec3(1.12,1.02,.84),1.-night); if(vD.y>2.5) c*=1.+.30*(1.-night)+vec3(1.55,1.42,1.18)*(1.-night)*(1.-asa)*smoothstep(-.7,.8,vW.y-(5.4-(vW.z-21.5)*.42)); }
       if(a<.004) discard; gl_FragColor=vec4(c,a); }` }));
   m.renderOrder = 10; m.frustumCulled = false; m.name = 'shibuki';
-  const gr = new THREE.Group(); gr.name = 'shibuki_gumi'; gr.add(...(V97 ? [m] : [mf, m])); /* v97：縁は滝の本体の模様でほつれるので、縁の毛羽の帯は描かない（クリーム色のまっすぐな線に見えていた） */ renderer.setRenderTarget(rt); const q = renderer.compileAsync(gr, camera, scene); renderer.setRenderTarget(null); await q; scene.add(gr); return gr;
+  const gr = new THREE.Group(); gr.name = 'shibuki_gumi'; gr.add(...(V97 ? [m] : [mf, m])); /* v97：縁は滝の本体の模様でほつれるので、縁の毛羽の帯は描かない（クリーム色のまっすぐな線に見えていた） */ renderer.setRenderTarget(rt); const q = renderer.compileAsync(gr, camera, scene, true); renderer.setRenderTarget(null); await q; scene.add(gr); return gr;
 }
