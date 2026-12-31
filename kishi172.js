@@ -1,6 +1,6 @@
 // v172：源泉池の岸の岩（写真 1128-08・1129-19）、滝つぼの岸の岩（1129-15）、池の中の石（1129-20）。?v172=old で前の姿
 // 形は3種類だけ（こぶのある丸い溶岩、小さい岩、角ばった岩）。同じ形をまとめて描き、遠い岩は面の少ない形にする。位置・大きさ・色は写真を見て決めた推定
-import * as THREE from 'three'; import { V173 } from './toi173.js'; import { V192, OKII, KUDA, TOKO, kado192, takasa, oku192, mat192 } from './iwa192.js'; import { V194 } from './taki194.js';
+import * as THREE from 'three'; import { V173 } from './toi173.js'; import { V192, OKII, KUDA, TOKO, kado192, takasa, oku192, mat192 } from './iwa192.js'; import { V194 } from './taki194.js'; import { V196, tooku, tsunagu } from './karuku196.js';
 export const V172 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v172') === 'old');
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
@@ -89,5 +89,6 @@ export function buildKishi172(o) { const { scene, fbm, U, teri, tDt, tJr, PW, PO
       { kt_*=min(1.,.34/max(length(kt_),1e-6)); normal=normalize(normal-(viewMatrix*vec4(kt_,0.)).xyz); }`); }; }
   const ob = new THREE.Object3D(), c = new THREE.Color(); ob.rotation.order = 'YXZ';
   for (let k = 0; k < 3; k++) { const L = G.filter(g => g[0] === k), sd = [3.1, 8.7, 5.3][k], m = new THREE.InstancedMesh(V192 ? kado192(k, [3, 1, 2][k], fbm) : katachi(sd, karui ? [2, 1, 3][k] : k === 1 ? 2 : 3, k > 0, fbm), mt, L.length); L.forEach(([, x, y, z, a, b, e, r, t1, t2, v, w = [1, 1, 1]], i) => { if (V192) { m.setMatrixAt(i, oku192(ob.matrix, L[i], i)); m.setColorAt(i, c.setRGB(v * w[0], v * w[1], v * w[2])); return; } ob.position.set(x, y, z); ob.scale.set(a, b, e); ob.rotation.set(t1, r, t2); ob.updateMatrix(); m.setMatrixAt(i, ob.matrix); m.setColorAt(i, c.setRGB(v * w[0], v * w[1], v * w[2])); });
-    m.name = 'iwa172'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); if (karui) { iwaWakeru(m, V192 ? kado192(k, [2, 0, 1][k], fbm) : katachi(sd, k === 1 ? 0 : 1, k > 0, fbm), 3.6); iwaL.at(-1).lo.name = 'iwa172'; } R.push(m); }
+    m.name = 'iwa172'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); if (karui) { let lg = V192 ? kado192(k, [2, 0, 1][k], fbm) : katachi(sd, k === 1 ? 0 : 1, k > 0, fbm); if (V196 && V192 && k !== 1) { const [g, a, b] = tsunagu(lg, kado192(k, [1, , 0][k], fbm)), H = []; for (const f of [z => z < 0, z => z >= 0]) { const B = new THREE.Box3(); L.forEach(e => { if (f(e[3])) B.expandByPoint(ob.position.set(e[1], e[2], e[3])); }); if (!B.isEmpty()) H.push(B); } tooku(lg = g, a, b, H, 12); }   // v196：池の岸と滝つぼの岸のどちらからも12mより遠い時は、面を4分の1にした形
+      iwaWakeru(m, lg, 3.6); iwaL.at(-1).lo.name = 'iwa172'; } R.push(m); }
   return { nuita, oita: G.length, R, mt192: V192 && mt }; }

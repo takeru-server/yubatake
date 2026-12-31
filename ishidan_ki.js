@@ -1,6 +1,6 @@
 // 光泉寺の石段の近くに立つ、立体の木（v148）。針葉樹2種・葉の落ちた広葉樹2種を、同じ形のくり返し（InstancedMesh）で14本。描く回数は4回、三角形は約3.4万
 // 形と絵は tools/v148/make_ki.py で計算して描いた（写真の画素は使っていない）。枝ぶりと色は CC0写真 1130-02 を見てまねた。?v148=old で出さない
-import { saki } from './yomi.js'; import { V164 } from './nishi.js';
+import { saki } from './yomi.js'; import { V164 } from './nishi.js'; import { V196, tooku, itaHerasu } from './karuku196.js';
 // [種類, x, z, 高さの倍率, 向き]。場所・大きさ・樹種はすべて推定（写真で山門のまわりに見える木の並びに寄せ、石段・踊り場・山門・道・地図の建物の輪郭を避けた）
 export const KI148 = [
   ['momi', -2.4, -105.2, .92, .4], ['sugi', 1.4, -108.2, .95, 1.9], ['momi', -7.0, -108.0, 1.02, 3.1], ['sugi', -11.4, -107.4, .92, 5.0], ['keyaki', -8.8, -103.4, .72, .9], ['sakura', -1.2, -101.4, .72, 2.2],   // 左の斜面
@@ -38,7 +38,8 @@ export async function ishidanKi({ THREE, scene, U, ground }) {
   m.customProgramCacheKey = () => 'ki148';
   const G = new THREE.Group(), o = new THREE.Object3D(); G.name = 'ishidanKi';
   for (const KI of V164 ? [KI148, KI164] : [KI148]) for (const [na, q] of Object.entries(J.ki)) { const L = KI.filter(k => k[0] === na), g = new THREE.BufferGeometry(), P = new Int16Array(B, q.pos, q.n * 3); if (!L.length) continue;
-    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P, v => v * q.st), 3)); g.setAttribute('aN', new THREE.BufferAttribute(new Int8Array(B, q.no, q.n * 4), 4, true)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(B, q.uv, q.n * 2), 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(B, q.ix, q.ni), 1));
+    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P, v => v * q.st), 3)); g.setAttribute('aN', new THREE.BufferAttribute(new Int8Array(B, q.no, q.n * 4), 4, true)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(B, q.uv, q.n * 2), 2)); { const I = new Uint16Array(B, q.ix, q.ni), P1 = g.attributes.position.array, F = V196 ? itaHerasu(P1, I, .15) : [], A2 = new Uint16Array(q.ni + F.length); A2.set(I); A2.set(F, q.ni); g.setIndex(new THREE.BufferAttribute(A2, 1));
+      if (F.length && F.length < q.ni * .9) { const H = L.map(([, x, z, s]) => { const y = ground(x, z); return new THREE.Box3(new THREE.Vector3(x - q.R * s, y, z - q.R * s), new THREE.Vector3(x + q.R * s, y + q.H * s, z + q.R * s)); }); tooku(g, [0, q.ni], [q.ni, F.length], H, 75); } }   // v196：75mより遠い時は、板の折り目を減らした形（ずれは15cm未満＝画面の1〜2点）
     const M = new THREE.InstancedMesh(g, m, L.length); M.name = (KI === KI148 ? 'ki148_' : 'ki164_') + na; L.forEach(([, x, z, s, r], i) => { o.position.set(x, ground(x, z) - .1, z); o.rotation.set(0, r, 0); o.scale.set(s, s, s); o.updateMatrix(); M.setMatrixAt(i, o.matrix); }); M.computeBoundingSphere(); M.onBeforeRender = () => { uYu.value = window.__app?.tsumori ?? 0; }; G.add(M); }
   if (V164) { kesu(scene); const L = G.children.filter(o => o.name.startsWith('ki164_')); setInterval(() => { const A = window.__app, c = A?.camera?.position; if (!c || !A.junbiZumi) return; const v = c.x > 26 || c.y > 18; for (const o of L) o.visible = v; }, 300); }   // 坂の木は、湯畑のまわりの道からは建物に隠れて見えないので、近い時と空から見る時だけ描く
   scene.add(G); return G;

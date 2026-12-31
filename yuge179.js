@@ -10,7 +10,8 @@ export const GAP = V179 ? 'gap=mix(gap,.95,max(kc*.6,toi*.85*me));' : '';
 export const KOI = V179 ? 'a=min(1.-pow(1.-a,1.+max(1.3*kc,mix(.75,vB.w>1.5?3.5:2.2,me)*toi)),.90);' : '';
 export const KIN = 'nit=mix(nit,vec3(.66,.47,.28)*(1.05-.35*u.y)*(.70+.36*s.g),toi*.94);';
 /** 夜の灯り：芯を小さくし、まわりへ広くにじませる */
-export const NIJI = '*mix(.55,1.35,vK)+vec3(1.,.84,.56)*vK*(1.0*exp(-r*r*230.)+.46*exp(-r*r*20.))*smoothstep(1.,.7,r)';
+import { V197 } from './taki197.js';
+export const NIJI = V197 ? '*mix(1.25,1.35,vK)+vec3(1.,.84,.56)*vK*(1.5*exp(-r*r*300.)+.62*exp(-r*r*22.))*smoothstep(1.,.7,r)+vec3(1.,.66,.33)*vK*.20*pow(max(1.-r,0.),1.6)' : '*mix(.55,1.35,vK)+vec3(1.,.84,.56)*vK*(1.0*exp(-r*r*230.)+.46*exp(-r*r*20.))*smoothstep(1.,.7,r)';
 /** 樋の湯：夜は灯りの色（黄緑を抑える）、昼の樋の口は白っぽい青緑 */
 export const YUG = V179 ? '{ float tz=smoothstep(20.,17.8,vP.z), kz=smoothstep(16.0,16.3,vP.z)*tz; col=mix(col,dot(col,vec3(.3,.59,.11))*vec3(1.30,.94,.60),night*tz*.85); col*=mix(vec3(1.),vec3(.97,1.04,1.20),kz*(1.-night)); }' : '';
 /** 湯樋の側板：樋の口に近い所だけ、ぬれて色あせた灰茶へ寄せる。中ほどから北は写真でも赤茶 */

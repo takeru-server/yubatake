@@ -3,7 +3,7 @@
 // 描く回数：建物1回、店2回、窓ガラス1回（前から同じ材質）、店のガラス・網の模様・枠・貼り物・敷物で5回。寸法と、確認できた事・推定の区別は 一井_実物メモ.md
 import * as THREE from 'three';
 import { yomu } from './goza.js';
-import { hotelKit } from './hotel.js'; import { V189 } from './sanpo.js';
+import { hotelKit } from './hotel.js'; import { V189 } from './sanpo.js'; import { V197, MISE197 } from './taki197.js';
 const Q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 export const ICHIIKAN = Q.get('ichii') !== 'old';
 const DY = .35, KEN = [41.66, 36.62, 31.58, 26.54, 21.5, 16.46, 11.42, 6.38], WC = [4.32, 9.03, 14.6, 19.25, 24.74, 29.46], YY = 6.78, YT = 8.95;   // make_ichiikan.py と同じ値。変えるときは両方直す
@@ -47,6 +47,6 @@ export async function buildIchiikan({ frame, block, put, U, scene, plain }) {
   // v74：カフェ（z=-27.5 より南）だけ昼の灯りを強くする。写真に中は写らないので、強さは「外から机といすが分かる」ことで決めた推定
   const V74 = Q.get('v74') !== 'old', CAFE = V74 ? '((vec4(-vViewPosition,0.)*viewMatrix).z+cameraPosition.z<-27.5?.85:.36)' : '.36';
   const hiru = kae => { kae('totalEmissiveRadiance+=gN*yo*', `totalEmissiveRadiance+=max(gN,${CAFE})*yo*`); };
-  kaeru('ichiimise', 'mono', kae => { hiru(kae); kae('1.35*vec3(1.,.80,.56)', '1.35*vec3(1.,.95,.84)');   // 店の灯りは白い（夜の写真 1128-16）
+  kaeru('ichiimise', 'mono', kae => { hiru(kae); if (V197) kae('#include <color_fragment>', '#include <color_fragment>\n' + MISE197); kae('1.35*vec3(1.,.80,.56)', '1.35*vec3(1.,.95,.84)');   // 店の灯りは白い（夜の写真 1128-16）
     kae('totalEmissiveRadiance+=gN*vG.x', `totalEmissiveRadiance+=max(gN,${CAFE.replace('.36', '.45')})*vG.x`); onaji(kae); }); kaeru('ichiimise', 'ki', hiru);
 }
