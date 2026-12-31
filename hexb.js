@@ -1,7 +1,7 @@
 // 壁から石が突き出た黒い建物（山びこの右隣）。輪郭と石の位置は、ストリートビュー（Google、2026年10月）の2地点から読み取った（tools/make_hex.py）
 // 推定：左端の幅約1m（山びこの陰）、奥行き、右の側面、屋根の色
 import { saki } from './yomi.js';
-import * as THREE from 'three';
+import * as THREE from 'three'; import { V192 } from './iwa192.js';
 import { hotelKit } from './hotel.js';
 import { photoMat } from './yama.js';
 import { V55 } from './yado55.js';
@@ -10,15 +10,17 @@ const V76 = typeof location === 'undefined' || new URLSearchParams(location.sear
 export async function buildHex({ frame, block, put, U, wallM, H, K }) {
   const J = await (await saki('./assets/hex/hex.json')).json(), { nightWall, push } = hotelKit({ block, put, U, photo: null }), t = new THREE.TextureLoader().load('./assets/hex/wall.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   const wall = photoMat(U, wallM)(t), C = (color, roughness = .9) => nightWall(new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide })), dark = C('#2e2d31'), roof = C('#3f4147', .8), face = C('#7b7a78'), rock = C('#77767a'), wood = C('#6f675f'), steel = C('#4a4a4e', .5);
-  const kuro = C('#17171a'), isi = ['#c9c6c0', '#aeaba8', '#dcd8cf'].map(c => C(c));   // v55：壁は黒い面、石は白っぽい石を1つずつ間をあけて置く（写真 1130-10・1130-12）
+  const kuro = C('#17171a'), isi = (V192 ? ['#7f7d79', '#6a6866', '#94918b', '#f0ece2', '#fbf7ec'] : ['#c9c6c0', '#aeaba8', '#dcd8cf']).map(c => C(c));   // v55：壁は黒い面、石は白っぽい石を1つずつ間をあけて置く（写真 1130-10・1130-12）
   const f = frame([-24.335, 1.45], [-22.934, -4.384]), uf = (s, y) => [(s + 1.2) / 6.8, (y - 5.2) / 9], U4 = [[0, 0], [1, 0], [1, 1], [0, 1]], D = -12.4, O = J.out;
   // 正面：輪郭どおりに切った1枚に、実物から取り出した絵を貼る。側面は輪郭を奥へ延ばす
   const g = new THREE.ShapeGeometry(new THREE.Shape(O.map(p => new THREE.Vector2(...p)))), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, ...uf(p.getX(i), p.getY(i)));
   g.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(f.e[0], 0, f.e[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(f.n[0], 0, f.n[1])).setPosition(f.A[0], 0, f.A[1])); put(g, V55 ? kuro : wall);
   O.forEach((a, i) => { const b = O[(i + 1) % O.length]; push(f, i < 2 ? roof : dark, i >= 2 && i < 5 ? [[...a, -.55], [...b, -.55], [...b, D], [...a, D]] : [[...a, 0], [...b, 0], [...b, D], [...a, D]], U4); });
   // 石：絵の中の石と同じ位置に立体の石を置き、同じ絵を映す
+  // v192：白く光る石は、屋根の下の縁・下の壁の一番上の段・右の縁の2列だけ。ほかは日陰の濃い灰色（写真 1130-10）
+  const heri = (s, y) => { const L = (a, b) => { const u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((s - a[0]) * u + (y - a[1]) * v) / (u * u + v * v))); return Math.hypot(s - a[0] - u * t, y - a[1] - v * t); }; return y > 9.98 && y < 10.35 || y > 11.3 && L([1.65, 13.65], [3.85, 11.35]) < .72 || y > 8.7 && y < 10 && L([4.85, 9.88], [4.05, 8.3]) < .80; };
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const oita = []; for (const [s, y, a, b] of J.stones) { if (V55) { if (oita.some(([p, q]) => Math.abs(p - s) < .36 && Math.abs(q - y) < .16)) continue; oita.push([s, y]); } const q = new THREE.IcosahedronGeometry(1, 1), P = q.attributes.position, V = q.attributes.uv, k = 1 + rnd() * .3; for (let i = 0; i < P.count; i++) { const x = P.getX(i), v = P.getY(i), z = P.getZ(i), j = 1 + .12 * Math.sin(x * 5 + s * 9) * Math.cos(v * 4 + y * 7), S = s + x * a * j, Y = y + v * b * j; V.setXY(i, ...uf(s + x * a * .8, y + v * b * .8)); P.setXYZ(i, ...f.p(V55 ? s + x * a * j * .72 : S, V55 ? y + v * b * j * .86 : Y, z * (V55 ? .12 : .13) * k * j)); } q.computeVertexNormals(); put(q, V55 ? isi[rnd() * 3 | 0] : wall); }
+  const oita = []; for (const [s, y, a, b] of J.stones) { if (V55) { if (oita.some(([p, q]) => Math.abs(p - s) < .36 && Math.abs(q - y) < .16)) continue; oita.push([s, y]); } const q = new THREE.IcosahedronGeometry(1, 1), P = q.attributes.position, V = q.attributes.uv, k = 1 + rnd() * .3; for (let i = 0; i < P.count; i++) { const x = P.getX(i), v = P.getY(i), z = P.getZ(i), j = 1 + .12 * Math.sin(x * 5 + s * 9) * Math.cos(v * 4 + y * 7), S = s + x * a * j, Y = y + v * b * j; V.setXY(i, ...uf(s + x * a * .8, y + v * b * .8)); P.setXYZ(i, ...f.p(V55 ? s + x * a * j * .72 : S, V55 ? y + v * b * j * .86 : Y, z * (V55 ? .12 : .13) * k * j)); } q.computeVertexNormals(); { const r = rnd(); put(q, V55 ? isi[V192 && heri(s, y) ? 3 + (r * 2 | 0) : r * 3 | 0] : wall); } }
   // 右の壁：手前の灰色の面と、横に並ぶ石。段の数と間隔はCC0写真 1130-10 から読み取った（1つずつの位置は推定）
   for (let i = 2; i < 5; i++) { const a = O[i], b = O[i + 1]; push(f, face, [[...a, 0], [...b, 0], [...b, -.55], [...a, -.55]], U4); }
   { const R = O.slice(2, 9), at = y => { for (let i = 0; i + 1 < R.length; i++) { const [a, b] = [R[i], R[i + 1]]; if (y <= a[1] && y >= b[1]) return a[0] + (b[0] - a[0]) * (a[1] - y) / (a[1] - b[1] || 1); } return null; };

@@ -1,7 +1,7 @@
 // メインの右側の滝（右のすだれ・中央の細い滝・左の段々）。メインと同じ流体計算の絵（ochi_a・ochi_b）を2つの大きさで重ね、落ちるほど「膜→筋→塊→粒」へ崩す。色は ochiru.js の IRO を共用。?waki=old で前の描き方
 // 形は写真 1129-15（中央の細い滝・右の幅広の滝）と 1129-13・1130-05 が手本。崩れる速さ・粒の数・しぶきの高さは、見た目に合わせた推定
 // 描く回数：4つの面は入れ替えなので増えない。粒としぶき・水煙で＋1回
-import * as THREE from 'three'; import { IRO, D, V59, V99, json } from './ochiru.js'; const V95 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v95') === 'usui'; /* 右側の3本を薄い膜と粒にする案（suda95）。つららの形は消えたが、離れると滝が見えなくなり勢いも弱いので不採用。?v95=usui のときだけ出す */ import { V63, V79, JARI, waru, waruMen } from './iwa.js';
+import * as THREE from 'three'; import { IRO, D, V59, V99, json } from './ochiru.js'; import { V193, SUJI } from './taki193.js'; const V95 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v95') === 'usui'; /* 右側の3本を薄い膜と粒にする案（suda95）。つららの形は消えたが、離れると滝が見えなくなり勢いも弱いので不採用。?v95=usui のときだけ出す */ import { V63, V79, JARI, waru, waruMen } from './iwa.js';
 export const WAKI = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('waki') === 'old'), V49 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v49') === 'old'), V56 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v56') === 'old'), V70 = WAKI && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v70') === 'old');
 // ---- v70：着水。池の水面の式（main.js）の中で使う。ck＝落ちる所の線分(x0,z0,x1,z1)、ca＝滝ごとの湯の量(右のすだれ・中央・左の段々)と入れ替えの値。buildWaki が滝の形から入れる。?v70=old で前の泡
 // 写真 1129-10・1129-12・1130-05：白い泡は当たる所のすぐ近くだけ、そのまわりは乳青緑の濁り、外へは細かい波が切れ切れの弧で数m広がる。当たる所そのものは湯気で見えないので、泡の濃さは推定
@@ -115,7 +115,7 @@ export const suda169 = POOL => `void main(){ float f=vI.y, g=max(f,0.), u=vI.x, 
       am=clamp(am*(.78+.9*(w0.r-.5))-.10*smoothstep(.5,1.,g)*(1.-h99),0.,1.);
       float A=AM(1.45,1.55,vec2(vI.z*3.1,0.)).r, B=AM(-2.4,2.3,vec2(vI.z*1.7+.3,.45)).r, C=AM(2.1,2.1,vec2(vI.z*2.3,.1)).g, s=AM(1.15,.42,vec2(vI.z,.2)).b;
       float d=1.-(1.-A)*(1.-.8*B), th=mix(.62,.02,pow(am,.7)), ami=smoothstep(th,th+.62,d), tb=min(C*1.5,1.)*smoothstep(.10,.5,g)*(.35+.75*am), hj=smoothstep(1.02,.70,e+(w0.g-.5)*.4), maku=smoothstep(mix(1.,.9,naka),.25,e+y0*.35)*clamp(.02+.42*smoothstep(.42,.85,s)*(.35+.9*am)+.10*am,0.,1.);   // ami：網の筋 tb：粒 maku：岩が透ける縦の膜
-      float al=clamp(maku+ami*.60*hj+tb*.55,0.,.82), br=clamp(.12+.5*maku+ami*(.35+.55*d)+tb*.55,0.,1.), ne=smoothstep(.42,.0,vP.y-${f1(POOL)}-(w0.r-.5)*.8-(d-.35)*.4)*hj;   // ne：水面の近くだけ、砕けた湯で白くかすむ
+      float al=clamp(maku+ami*.60*hj+tb*.55,0.,.82), br=clamp(.12+.5*maku+ami*(.35+.55*d)+tb*.55,0.,1.), ne=smoothstep(.42,.0,vP.y-${f1(POOL)}-(w0.r-.5)*.8-(d-.35)*.4)*hj; ${V193 ? SUJI + ' ne*=1.-.5*mg;' : ''}   // ne：水面の近くだけ、砕けた湯で白くかすむ
       al=mix(al,clamp(al+.26+d*.42,0.,.88),ne); vec3 col=mix(SUKIMA*.8,AKARI*mix(mix(1.05,.72,asa),1.0,night),br); col*=1.+vK*.7; col=mix(col,AKARI*mix(1.1,.80,asa),ne*(.25+.45*d)); col=mix(col,col*vec3(1.12,1.12,.96)+up.rgb*.16,smoothstep(.30,.02,g));
       float ao=.62*smoothstep(1.,.45,e)*smoothstep(-.02,.10,f)*mix(1.,.45,h99)*(1.-ura)*(1.-al); oc=vec4((col*al+vec3(.012,.016,.017)*ao)/max(al+ao,1e-3),al+ao); oc.a*=smoothstep(-.10,-.01,vP.y-${f1(POOL)}+(d-.35)*.12);
       float m=smoothstep(-.05,.09,f-ry*.035+(d-.35)*.12); up.a*=1.-smoothstep(-.02,.14,f-ry*.05+(.35-d)*.16); oc=vec4(mix(up.rgb,oc.rgb,m),mix(up.a,oc.a,m)); } else oc=up;
