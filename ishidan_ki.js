@@ -21,7 +21,7 @@ export async function ishidanKi({ THREE, scene, U, ground }) {
   const t = new THREE.Texture(D); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
   // 光の計算は自分で書く（色は写真に合わせた見え方で決め、丘の木 oka と同じ式で画面用に直す）。transparent は、雪の高さの地図に葉の板が写って石段に雪が積もらなくなるのを避けるため（yuki.js は透ける物を写さない）。奥行きは書く
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: true, forceSinglePass: true, fog: false });
-  const uYu = { value: 0 };
+  const uYu = { value: 0 }, Y188 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v188') === 'old' ? '.30,.80' : '.14,.74';   // v188：隣の茂みと同じくらい枝に積もらせる（量は推定）
   m.onBeforeCompile = s => { Object.assign(s.uniforms, { tKi: { value: t }, uNk: U.night, uAk: U.asa, uSk: U.uSd, uYu });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aN; attribute vec2 aT; uniform vec3 uSk; uniform float uAk; varying vec2 vT; varying vec3 vHi; varying float vTou, vIr, vYk;`).replace('#include <project_vertex>', `#include <project_vertex>
@@ -31,7 +31,7 @@ export async function ishidanKi({ THREE, scene, U, ground }) {
         vec3 a=vec3(5.8,13.3,-97.2), b=vec3(8.8,18.9,-108.6)-a, q=w-a; float l=length(q-b*clamp(dot(q,b)/dot(b,b),0.,1.)); vTou=(.4+.6*o)/(1.+l*l*.10); }   // 夜：石段の街灯の列（hotel.js の KOUTOU）からの近さ`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D tKi; uniform float uNk,uYu; varying vec2 vT; varying vec3 vHi; varying float vTou, vIr, vYk;`).replace('#include <opaque_fragment>', `{ vec4 c=texture2D(tKi,vT,-.4); vec2 e=max(abs(dFdx(vT)),abs(dFdy(vT)))*1024.; float al=c.a*(1.+.42*clamp(log2(max(max(e.x,e.y),1.)),0.,4.5)); if(al<.36) discard;   // 縮めた絵では透ける率が上がり、遠くで枝が消えるので、その分だけ濃くする
-        c.rgb*=mix(vec3(.88,.90,.90),vec3(1.12,1.08,1.02),vIr); { float s=uYu*smoothstep(.30,.80,vYk+(c.g-.24)*2.2); c.rgb=mix(c.rgb,vec3(.78,.82,.88),s*.80); }   // 雪の日：上を向いた枝葉に積もる
+        c.rgb*=mix(vec3(.88,.90,.90),vec3(1.12,1.08,1.02),vIr); { float s=uYu*smoothstep(${Y188},vYk+(c.g-.24)*2.2); c.rgb=mix(c.rgb,vec3(.78,.82,.88),s*.80); }   // 雪の日：上を向いた枝葉に積もる
         vec3 y=clamp(c.rgb*max(vHi,0.),0.,.945), a=2.51-2.43*y, b=.03-.59*y, d=(-b+sqrt(b*b+.56*a*y))/(2.*a)/1.22;
         outgoingLight=mix(d,c.rgb*(vec3(.024,.024,.034)+vec3(1.,.62,.30)*.16*max(vTou,0.))+vec3(.0009,.0009,.0021),uNk); diffuseColor.a=smoothstep(.33,.47,al); }
       #include <opaque_fragment>`); };
