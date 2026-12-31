@@ -1,6 +1,6 @@
 // v172：源泉池の岸の岩（写真 1128-08・1129-19）、滝つぼの岸の岩（1129-15）、池の中の石（1129-20）。?v172=old で前の姿
 // 形は3種類だけ（こぶのある丸い溶岩、小さい岩、角ばった岩）。同じ形をまとめて描き、遠い岩は面の少ない形にする。位置・大きさ・色は写真を見て決めた推定
-import * as THREE from 'three'; import { V173 } from './toi173.js'; import { V192, OKII, KUDA, TOKO, kado192, takasa, oku192, mat192 } from './iwa192.js';
+import * as THREE from 'three'; import { V173 } from './toi173.js'; import { V192, OKII, KUDA, TOKO, kado192, takasa, oku192, mat192 } from './iwa192.js'; import { V194 } from './taki194.js';
 export const V172 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v172') === 'old');
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
@@ -44,8 +44,8 @@ export function kishiL({ srcP, SAKU, inside, lineD, H, PW, ground }) { const oki
   const soko = (x, z) => inside(srcP, x, z) ? PW - .13 : Math.max(kishiY(x, z, 0, { srcP, SAKU, inside, lineD, H, PW }), ground(x, z), PW - .25) + .04;
   const ue = (x, z) => { const e = lineD(SAKU, x, z); let y = H(x, z) + (e < .55 ? .26 : .42); for (const [a, b] of oki) if (Math.hypot(x - a, z - b) < .55) y = Math.min(y, H(a, b) + .34); return Math.max(y, PW + .30); };
   // 湯樋の頭の前は、細長い山にして積む（写真 1129-20・1130-09）
-  const M0 = V192 ? [[13, .25, .35], [44, .16, .25], [110, .10, .16], [80, .06, .10]] : [[56, .20, .30], [110, .12, .19], [100, .07, .12]];
-  const mae = tsumu([-5.4, 3.7, -22.6, -21.4], (x, z) => TOI(x) || x < 3.7 ? Math.min(z + 22.5, -21.48 - z) + .16 : 0, (x, z) => PW - .10 + .12 * Math.exp(-(((z + 21.98) / .27) ** 2)), () => PW + .74, M0, 23);
+  const M0 = V192 && V194 ? [[24, .21, .30], [84, .15, .22], [120, .09, .15], [40, .06, .09]] : V192 ? [[13, .25, .35], [44, .16, .25], [110, .10, .16], [80, .06, .10]] : [[56, .20, .30], [110, .12, .19], [100, .07, .12]];
+  const mae = tsumu([-5.4, 3.7, -22.6, -21.4], (x, z) => TOI(x) || x < 3.7 ? Math.min(z + 22.5, -21.48 - z) + .16 : 0, (x, z) => V194 && V192 ? PW - .10 + .30 * sst(-22.3, -21.75, z) : PW - .10 + .12 * Math.exp(-(((z + 21.98) / .27) ** 2)), () => PW + (V194 && V192 ? .92 : .74), M0, 23);
   const L = tsumu([-11.2, 9.2, -36.4, -20.6], naka, soko, ue, V192 ? [[14, .26, .36], [70, .17, .24], [640, .11, .175], [760, .06, .11]] : [[34, .30, .43], [300, .17, .27], [540, .11, .18], [380, .07, .11]], 11, V192 ? OKII : []); return Object.assign(L.concat(mae), { men: [L.men, mae.men] }); }
 
 // 池の中の石（位置と幅は写真から計算した前の値のまま）。[x, z, 水ぎわの幅, 明るさ]
@@ -59,7 +59,7 @@ export function buildKishi172(o) { const { scene, fbm, U, teri, tDt, tJr, PW, PO
   // 置く岩：[種類, x, y, z, 横, 縦, 奥, 向き, 傾き1, 傾き2, 明るさ]
   const KL = kishiL(o);
   if (V192) for (const [x, y, z, s, ky, q, r] of KL) { const mae = TOI(x) && z > -23, b = h(q, 32), dai = r !== undefined, k = dai || s > .27 && h(q, 31) < .4 || mae && s > .17 && h(q, 31) < .45 ? 0 : s > .115 ? 2 : 1, v = dai ? mix(.24, .34, b) : k === 0 ? mix(.40, .62, b) : mae ? mix(.6, 1.05, b) : b < .05 ? 2.0 : b < .22 ? 1.4 : mix(.7, 1.25, h(q, 38)), cha = h(q, 39);   // 大きい岩ほど黒く、中くらいの岩は灰茶（写真 1129-19 で 62,61,68 と 88,83,85）
-    G.push([k, x, y, z, s * mix(.95, 1.25, h(q, 33)), s * ky * (k ? 1.05 : 1.12), s * mix(.80, 1.05, h(q, 34)), dai ? r : 6.283 * h(q, 35), h(q, 36) - .5, h(q, 37) - .5, v * (mae ? k ? .85 : 1.2 : 1), k === 0 ? [.97, 1, 1.12] : mae ? [.98, 1, 1.07] : [1 + .10 * cha, 1, 1.10 - .12 * cha]]); }
+    G.push([k, x, y, z, s * mix(.95, 1.25, h(q, 33)), s * ky * (k ? 1.05 : 1.12), s * mix(.80, 1.05, h(q, 34)), dai ? r : 6.283 * h(q, 35), h(q, 36) - .5, h(q, 37) - .5, v * (mae ? V194 ? k ? b < .16 ? 2.4 : 1.35 : 1.9 : k ? .85 : 1.2 : 1), k === 0 ? [.97, 1, 1.12] : mae ? [.98, 1, 1.07] : [1 + .10 * cha, 1, 1.10 - .12 * cha]]); }
   else for (const [x, y, z, s, ky, q] of KL) { const mae = TOI(x) && z > -23, k = s > .29 ? h(q, 31) < .7 ? 2 : q % 2 : h(q, 31) < .60 ? 2 : q % 2, b = h(q, 32), nure = 1 - sst(.02, .22, y - PW);
     G.push([k, x, y, z, s * mix(.95, 1.28, h(q, 33)), s * ky * (k === 2 ? 1.12 : 1), s * mix(.88, 1.08, h(q, 34)), 6.283 * h(q, 35), (h(q, 36) - .5) * .9, (h(q, 37) - .5) * .9, (b < .07 ? 2.1 : b < .24 ? 1.5 : mix(.65, 1.20, h(q, 38))) * (mae ? 1.25 : 1) * mix(1, .62, nure), mae ? [1, 1, 1] : x > 3 || z < -32 ? (t => [mix(1, 1.85, t), mix(1, 1.6, t), mix(1, 1.25, t)])(sst(-23.6, -26.2, z)) : [1.2, 1.1, 1]]); }
   const wakeru = () => { if (V192) { for (let i = KL.length; i < G.length; i++) G[i][0] = G[i][4] < .17 ? 1 : 2; return; } for (const g of G) g[0] = g[4] < .17 ? 1 : g[0] === 2 ? 2 : 0; };   // 種類1＝小さい岩だけ。面をさらに減らす
@@ -90,4 +90,4 @@ export function buildKishi172(o) { const { scene, fbm, U, teri, tDt, tJr, PW, PO
   const ob = new THREE.Object3D(), c = new THREE.Color(); ob.rotation.order = 'YXZ';
   for (let k = 0; k < 3; k++) { const L = G.filter(g => g[0] === k), sd = [3.1, 8.7, 5.3][k], m = new THREE.InstancedMesh(V192 ? kado192(k, [3, 1, 2][k], fbm) : katachi(sd, karui ? [2, 1, 3][k] : k === 1 ? 2 : 3, k > 0, fbm), mt, L.length); L.forEach(([, x, y, z, a, b, e, r, t1, t2, v, w = [1, 1, 1]], i) => { if (V192) { m.setMatrixAt(i, oku192(ob.matrix, L[i], i)); m.setColorAt(i, c.setRGB(v * w[0], v * w[1], v * w[2])); return; } ob.position.set(x, y, z); ob.scale.set(a, b, e); ob.rotation.set(t1, r, t2); ob.updateMatrix(); m.setMatrixAt(i, ob.matrix); m.setColorAt(i, c.setRGB(v * w[0], v * w[1], v * w[2])); });
     m.name = 'iwa172'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); if (karui) { iwaWakeru(m, V192 ? kado192(k, [2, 0, 1][k], fbm) : katachi(sd, k === 1 ? 0 : 1, k > 0, fbm), 3.6); iwaL.at(-1).lo.name = 'iwa172'; } R.push(m); }
-  return { nuita, oita: G.length, R }; }
+  return { nuita, oita: G.length, R, mt192: V192 && mt }; }
