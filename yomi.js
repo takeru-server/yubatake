@@ -15,7 +15,7 @@ export function hodoku(buf, tz) {
     for (let k = lag.length - 1; k >= 0; k--) { const l = lag[k]; for (let i = l; i < n; i++) a[i] += a[i - l]; } }
   return out; }
 // 夜だけに使う絵（窓明かり・夜の焼き込み）は、昼と朝に開いた人には表示のあとで読む。それまでは黒＝光らない
-const YORU = /(_e\.(jpg|webp)|\/yo\.webp|\/ura_night\.webp)$/, hiru = typeof location !== 'undefined' && new URLSearchParams(location.search).get('t') !== 'night', L0 = THREE.TextureLoader.prototype.load;
+const YORU = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v195') === 'old' ? /(_e\.(jpg|webp)|\/yo\.webp|\/ura_night\.webp)$/ : /(_e\.(jpg|webp)|\/yo\.webp|\/ura_night\.webp|\/v168\/yoru\.jpg)$/, hiru = typeof location !== 'undefined' && new URLSearchParams(location.search).get('t') !== 'night', L0 = THREE.TextureLoader.prototype.load;
 let ato = [], nMi = 0, sumi = null; const machi = [];
 const mada = new Set();   // まだ届いていない絵（夜の絵は入れない）
 /** この絵がまだ届いていないか。写し（clone）は元と同じ source を持つので、source で見る */
